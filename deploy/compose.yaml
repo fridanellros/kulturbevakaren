@@ -1,0 +1,13 @@
+# The app's stack on the server. See deploy/README.md.
+name: kulturbevakaren
+
+services:
+  app:
+    # IMAGE_TAG comes from .env next to this file; "main" is the latest version.
+    image: ghcr.io/fridanellros/kulturbevakaren:${IMAGE_TAG:-main}
+    restart: unless-stopped
+    ports:
+      - "8082:3000"
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true

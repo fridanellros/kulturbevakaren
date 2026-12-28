@@ -6,7 +6,7 @@ describe("HomePage", () => {
     render(<HomePage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Kulturbevakaren" }),
+      screen.getByRole("heading", { level: 1, name: "Deliberately wrong" }),
     ).toBeInTheDocument();
   });
 });

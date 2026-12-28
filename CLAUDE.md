@@ -105,7 +105,7 @@ Tick off here when a step is done.
 
 - [x] 1. Check the laptop: git, gh, Docker and the repo's connection to GitHub
 - [x] 2. First commit: `CLAUDE.md`, `.gitignore`, `.env.example`
-- [ ] 3. Dev container with Node, Postgres and Claude Code
+- [x] 3. Dev container with Node, Postgres and Claude Code
 - [ ] 4. Minimal Next.js app with a first test
 - [ ] 5. CI on pull requests and protection of `main`
 - [ ] 6. Fetch events from Visit Stockholm, test-driven

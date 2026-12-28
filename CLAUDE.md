@@ -26,7 +26,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Next.js + TypeScript, as a PWA
 - Postgres in its own container
 - Google sign-in through an existing library, with a list of allowed email addresses
-- Docker Compose on the server. First plain HTTP in the home network, later Caddy for HTTPS (roadmap step 9)
+- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy (roadmap step 9)
 - Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
 - Nightly job that fetches, stores and matches events
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
@@ -46,6 +46,7 @@ Not chosen yet: ORM, auth library, how the server is reached from outside. Sugge
 
 - Raspberry Pi, arm64 (aarch64), Raspberry Pi OS. Docker and Docker Compose installed; container stacks are run by systemd.
 - The app listens on port 8082 and is only reached from the home network until HTTPS is in place.
+- An nginx reverse proxy already runs on the server. HTTPS is set up there, not in the app's own stack. The app must then work behind a proxy (forwarded host and protocol headers).
 - Images must be built for `linux/arm64`.
 
 ## Way of working
@@ -119,7 +120,7 @@ Tick off here when a step is done.
 - [ ] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback
 - [ ] 8. Store events in Postgres and run the nightly fetch on the server
-- [ ] 9. HTTPS with Caddy and our own domain (Google sign-in requires HTTPS)
+- [ ] 9. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
 - [ ] 10. Google sign-in
 - [ ] 11. People and watch settings according to the mockup
 - [ ] 12. Automatic updates on the server, with health check and rollback

@@ -120,7 +120,7 @@ Tick off here when a step is done.
 - [x] 3. Dev container with Node, Postgres and Claude Code
 - [x] 4. Minimal Next.js app with a first test
 - [x] 5. CI on pull requests and protection of `main`
-- [ ] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
+- [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback
 - [ ] 8. Store events in Postgres and run the nightly fetch on the server
 - [ ] 9. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)

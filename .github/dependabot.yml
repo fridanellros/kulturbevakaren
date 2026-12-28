@@ -29,3 +29,9 @@ updates:
     directories: [/.devcontainer, /deploy]
     schedule:
       interval: weekly
+    ignore:
+      # A Postgres major version cannot read the previous version's data
+      # files. Upgrade it deliberately (dump and restore), together with the
+      # service image in .github/workflows/ci.yml.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

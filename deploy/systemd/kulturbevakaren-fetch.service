@@ -1,0 +1,12 @@
+# Runs the fetch job once. Started by kulturbevakaren-fetch.timer.
+# Change WorkingDirectory to the folder that holds compose.yaml and .env.
+[Unit]
+Description=Kulturbevakaren: fetch, store and age events
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kulturbevakaren
+ExecStart=/usr/bin/docker compose run --rm fetch-events

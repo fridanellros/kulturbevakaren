@@ -70,3 +70,9 @@ jobs:
 
       - name: Smoke test
         run: scripts/smoke-test-image.sh kulturbevakaren:ci ci-test
+
+      - name: Check the server's compose file
+        run: |
+          cp deploy/.env.example deploy/.env
+          docker compose -f deploy/compose.yaml config --quiet
+          docker compose -f deploy/compose.yaml --profile jobs config --services

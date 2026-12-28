@@ -25,6 +25,9 @@ ENV APP_VERSION=$APP_VERSION
 
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Job scripts (bundled by esbuild) and the migrations they apply.
+COPY --from=build --chown=node:node /app/dist/jobs ./dist/jobs
+COPY --from=build --chown=node:node /app/drizzle ./drizzle
 
 USER node
 EXPOSE 3000
@@ -33,4 +36,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
-CMD ["node", "server.js"]
+# Bring the database up to date, then start the web server.
+# exec makes the server the main process, so it gets stop signals directly.
+CMD ["sh", "-c", "node dist/jobs/migrate.mjs && exec node server.js"]

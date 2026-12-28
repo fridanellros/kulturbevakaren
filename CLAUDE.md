@@ -56,6 +56,7 @@ Not chosen yet: auth library, how the server is reached from outside. Suggest an
 - Do not change a test just to make it pass.
 - One small feature per branch and pull request. Do not push directly to `main` after the initial setup.
 - Run formatting, type checking and tests before saying that something is done. Show the result.
+- Database migrations only add tables and columns, so an older image can still run against a newer database (rollback). Remove things in a later migration, once no deployed version uses them.
 
 ## CI/CD
 

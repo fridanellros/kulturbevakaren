@@ -31,9 +31,9 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Nightly job that fetches, stores and matches events
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
 
-Formatting: Prettier. Linting: ESLint with `eslint-config-next` (step 5).
+Formatting: Prettier. Linting: ESLint with `eslint-config-next` (step 5). ORM: Drizzle with the `pg` driver, migrations in `drizzle/` (step 8).
 
-Not chosen yet: ORM, auth library, how the server is reached from outside. Suggest and briefly justify when the choice is needed.
+Not chosen yet: auth library, how the server is reached from outside. Suggest and briefly justify when the choice is needed.
 
 ## Development environment
 
@@ -122,9 +122,9 @@ Tick off here when a step is done.
 - [x] 5. CI on pull requests and protection of `main`
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback
-- [ ] 8. Store events in Postgres and run the nightly fetch on the server
+- [ ] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
 - [ ] 9. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
-- [ ] 10. Google sign-in
+- [ ] 10. Google sign-in. The fetch button requires sign-in.
 - [ ] 11. People and watch settings according to the mockup
 - [ ] 12. Automatic updates on the server, with health check and rollback
 - [ ] 13. More sources, free-text matching and notifications

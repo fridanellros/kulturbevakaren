@@ -20,6 +20,23 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      # Throwaway credentials for the CI database only; not a secret.
+      DATABASE_URL: postgres://ci:ci@localhost:5432/kulturbevakaren
+    # A Postgres container next to the job, for the integration tests.
+    services:
+      postgres:
+        image: postgres:18.7-trixie # same version as the dev container
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: kulturbevakaren
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d kulturbevakaren"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       # Actions are pinned to a commit SHA; the comment says which version it is.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

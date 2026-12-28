@@ -37,3 +37,19 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Builds the production image on an ARM machine, the same as the server, and
+  # checks that it starts and answers on /api/health.
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: docker build --build-arg APP_VERSION=ci-test -t kulturbevakaren:ci .
+
+      - name: Smoke test
+        run: scripts/smoke-test-image.sh kulturbevakaren:ci ci-test

@@ -1,0 +1,48 @@
+name: Deploy
+
+# Runs after a merge to main (main only accepts PRs with green CI).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write # push to GitHub Container Registry
+
+# Never run two image pushes at the same time; finish the one already going.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm # same architecture as the server
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${GITHUB_SHA::7}"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          docker build \
+            --build-arg APP_VERSION="$version" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$image:sha-$version" -t "$image:main" .
+
+      - name: Smoke test
+        run: scripts/smoke-test-image.sh "$IMAGE:sha-$VERSION" "$VERSION"
+
+      - name: Push image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$VERSION"
+          docker push "$IMAGE:main"
+          echo "Pushed $IMAGE:sha-$VERSION and $IMAGE:main" >> "$GITHUB_STEP_SUMMARY"

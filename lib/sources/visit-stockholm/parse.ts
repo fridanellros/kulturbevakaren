@@ -1,0 +1,53 @@
+import { z } from "zod";
+import type { CulturalEvent, EventType } from "@/lib/events/types";
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const texts = z.object({ sv: z.string(), en: z.string() });
+
+/** The parts of a Visit Stockholm events page that we use. Other fields are dropped. */
+const eventsPageSchema = z.object({
+  next: z.number().int().nullable(),
+  results: z.array(
+    z.object({
+      id: z.string(),
+      title: texts,
+      description: texts,
+      venue_name: z.string().nullable(),
+      city: z.string().nullable(),
+      start_date: isoDate,
+      end_date: isoDate,
+      external_website_url: z.string().nullable(),
+    }),
+  ),
+});
+
+export interface EventsPage {
+  events: CulturalEvent[];
+  nextPage: number | null;
+}
+
+/** Turns one raw page from the events API into our own events, tagged with `types`. */
+export function parseEventsPage(json: unknown, types: EventType[]): EventsPage {
+  const result = eventsPageSchema.safeParse(json);
+  if (!result.success) {
+    throw new Error(
+      `Visit Stockholm: unexpected response: ${z.prettifyError(result.error)}`,
+    );
+  }
+
+  return {
+    nextPage: result.data.next,
+    events: result.data.results.map((event) => ({
+      source: "visit-stockholm",
+      externalId: event.id,
+      title: event.title.sv,
+      description: event.description.sv,
+      venueName: event.venue_name,
+      city: event.city,
+      startDate: event.start_date,
+      endDate: event.end_date,
+      url: event.external_website_url,
+      types,
+    })),
+  };
+}

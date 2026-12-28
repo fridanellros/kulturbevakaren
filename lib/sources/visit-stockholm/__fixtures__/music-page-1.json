@@ -1,0 +1,214 @@
+{
+  "count": 2,
+  "next": 2,
+  "previous": null,
+  "total_pages": 2,
+  "current_page": 1,
+  "results": [
+    {
+      "id": "360ad806-8440-45b9-9caa-42c2332a161e",
+      "title": {
+        "en": "Spirit of Japan",
+        "sv": "Japan, bortom orden"
+      },
+      "description": {
+        "en": "The All Japan Youth Wind Orchestra, composed by outstanding young musicians from across Japan, come together for an evening of wind orchestra music, enriched by Japanese traditional arts: the distinctive sound of the Japanese koto and a traditional dance with Japanese fans. Youthful energy and musical commitment meet Japanese tradition in a concert that invites audiences to discover the ensemble’s sound and the cultural heritage its musicians bring to Stockholm.",
+        "sv": "All Japan Youth Wind Orchestra, bestående av framstående unga musiker från hela Japan, samlas för en kväll med blåsorkestermusik berikad av japanska traditionella scenkonster: det särpräglade ljudet från den japanska koton och traditionell solfjädersdans. Ung energi och musikaliskt kunnande möter japansk tradition i en konsert som bjuder in publiken att upptäcka All Japan Youth Wind Orchestras levande klangvärld och det kulturarv som dess musiker för med sig till Stockholm."
+      },
+      "external_website_url": "https://www.konserthuset.se/program-och-biljetter/kalender/extern-konsert/2026/all-japan-youth-wind-orchestra-unga-musiker-fran-japan/20261228-1900/?utm_source=spelning.se&utm_medium=referral",
+      "url": "spirit-of-japan",
+      "address": "Hötorget 8",
+      "venue_name": "Konserthuset Stockholm",
+      "zip_code": "103 87",
+      "city": "Stockholm",
+      "location": {
+        "latitude": 59.33493384129133,
+        "longitude": 18.063482631958777
+      },
+      "created_at": "2026-11-26T19:41:29.827127+01:00",
+      "modified_at": "2026-11-27T15:31:29.907626+01:00",
+      "start_date": "2026-12-28",
+      "end_date": "2026-12-28",
+      "start_time": null,
+      "end_time": null,
+      "categories": [
+        {
+          "title": "Music",
+          "slug": "music",
+          "subcategories": [
+            {
+              "title": "Jazz & Blues",
+              "slug": "jazz-blues"
+            },
+            {
+              "title": "Pop",
+              "slug": "pop"
+            },
+            {
+              "title": "Dance & Electronic",
+              "slug": "dance-electronic"
+            },
+            {
+              "title": "Hip hop, Soul & RnB",
+              "slug": "hip-hop-soul-rnb"
+            },
+            {
+              "title": "Hard Rock & Metal",
+              "slug": "hard-rock-metal"
+            },
+            {
+              "title": "Indie & Punk",
+              "slug": "indie-punk"
+            },
+            {
+              "title": "Folk, Traditional & Country",
+              "slug": "country-folk"
+            },
+            {
+              "title": "Rock",
+              "slug": "rock"
+            },
+            {
+              "title": "Reggae",
+              "slug": "reggae"
+            },
+            {
+              "title": "Classical & Art Music",
+              "slug": "classical"
+            }
+          ]
+        },
+        {
+          "title": "Family",
+          "slug": "family",
+          "subcategories": []
+        }
+      ],
+      "schedule": {
+        "range": null,
+        "dates": [
+          {
+            "date": "2026-12-28",
+            "start_time": "18:30",
+            "end_time": "20:30"
+          }
+        ]
+      },
+      "closest_station": "Hötorget"
+    },
+    {
+      "id": "491c390e-a691-4dd4-99d6-c9d9147427c7",
+      "title": {
+        "en": "Happy New Year - Mamma Mia! The Party",
+        "sv": "HAPPY NEW YEAR - MAMMA MIA! THE PARTY"
+      },
+      "description": {
+        "en": "Mamma Mia! The Party is an interactive theater and dining experience created by ABBA’s Björn Ulvaeus. Guests enjoy a Greek meal, live performances of ABBA’s greatest hits, and dancing in an authentic Greek taverna setting inspired by the Mamma Mia! films.",
+        "sv": "Mamma Mia! The Party är en interaktiv teater- och middagsupplevelse skapad av ABBAs Björn Ulvaeus. Gästerna får uppleva en kväll med grekisk mat, liveframföranden av ABBAs största hits och dans i en autentisk grekisk tavernamiljö, inspirerad av filmen Mamma Mia!."
+      },
+      "external_website_url": "https://www.ticketmaster.se/event/happy-new-year-mamma-mia-the-party-tickets/422302255?language=en-us",
+      "url": "happy-new-year-mamma-mia-the-party-2",
+      "address": "Lilla Allmänna Gränd 2",
+      "venue_name": "Tyrol",
+      "zip_code": "115 21",
+      "city": "Stockholm",
+      "location": null,
+      "created_at": "2026-09-04T11:52:47.691699+02:00",
+      "modified_at": "2026-09-04T11:52:47.691712+02:00",
+      "start_date": "2026-12-31",
+      "end_date": "2026-12-31",
+      "start_time": null,
+      "end_time": null,
+      "categories": [
+        {
+          "title": "Eat & Drink",
+          "slug": "eat-drink",
+          "subcategories": []
+        },
+        {
+          "title": "Music",
+          "slug": "music",
+          "subcategories": [
+            {
+              "title": "Jazz & Blues",
+              "slug": "jazz-blues"
+            },
+            {
+              "title": "Pop",
+              "slug": "pop"
+            },
+            {
+              "title": "Dance & Electronic",
+              "slug": "dance-electronic"
+            },
+            {
+              "title": "Hip hop, Soul & RnB",
+              "slug": "hip-hop-soul-rnb"
+            },
+            {
+              "title": "Hard Rock & Metal",
+              "slug": "hard-rock-metal"
+            },
+            {
+              "title": "Indie & Punk",
+              "slug": "indie-punk"
+            },
+            {
+              "title": "Folk, Traditional & Country",
+              "slug": "country-folk"
+            },
+            {
+              "title": "Rock",
+              "slug": "rock"
+            },
+            {
+              "title": "Reggae",
+              "slug": "reggae"
+            },
+            {
+              "title": "Classical & Art Music",
+              "slug": "classical"
+            }
+          ]
+        },
+        {
+          "title": "Stage & Film",
+          "slug": "stage-film",
+          "subcategories": [
+            {
+              "title": "Film",
+              "slug": "film"
+            },
+            {
+              "title": "Stand-up & Spoken Word",
+              "slug": "stand-up-spoken-word"
+            },
+            {
+              "title": "Theater",
+              "slug": "theatre"
+            },
+            {
+              "title": "Dance & Circus",
+              "slug": "dance"
+            },
+            {
+              "title": "Opera & Show",
+              "slug": "opera-musicals"
+            }
+          ]
+        }
+      ],
+      "schedule": {
+        "range": null,
+        "dates": [
+          {
+            "date": "2026-12-31",
+            "start_time": "19:30",
+            "end_time": "22:30"
+          }
+        ]
+      },
+      "closest_station": "Liljevalchs/Gröna Lund"
+    }
+  ]
+}

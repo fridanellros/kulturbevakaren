@@ -1,0 +1,324 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+    {
+      "id": "dd6bea2a-cc19-466b-b3dc-5a34e6cb8234",
+      "title": {
+        "en": "Family Show - Mamma Mia! The Party",
+        "sv": "FAMILY SHOW - MAMMA MIA! THE PARTY"
+      },
+      "description": {
+        "en": "An entertaining family show inspired by the popular music of Mamma Mia. The experience takes place at Tyrol and offers an interactive and festive environment for all ages. The show combines singing, dancing, and acting.",
+        "sv": "En underhållande familjeföreställning inspirerad av den populära musiken från Mamma Mia. Upplevelsen äger rum på Tyrol och erbjuder en interaktiv och festlig miljö för alla åldrar. Föreställningen kombinerar sång, dans och skådespeleri."
+      },
+      "external_website_url": "https://www.ticketmaster.se/event/family-show-mamma-mia-the-party-tickets/1075577922?language=en-us",
+      "url": "family-show-mamma-mia-the-party",
+      "address": "Lilla Allmänna Gränd 2",
+      "venue_name": "Tyrol",
+      "zip_code": "115 21",
+      "city": "Stockholm",
+      "location": null,
+      "created_at": "2026-08-14T12:03:39.294776+02:00",
+      "modified_at": "2026-09-21T08:37:02.826350+02:00",
+      "start_date": "2027-01-02",
+      "end_date": "2027-01-02",
+      "start_time": null,
+      "end_time": null,
+      "categories": [
+        {
+          "title": "Music",
+          "slug": "music",
+          "subcategories": [
+            {
+              "title": "Jazz & Blues",
+              "slug": "jazz-blues"
+            },
+            {
+              "title": "Pop",
+              "slug": "pop"
+            },
+            {
+              "title": "Dance & Electronic",
+              "slug": "dance-electronic"
+            },
+            {
+              "title": "Hip hop, Soul & RnB",
+              "slug": "hip-hop-soul-rnb"
+            },
+            {
+              "title": "Hard Rock & Metal",
+              "slug": "hard-rock-metal"
+            },
+            {
+              "title": "Indie & Punk",
+              "slug": "indie-punk"
+            },
+            {
+              "title": "Folk, Traditional & Country",
+              "slug": "country-folk"
+            },
+            {
+              "title": "Rock",
+              "slug": "rock"
+            },
+            {
+              "title": "Reggae",
+              "slug": "reggae"
+            },
+            {
+              "title": "Classical & Art Music",
+              "slug": "classical"
+            }
+          ]
+        },
+        {
+          "title": "Stage & Film",
+          "slug": "stage-film",
+          "subcategories": [
+            {
+              "title": "Film",
+              "slug": "film"
+            },
+            {
+              "title": "Stand-up & Spoken Word",
+              "slug": "stand-up-spoken-word"
+            },
+            {
+              "title": "Theater",
+              "slug": "theatre"
+            },
+            {
+              "title": "Dance & Circus",
+              "slug": "dance"
+            },
+            {
+              "title": "Opera & Show",
+              "slug": "opera-musicals"
+            }
+          ]
+        },
+        {
+          "title": "Family",
+          "slug": "family",
+          "subcategories": []
+        }
+      ],
+      "schedule": {
+        "range": null,
+        "dates": [
+          {
+            "date": "2027-01-02",
+            "start_time": "13:00",
+            "end_time": "17:00"
+          }
+        ]
+      },
+      "closest_station": "Liljevalchs/Gröna Lund"
+    },
+    {
+      "id": "f0898a7a-a8e9-454a-8d54-5a53ae9f87a6",
+      "title": {
+        "en": "Falstaff",
+        "sv": "Falstaff"
+      },
+      "description": {
+        "en": "In autumn 2027, Folkoperan presents Falstaff, Giuseppe Verdi’s final opera and a comedy. The penniless knight Sir John Falstaff attempts to seduce two wealthy married women in the hope of getting his hands on their money. But the women see through his schemes and decide to put him in his place. Who really has the last laugh in a world where we are all fools? Performed in Swedish.",
+        "sv": "Hösten 2027 har Folkoperan premiär på komedin Falstaff, Giuseppe Verdis sista opera. Den barskrapade riddaren Sir John Falstaff försöker förföra två rika, gifta kvinnor i hopp om att komma över pengar. Men kvinnorna ser igenom hans planer och bestämmer sig för att sätta honom på plats. Vem är det egentligen som skrattar sist i en värld där vi alla är dårar?"
+      },
+      "external_website_url": "https://folkoperan.se/uppsattningar/falstaff/",
+      "url": "falstaff",
+      "address": "Hornsgatan 72",
+      "venue_name": "Folkoperan",
+      "zip_code": "118 21",
+      "city": "Stockholm",
+      "location": {
+        "latitude": 59.31845330135826,
+        "longitude": 18.05817940181967
+      },
+      "created_at": "2026-12-02T08:47:30.605321+01:00",
+      "modified_at": "2026-12-07T16:56:36.101758+01:00",
+      "start_date": "2027-09-15",
+      "end_date": "2027-11-07",
+      "start_time": null,
+      "end_time": null,
+      "categories": [
+        {
+          "title": "Stage & Film",
+          "slug": "stage-film",
+          "subcategories": [
+            {
+              "title": "Film",
+              "slug": "film"
+            },
+            {
+              "title": "Stand-up & Spoken Word",
+              "slug": "stand-up-spoken-word"
+            },
+            {
+              "title": "Theater",
+              "slug": "theatre"
+            },
+            {
+              "title": "Dance & Circus",
+              "slug": "dance"
+            },
+            {
+              "title": "Opera & Show",
+              "slug": "opera-musicals"
+            }
+          ]
+        }
+      ],
+      "schedule": {
+        "range": null,
+        "dates": [
+          {
+            "date": "2027-09-15",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-09-16",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-09-18",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-09-19",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          },
+          {
+            "date": "2027-09-22",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-09-23",
+            "start_time": "19:00",
+            "end_time": "21:10"
+          },
+          {
+            "date": "2027-09-25",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-09-26",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          },
+          {
+            "date": "2027-09-29",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-09-30",
+            "start_time": "19:00",
+            "end_time": "21:10"
+          },
+          {
+            "date": "2027-10-02",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-03",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          },
+          {
+            "date": "2027-10-06",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-07",
+            "start_time": "19:00",
+            "end_time": "21:10"
+          },
+          {
+            "date": "2027-10-09",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-10",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          },
+          {
+            "date": "2027-10-13",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-14",
+            "start_time": "19:00",
+            "end_time": "21:10"
+          },
+          {
+            "date": "2027-10-16",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-17",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          },
+          {
+            "date": "2027-10-20",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-21",
+            "start_time": "19:00",
+            "end_time": "21:10"
+          },
+          {
+            "date": "2027-10-23",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-10-24",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          },
+          {
+            "date": "2027-11-03",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-11-04",
+            "start_time": "19:00",
+            "end_time": "21:10"
+          },
+          {
+            "date": "2027-11-06",
+            "start_time": "18:00",
+            "end_time": "20:10"
+          },
+          {
+            "date": "2027-11-07",
+            "start_time": "15:00",
+            "end_time": "17:10"
+          }
+        ]
+      },
+      "closest_station": "Mariatorget"
+    }
+  ]
+}

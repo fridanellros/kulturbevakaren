@@ -1,0 +1,110 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": 1,
+  "total_pages": 2,
+  "current_page": 2,
+  "results": [
+    {
+      "id": "70e52124-d175-4cda-b118-b4b0c3a3fb6b",
+      "title": {
+        "en": "New Year’s Gala at Folkoperan",
+        "sv": "Nyårsgala på Folkoperan 2026"
+      },
+      "description": {
+        "en": "Broadway &amp; Bubbles Celebrate New Year’s Eve with the Swedish Wind Ensemble and Anna Askhagen, a rising star on the musical theatre scene. Expect Viennese waltzes by Johann Strauss Jr. and musical favourites by Leonard Bernstein at this festive evening, where a glass of bubbly is included in your ticket. Conductor: Emil Eliasson.",
+        "sv": "Broadway och bubbel Fira nyårsafton med Blåsarsymfonikerna och det unga stjärnskottet på musikalhimlen, Anna Askhagen. Wienervals av Johan Strauss d.y. och musikal av Leonard Bernstein utlovas denna festliga afton där ett glas bubbel ingår i biljetten. Dirigent: Emil Eliasson."
+      },
+      "external_website_url": "https://blasarsymfonikerna.se/forestallning/nyarsgala-2026/",
+      "url": "new-years-gala-2026",
+      "address": "Hornsgatan 72",
+      "venue_name": "Folkoperan",
+      "zip_code": "118 21",
+      "city": "Stockholm",
+      "location": {
+        "latitude": 59.31845330135826,
+        "longitude": 18.05817940181967
+      },
+      "created_at": "2026-11-24T10:02:06.184568+01:00",
+      "modified_at": "2026-12-28T00:01:34.426755+01:00",
+      "start_date": "2026-12-30",
+      "end_date": "2026-12-31",
+      "start_time": null,
+      "end_time": null,
+      "categories": [
+        {
+          "title": "Music",
+          "slug": "music",
+          "subcategories": [
+            {
+              "title": "Jazz & Blues",
+              "slug": "jazz-blues"
+            },
+            {
+              "title": "Pop",
+              "slug": "pop"
+            },
+            {
+              "title": "Dance & Electronic",
+              "slug": "dance-electronic"
+            },
+            {
+              "title": "Hip hop, Soul & RnB",
+              "slug": "hip-hop-soul-rnb"
+            },
+            {
+              "title": "Hard Rock & Metal",
+              "slug": "hard-rock-metal"
+            },
+            {
+              "title": "Indie & Punk",
+              "slug": "indie-punk"
+            },
+            {
+              "title": "Folk, Traditional & Country",
+              "slug": "country-folk"
+            },
+            {
+              "title": "Rock",
+              "slug": "rock"
+            },
+            {
+              "title": "Reggae",
+              "slug": "reggae"
+            },
+            {
+              "title": "Classical & Art Music",
+              "slug": "classical"
+            }
+          ]
+        },
+        {
+          "title": "Christmas & New Year's",
+          "slug": "christmas-new-years-eve",
+          "subcategories": []
+        }
+      ],
+      "schedule": {
+        "range": null,
+        "dates": [
+          {
+            "date": "2026-12-30",
+            "start_time": "17:30",
+            "end_time": "19:30"
+          },
+          {
+            "date": "2026-12-31",
+            "start_time": "14:00",
+            "end_time": "16:00"
+          },
+          {
+            "date": "2026-12-31",
+            "start_time": "17:30",
+            "end_time": "19:30"
+          }
+        ]
+      },
+      "closest_station": "Mariatorget"
+    }
+  ]
+}

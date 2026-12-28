@@ -1,0 +1,63 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "total_pages": 1,
+  "current_page": 1,
+  "results": [
+    {
+      "id": "f0e117a6-a677-4b83-934c-9170b3ba2643",
+      "title": {
+        "en": "Vinícius dos Santos – Beckers Art Award 2027",
+        "sv": "Vinícius dos Santos – Beckers konstnärsstipendium 2027"
+      },
+      "description": {
+        "en": "Since 1987, the Beckers Art Award has been presented to emerging contemporary artists. The 2027 award recipient, Vinícius dos Santos, who will receive SEK 200,000 and present exhibitions at Färgfabriken in Stockholm and Kkam in Höganäs, was born in 1987 in Novo Hamburgo, Brazil. He graduated from the Royal Institute of Art in Stockholm in 2026 and is currently based in Eskilstuna and Stockholm, Sweden. Main hall, Färgfabriken Vernissage: 30 January with free admission",
+        "sv": "Sedan 1987 har Beckers konstnärsstipendium delats ut till yngre samtida konstnärer. 2027 års stipendiat Vinicius dos Santos, som äras med 200 000 kronor och utställningar på Färgfabriken i Stockholm och Kkam i Höganäs, är född 1987, i Novo Hamburgo i Brasilien. Han utexaminerades från Kungliga Konsthögskolan 2026, bor och verkar idag i Eskilstuna och Stockholm. Stora salen, Färgfabriken "
+      },
+      "external_website_url": null,
+      "url": "welcome-to-the-vernissage-of-vinicius-dos-santos-b",
+      "address": "Lövholmsbrinken 1",
+      "venue_name": "Färgfabriken",
+      "zip_code": "117 65",
+      "city": "Stockholm",
+      "location": {
+        "latitude": 59.31492393338817,
+        "longitude": 18.01989036520007
+      },
+      "created_at": "2026-12-11T10:45:24.728488+01:00",
+      "modified_at": "2026-12-11T11:31:15.540527+01:00",
+      "start_date": "2027-01-30",
+      "end_date": "2027-01-30",
+      "start_time": null,
+      "end_time": null,
+      "categories": [
+        {
+          "title": "Exhibitions",
+          "slug": "exhibitions",
+          "subcategories": [
+            {
+              "title": "Culture & Arts",
+              "slug": "culture-arts"
+            },
+            {
+              "title": "Nature & Society",
+              "slug": "history-science"
+            }
+          ]
+        }
+      ],
+      "schedule": {
+        "range": null,
+        "dates": [
+          {
+            "date": "2027-01-30",
+            "start_time": "11:00",
+            "end_time": "19:00"
+          }
+        ]
+      },
+      "closest_station": "Trekanten"
+    }
+  ]
+}

@@ -1,5 +1,36 @@
 # Kulturbevakaren
 
+## Pick up here (paused 2026-12-28)
+
+Update or remove this section when the items are done.
+
+**For you, first:**
+
+1. Merge #15 (config and source registry) if it is still open, then this PR.
+2. Install on the Pi as described in `deploy/README.md`: copy `deploy/compose.yaml`, the systemd files in `deploy/systemd/`, and `deploy/.env` (with `scp` from the laptop; it is not in git). Start the stack, run the fetch job once, enable the timer.
+3. Paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off.
+
+**Then we continue with 8c, the fetch button**, the last part of step 8:
+
+- A Server Action on the home page, under the heading for now (it moves below the person cards in step 11). Label "Hämta evenemang nu".
+- Shows the last run from `fetch_runs`: when, status, new/updated/deleted, and the result per source. The button is disabled while a run is going; a run that is skipped because of the lock says so.
+- A `running` row older than about 10 minutes is shown as interrupted (it happens if the database fails mid-run, since the row is never updated).
+- Anyone on the home network can press it until sign-in exists; step 10 makes it require sign-in.
+
+**Context for Claude:**
+
+- Done in step 8: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15). All on `main` once #15 is merged.
+- Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
+- `gh pr edit` fails on a GitHub CLI bug (Projects classic). Change a PR's title or body with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title=… -f body=…`.
+- The dev container has no Docker and no Python. Script with Node or shell. The image is built and smoke-tested only in CI (the `image` job, on arm64, next to a throwaway Postgres).
+- Tests need the dev container's Postgres and `DATABASE_URL` in `.env`; the test database `<name>_test` is created and migrated automatically.
+- TypeScript is held at 6.0.x because `typescript-eslint` does not support 7; Dependabot ignores it. Dependabot also ignores Postgres major versions (upgrade deliberately, including the service image in `.github/workflows/ci.yml`).
+- esbuild's install script is denied in `package.json` (`allowScripts`); it is not needed. `npm audit` shows 4 moderate findings in an old esbuild inside `drizzle-kit`, a dev-only tool; left for Dependabot.
+- Job scripts in `jobs/` are bundled by esbuild to ESM with a `createRequire` banner (for `pg`) and run in the image as `node dist/jobs/*.mjs`.
+- Server secrets and the sign-in allow-list (`ALLOWED_EMAILS`, two test users) are only in `deploy/.env`. Never put those addresses in code, tests, commits or PRs.
+
+## About the project
+
 Mobile-friendly web app that watches for cultural events on behalf of a family. The user signs in with Google, adds people (themselves and others) and sees events that suit each of them.
 
 The project has two purposes: a useful product, and learning modern AI-assisted development in a professional way. Work as in an enterprise project, but keep the solutions reasonably small.
@@ -131,7 +162,7 @@ Tick off here when a step is done.
 - [x] 5. CI on pull requests and protection of `main`
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback
-- [ ] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
+- [ ] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events (storage, nightly job, config and source registry done; fetch button left)
 - [ ] 9. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
 - [ ] 10. Google sign-in. The fetch button requires sign-in.
 - [ ] 11. People and watch settings according to the mockup

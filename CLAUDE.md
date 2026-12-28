@@ -110,8 +110,9 @@ Tick off here when a step is done.
 - [x] 3. Dev container with Node, Postgres and Claude Code
 - [x] 4. Minimal Next.js app with a first test
 - [x] 5. CI on pull requests and protection of `main`
-- [ ] 6. Fetch events from Visit Stockholm, test-driven
-- [ ] 7. CD to the server, with as small an app as possible
-- [ ] 8. Google sign-in
-- [ ] 9. People and watch settings according to the mockup
-- [ ] 10. More sources, free-text matching and notifications
+- [ ] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
+- [ ] 7. CD to the server, with as small an app as possible: image to GHCR, the server pulls it, health check and rollback
+- [ ] 8. Store events in Postgres and run the nightly fetch on the server
+- [ ] 9. Google sign-in
+- [ ] 10. People and watch settings according to the mockup
+- [ ] 11. More sources, free-text matching and notifications

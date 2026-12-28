@@ -8,7 +8,7 @@ The project has two purposes: a useful product, and learning modern AI-assisted 
 
 Experienced developer (web and embedded) who has not coded for 8 years. New to modern frontend.
 
-- Reply in Swedish.
+- Reply in English.
 - Take one step at a time. Say what we are doing and why before doing it.
 - Briefly explain new tools and concepts the first time they come up.
 

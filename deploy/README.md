@@ -42,7 +42,7 @@ chmod 600 /opt/kulturbevakaren/.env
 
    ```sh
    curl http://localhost:8082/api/health
-   # {"status":"ok","version":"1a2b3c4","database":"ok"}
+   # {"status":"ok","version":"1a2b3c4","database":"ok","sources":{"visit-stockholm":"enabled"}}
    docker compose ps   # app and db should become "healthy"
    ```
 
@@ -50,8 +50,25 @@ chmod 600 /opt/kulturbevakaren/.env
 
    ```sh
    docker compose run --rm fetch-events
-   # {"status":"succeeded","inserted":279,"updated":0,"deleted":0}
+   # {"status":"succeeded","inserted":279,"updated":0,"deleted":0,"sources":[...]}
    ```
+
+## Settings and missing secrets
+
+All settings are in `.env`; `deploy/.env.example` lists every one. When a new version needs a new setting, its pull request says so and adds it to `.env.example`. Add it to the server's `.env` before you update.
+
+If `.env` is out of date:
+
+- **A required setting is missing or wrong** (such as `DATABASE_URL`): the app does not start. `docker compose logs app` shows `Invalid configuration: DATABASE_URL is missing`, and the container never becomes healthy.
+- **A source's setting is missing** (such as an API key): only that source is switched off. `/api/health` still answers 200 and lists it, for example `"tickster": "disabled: TICKSTER_API_KEY missing"`.
+- **Sign-in settings** (from step 10) fail closed: if they are missing, nobody can sign in.
+
+To switch a source off without a new version, for example while it misbehaves, add its id to `.env` and restart:
+
+```sh
+DISABLED_SOURCES=visit-stockholm
+docker compose up -d
+```
 
 ## The nightly job
 
@@ -65,14 +82,14 @@ systemctl list-timers 'kulturbevakaren*'                       # shows the next 
 systemd-analyze calendar '*-*-* 04:00:00 Europe/Stockholm'    # checks the time expression
 ```
 
-Each run fetches all events, stores them, and deletes events that ended before today. If the fetch fails, nothing is deleted. Only one run happens at a time; a run that starts while another is going (for example the fetch button in the app) is skipped.
+Each run fetches events from every enabled source, stores them, and deletes events that ended before today. Each source runs on its own: if one is down, the others still run and its events from earlier stay. A temporary error (no answer, 5xx) gets one retry. The run is recorded as `succeeded`, `partial` (some sources failed) or `failed` (none worked); for `partial` and `failed` the job exits with code 1, so systemd shows it as failed. Only one run happens at a time; a run that starts while another is going (for example the fetch button in the app) is skipped.
 
 See how it went:
 
 ```sh
 journalctl -u kulturbevakaren-fetch.service -n 20
 docker compose exec db psql -U kulturbevakaren -c \
-  "SELECT id, started_at, status, inserted, updated, deleted, error FROM fetch_runs ORDER BY id DESC LIMIT 5"
+  "SELECT id, started_at, status, inserted, updated, deleted, error, sources FROM fetch_runs ORDER BY id DESC LIMIT 5"
 ```
 
 Run it right away, outside the timer:

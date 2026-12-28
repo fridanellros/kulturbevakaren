@@ -2,6 +2,7 @@
 import { events, fetchRuns } from "@/lib/db/schema";
 import { upsertEvents } from "@/lib/events/store";
 import type { CulturalEvent } from "@/lib/events/types";
+import type { ResolvedSource } from "@/lib/sources/registry";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
 import { runFetchJob } from "./fetch-job";
@@ -11,6 +12,23 @@ const db = setupTestDb();
 // 04:00 in Stockholm on 2027-01-04.
 const now = () => new Date("2027-01-04T03:00:00Z");
 
+function source(
+  id: string,
+  fetchEvents: () => Promise<CulturalEvent[]>,
+): ResolvedSource {
+  return { id, name: `Source ${id}`, status: "enabled", fetchEvents };
+}
+
+const working = (id: string, ...externalIds: string[]) =>
+  source(id, async () =>
+    externalIds.map((externalId) => makeEvent({ source: id, externalId })),
+  );
+
+const broken = (id: string, message: string) =>
+  source(id, async () => {
+    throw new Error(message);
+  });
+
 async function storeEndedEvent() {
   await upsertEvents(
     db,
@@ -19,83 +37,153 @@ async function storeEndedEvent() {
   );
 }
 
-describe("runFetchJob", () => {
-  it("stores the fetched events, deletes ended ones and records the run", async () => {
-    await storeEndedEvent();
-    const fetchEvents = async () => [
-      makeEvent({ externalId: "a" }),
-      makeEvent({ externalId: "b" }),
-    ];
+async function storedIds() {
+  const rows = await db.select({ externalId: events.externalId }).from(events);
+  return rows.map((row) => row.externalId).sort();
+}
 
-    const result = await runFetchJob(db, { fetchEvents, now });
+describe("runFetchJob", () => {
+  it("stores events from every source, deletes ended ones and records the run", async () => {
+    await storeEndedEvent();
+
+    const result = await runFetchJob(db, {
+      sources: [working("one", "a", "b"), working("two", "c")],
+      now,
+    });
 
     expect(result).toEqual({
       status: "succeeded",
-      inserted: 2,
+      inserted: 3,
       updated: 0,
       deleted: 1,
+      sources: [
+        { id: "one", status: "succeeded", inserted: 2, updated: 0 },
+        { id: "two", status: "succeeded", inserted: 1, updated: 0 },
+      ],
     });
-    const stored = await db
-      .select({ externalId: events.externalId })
-      .from(events);
-    expect(stored.map((row) => row.externalId).sort()).toEqual(["a", "b"]);
+    expect(await storedIds()).toEqual(["a", "b", "c"]);
     expect(await db.select().from(fetchRuns)).toEqual([
       expect.objectContaining({
         status: "succeeded",
         startedAt: now(),
         finishedAt: now(),
-        inserted: 2,
+        inserted: 3,
         updated: 0,
         deleted: 1,
         error: null,
+        sources: result.status === "skipped" ? null : result.sources,
       }),
     ]);
   });
 
-  it("records a failed run and deletes nothing when the fetch fails", async () => {
+  it("keeps going when one source fails, and records it as partial", async () => {
     await storeEndedEvent();
-    const fetchEvents = async (): Promise<CulturalEvent[]> => {
-      throw new Error("Visit Stockholm: HTTP 503");
-    };
 
-    const result = await runFetchJob(db, { fetchEvents, now });
-
-    expect(result).toEqual({
-      status: "failed",
-      error: "Visit Stockholm: HTTP 503",
+    const result = await runFetchJob(db, {
+      sources: [broken("down", "Down: HTTP 503"), working("up", "a")],
+      now,
     });
-    expect(await db.select().from(events)).toHaveLength(1);
+
+    expect(result).toMatchObject({
+      status: "partial",
+      inserted: 1,
+      deleted: 1,
+      sources: [
+        { id: "down", status: "failed", error: "Down: HTTP 503" },
+        { id: "up", status: "succeeded", inserted: 1, updated: 0 },
+      ],
+    });
+    expect(await storedIds()).toEqual(["a"]);
+    expect(await db.select().from(fetchRuns)).toEqual([
+      expect.objectContaining({ status: "partial", error: "Down: HTTP 503" }),
+    ]);
+  });
+
+  it("records a failed run when every source fails, but still ages events", async () => {
+    await storeEndedEvent();
+
+    const result = await runFetchJob(db, {
+      sources: [broken("down", "Down: HTTP 503")],
+      now,
+    });
+
+    expect(result).toMatchObject({ status: "failed", inserted: 0, deleted: 1 });
+    expect(await db.select().from(fetchRuns)).toEqual([
+      expect.objectContaining({ status: "failed", error: "Down: HTTP 503" }),
+    ]);
+  });
+
+  it("reports disabled sources without running them", async () => {
+    const result = await runFetchJob(db, {
+      sources: [
+        working("up", "a"),
+        {
+          id: "off",
+          name: "Off",
+          status: "disabled",
+          reason: "OFF_API_KEY missing",
+        },
+      ],
+      now,
+    });
+
+    expect(result).toMatchObject({
+      status: "succeeded",
+      sources: [
+        { id: "up", status: "succeeded" },
+        { id: "off", status: "disabled", reason: "OFF_API_KEY missing" },
+      ],
+    });
+  });
+
+  it("fails the run when no source is enabled", async () => {
+    const result = await runFetchJob(db, {
+      sources: [
+        {
+          id: "off",
+          name: "Off",
+          status: "disabled",
+          reason: "in DISABLED_SOURCES",
+        },
+      ],
+      now,
+    });
+
+    expect(result).toMatchObject({ status: "failed" });
     expect(await db.select().from(fetchRuns)).toEqual([
       expect.objectContaining({
         status: "failed",
-        finishedAt: now(),
-        error: "Visit Stockholm: HTTP 503",
+        error: "No source is enabled",
       }),
     ]);
   });
 
   it("skips a run while another one is going, and runs again afterwards", async () => {
     let finishFirstFetch = () => {};
-    const slowFetch = () =>
-      new Promise<CulturalEvent[]>((resolve) => {
-        finishFirstFetch = () => resolve([makeEvent()]);
-      });
-    const fastFetch = async () => [makeEvent()];
+    const slow = source(
+      "slow",
+      () =>
+        new Promise<CulturalEvent[]>((resolve) => {
+          finishFirstFetch = () => resolve([makeEvent()]);
+        }),
+    );
 
-    const first = runFetchJob(db, { fetchEvents: slowFetch, now });
+    const first = runFetchJob(db, { sources: [slow], now });
     // The first run has taken the lock once its row exists.
     await vi.waitFor(async () =>
       expect(await db.select().from(fetchRuns)).toHaveLength(1),
     );
 
-    expect(await runFetchJob(db, { fetchEvents: fastFetch, now })).toEqual({
+    expect(
+      await runFetchJob(db, { sources: [working("fast", "a")], now }),
+    ).toEqual({
       status: "skipped",
     });
 
     finishFirstFetch();
     expect((await first).status).toBe("succeeded");
     expect(
-      (await runFetchJob(db, { fetchEvents: fastFetch, now })).status,
+      (await runFetchJob(db, { sources: [working("fast", "a")], now })).status,
     ).toBe("succeeded");
     expect(await db.select().from(fetchRuns)).toHaveLength(2);
   });

@@ -64,6 +64,14 @@ Not chosen yet: auth library, how the server is reached from outside. Suggest an
 - **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry (public image). For now the server is updated by hand, as described in `deploy/README.md`, and rolled back by picking an earlier image tag. Later (roadmap step 12) the server pulls new versions itself, runs a health check and rolls back to the previous version on failure.
 - Do not use a self-hosted GitHub runner on the home server. The repo is public, so an outsider's pull request could then run code inside the home network.
 
+## Configuration and graceful degradation
+
+- All settings are read and checked in `lib/config.ts`. Every key must be in `.env.example` and `deploy/.env.example` (a test checks it). Server secrets live in `deploy/.env`, which is copied to the server and never committed.
+- Required settings (database): the app refuses to start and names what is missing. Feature settings (a source's key): only that feature is switched off and `/api/health` says why. Security settings (sign-in): fail closed.
+- What a source is lives in code (`lib/sources/registry.ts`); its keys and the `DISABLED_SOURCES` kill switch live in the environment; which sources a user wants will live in the database.
+- Each source runs on its own: one failing source does not stop the others. Temporary errors get one retry; every request has a timeout.
+- A PR that adds or changes a setting says so in its description, so the server's `.env` can be updated before the release.
+
 ## Security in a public repo
 
 - Secrets live in `.env` locally and in GitHub Secrets for CI. Never in git. Keep `.env.example` up to date.

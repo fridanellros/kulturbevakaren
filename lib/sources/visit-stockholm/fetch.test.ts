@@ -56,7 +56,9 @@ describe("fetchAllEvents", () => {
   it("throws when the API answers with an error status", async () => {
     const failingFetch = async () => new Response("down", { status: 503 });
 
-    await expect(fetchAllEvents(failingFetch)).rejects.toThrow(
+    await expect(
+      fetchAllEvents(failingFetch, { retryDelayMs: 0 }),
+    ).rejects.toThrow(
       `Visit Stockholm: HTTP 503 from ${BASE}?subcategory=theatre&page=1`,
     );
   });
@@ -73,7 +75,7 @@ describe("fetchAllEvents with a source that never answers", () => {
       });
 
     await expect(
-      fetchAllEvents(hangingFetch, { timeoutMs: 50 }),
+      fetchAllEvents(hangingFetch, { timeoutMs: 50, retryDelayMs: 0 }),
     ).rejects.toThrow(
       `Visit Stockholm: no answer within 50 ms from ${BASE}?subcategory=theatre&page=1`,
     );

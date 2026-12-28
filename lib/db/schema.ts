@@ -2,12 +2,14 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
 import type { EventType } from "@/lib/events/types";
+import type { SourceRunResult } from "@/lib/jobs/fetch-job";
 
 /** Events from all sources. Column names become snake_case in the database. */
 export const events = pgTable(
@@ -43,9 +45,13 @@ export const fetchRuns = pgTable("fetch_runs", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   startedAt: timestamp({ withTimezone: true }).notNull(),
   finishedAt: timestamp({ withTimezone: true }),
-  status: text().notNull().$type<"running" | "succeeded" | "failed">(),
+  status: text()
+    .notNull()
+    .$type<"running" | "succeeded" | "partial" | "failed">(),
   inserted: integer(),
   updated: integer(),
   deleted: integer(),
   error: text(),
+  /** What happened with each source in the run. */
+  sources: jsonb().$type<SourceRunResult[]>(),
 });

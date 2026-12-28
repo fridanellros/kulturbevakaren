@@ -21,6 +21,7 @@ describe("GET /api/health", () => {
       status: "ok",
       version: "abc1234",
       database: "ok",
+      sources: { "visit-stockholm": "enabled" },
     });
   });
 
@@ -40,6 +41,30 @@ describe("GET /api/health", () => {
     expect(await response.json()).toMatchObject({
       status: "error",
       database: "unreachable",
+    });
+  });
+
+  it("says which sources are switched off and why, and still answers 200", async () => {
+    vi.stubEnv("DISABLED_SOURCES", "visit-stockholm");
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "ok",
+      sources: { "visit-stockholm": "disabled: in DISABLED_SOURCES" },
+    });
+  });
+
+  it("answers 503 and names the problem when a required setting is missing", async () => {
+    vi.stubEnv("DATABASE_URL", undefined);
+
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      status: "error",
+      config: expect.stringMatching(/DATABASE_URL is missing/),
     });
   });
 });

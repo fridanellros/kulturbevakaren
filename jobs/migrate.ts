@@ -1,12 +1,12 @@
-// Brings the database up to the latest migration in drizzle/.
-// Runs when the app container starts, before the web server.
+// Checks the configuration and brings the database up to the latest migration.
+// Runs when the app container starts, before the web server: if a required
+// setting is missing, the container stops here with an error that names it.
 import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { loadConfig } from "@/lib/config";
 import { createDb } from "@/lib/db/client";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set");
-
-const { db, pool } = createDb(databaseUrl);
+const config = loadConfig();
+const { db, pool } = createDb(config.databaseUrl);
 await migrate(db, { migrationsFolder: "drizzle" });
 await pool.end();
 console.log("Database migrated");

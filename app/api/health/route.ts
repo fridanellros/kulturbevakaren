@@ -1,18 +1,42 @@
 import { sql } from "drizzle-orm";
+import { type Config, loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
+import { resolveSources } from "@/lib/sources/registry";
 
 // Answer every request live, so a 200 means the server is really running.
 export const dynamic = "force-dynamic";
 
-/** 200 only when the app and its database both work. */
+/**
+ * 200 when the core works: valid configuration and a reachable database.
+ * Sources that are switched off are listed but do not make the check fail.
+ */
 export async function GET(): Promise<Response> {
   const version = process.env.APP_VERSION ?? "dev";
+
+  let config: Config;
   try {
-    await getDb().execute(sql`SELECT 1`);
-    return Response.json({ status: "ok", version, database: "ok" });
+    config = loadConfig();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return Response.json(
+      { status: "error", version, config: message },
+      { status: 503 },
+    );
+  }
+
+  const sources = Object.fromEntries(
+    resolveSources(config).map((source) => [
+      source.id,
+      source.status === "enabled" ? "enabled" : `disabled: ${source.reason}`,
+    ]),
+  );
+
+  try {
+    await getDb(config.databaseUrl).execute(sql`SELECT 1`);
+    return Response.json({ status: "ok", version, database: "ok", sources });
   } catch {
     return Response.json(
-      { status: "error", version, database: "unreachable" },
+      { status: "error", version, database: "unreachable", sources },
       { status: 503 },
     );
   }

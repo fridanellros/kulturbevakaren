@@ -1,0 +1,115 @@
+# Kulturbevakaren
+
+Mobile-friendly web app that watches for cultural events on behalf of a family. The user signs in with Google, adds people (themselves and others) and sees events that suit each of them.
+
+The project has two purposes: a useful product, and learning modern AI-assisted development in a professional way. Work as in an enterprise project, but keep the solutions reasonably small.
+
+## About the user
+
+Experienced developer (web and embedded) who has not coded for 8 years. New to modern frontend.
+
+- Reply in Swedish.
+- Take one step at a time. Say what we are doing and why before doing it.
+- Briefly explain new tools and concepts the first time they come up.
+
+## Decided
+
+- Public GitHub repo.
+- All development happens in a dev container. Installing Node on the laptop is not a requirement.
+- Test-driven development.
+- CI/CD with GitHub Actions.
+- Hosted on our own local server with our own domain.
+- Google sign-in. Everyone who is allowed to sign in can create their own people.
+
+## Stack
+
+- Next.js + TypeScript, as a PWA
+- Postgres in its own container
+- Google sign-in through an existing library, with a list of allowed email addresses
+- Docker Compose, with Caddy for HTTPS on the server
+- Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
+- Nightly job that fetches, stores and matches events
+- Artists are matched with ordinary search, free text with a language model via API (paid separately)
+
+Not chosen yet: ORM, auth library, formatting and linting, how the server is reached from outside. Suggest and briefly justify when the choice is needed.
+
+## Development environment
+
+- Laptop: HP EliteBook 8470w, 8 GB RAM, Ubuntu 26.04. Keep the containers lean on memory.
+- `.devcontainer/` describes the environment: one container for the app and tools, one for Postgres.
+- Claude Code is first started on the laptop to create the dev container. After that it runs inside the container.
+- Pin the versions of Node, Postgres and packages.
+
+## Way of working
+
+- Show a plan and wait for approval before larger changes.
+- Write a failing test, show that it fails, write the least code that makes it pass, then clean up.
+- Do not change a test just to make it pass.
+- One small feature per branch and pull request. Do not push directly to `main` after the initial setup.
+- Run formatting, type checking and tests before saying that something is done. Show the result.
+
+## CI/CD
+
+- **CI:** every pull request runs formatting, linting, type checking, tests and build. `main` is protected and requires green CI.
+- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry. The server pulls new versions itself, runs a health check and must be able to roll back to the previous version.
+- Do not use a self-hosted GitHub runner on the home server. The repo is public, so an outsider's pull request could then run code inside the home network.
+
+## Security in a public repo
+
+- Secrets live in `.env` locally and in GitHub Secrets for CI. Never in git. Keep `.env.example` up to date.
+- If a secret ends up in a commit it must be rotated, not just deleted.
+- No real names, ages or interests from the family in code, tests or examples.
+- Do not write out the home address, IP addresses or details about the home network.
+
+## Concepts
+
+Swedish terms from the mockup in parentheses.
+
+- **Person** (Person): someone you watch for events on behalf of.
+- **Follows** (Följer): specific artists, groups or people, e.g. Cirkus Cirkör. Exact matches.
+- **Interests** (Intressen): free text that is interpreted into a profile (what, age, when, avoids). The interpretation is shown to the user.
+- **Types** (Typer): theatre, circus, musical, opera, dance, concert, exhibition, film, stand-up.
+- **Places** (Platser): areas (Greater Stockholm, Gothenburg) and individual venues (Dramaten).
+- **Sources** (Källor): services and websites that events are fetched from.
+- **Gift mode** (Presentläge): the date the gift is given. Only events after it are shown.
+
+## Screens
+
+Clickable mockup: https://claude.ai/artifact/DgkT4buAsmtkseWPzinEuX (private, requires sign-in)
+
+1. Home: one card per person with the number of new events and a gear icon
+2. Events for the person: "Följer" (Follows) and "Passar intressen" (Matches interests), with an explanation for each match. A star saves the event.
+3. Watch settings (Bevakning): Follows, Interests, Types, Places, Sources
+4. New person: name, gift mode, free text
+
+## Data sources
+
+- Visit Stockholm: open API, texts under CC BY 4.0. https://api.visitstockholm.com/documentation/ Start here.
+- Tickster: event API v1.0. https://developer.tickster.com/documentation/events/1.0 Check the terms for getting a key.
+- Ticketmaster Discovery API: 5,000 calls per day by default. https://developer.ticketmaster.com Check Swedish coverage. The International Discovery API does not issue new keys.
+- Venues' own programmes (Dramaten, Operan, Kulturhuset Stadsteatern and others): no API found. Check the terms before importing.
+- Gothenburg: goteborg.com has a calendar, no open API found.
+
+Tests must use saved sample responses, not call the sources.
+
+## Open questions
+
+1. Should two adults be able to share a person?
+2. Instant notification, weekly email or only in the app?
+3. Should the free text set the types automatically?
+4. Suggestion, not approved: move Sources from the person to the account, all enabled from the start.
+
+## Roadmap
+
+Tick off here when a step is done.
+
+- [ ] 1. Check the laptop: git, gh, Docker and the repo's connection to GitHub
+- [ ] 2. First commit: `CLAUDE.md`, `.gitignore`, `.env.example`
+- [ ] 3. Dev container with Node, Postgres and Claude Code
+- [ ] 4. Minimal Next.js app with a first test
+- [ ] 5. CI on pull requests and protection of `main`
+- [ ] 6. Fetch events from Visit Stockholm, test-driven
+- [ ] 7. CD to the server, with as small an app as possible
+- [ ] 8. Google sign-in
+- [ ] 9. People and watch settings according to the mockup
+- [ ] 10. More sources, free-text matching and notifications

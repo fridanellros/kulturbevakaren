@@ -26,7 +26,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Next.js + TypeScript, as a PWA
 - Postgres in its own container
 - Google sign-in through an existing library, with a list of allowed email addresses
-- Docker Compose, with Caddy for HTTPS on the server
+- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy (roadmap step 9)
 - Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
 - Nightly job that fetches, stores and matches events
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
@@ -42,6 +42,13 @@ Not chosen yet: ORM, auth library, how the server is reached from outside. Sugge
 - Claude Code is first started on the laptop to create the dev container. After that it runs inside the container.
 - Pin the versions of Node, Postgres and packages.
 
+## Server
+
+- Raspberry Pi, arm64 (aarch64), Raspberry Pi OS. Docker and Docker Compose installed; container stacks are run by systemd.
+- The app listens on port 8082 and is only reached from the home network until HTTPS is in place.
+- An nginx reverse proxy already runs on the server. HTTPS is set up there, not in the app's own stack. The app must then work behind a proxy (forwarded host and protocol headers).
+- Images must be built for `linux/arm64`.
+
 ## Way of working
 
 - Show a plan and wait for approval before larger changes.
@@ -53,7 +60,7 @@ Not chosen yet: ORM, auth library, how the server is reached from outside. Sugge
 ## CI/CD
 
 - **CI:** every pull request runs formatting, linting, type checking, tests and build. `main` is protected and requires green CI.
-- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry. The server pulls new versions itself, runs a health check and must be able to roll back to the previous version.
+- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry (public image). For now the server is updated by hand, as described in `deploy/README.md`, and rolled back by picking an earlier image tag. Later (roadmap step 12) the server pulls new versions itself, runs a health check and rolls back to the previous version on failure.
 - Do not use a self-hosted GitHub runner on the home server. The repo is public, so an outsider's pull request could then run code inside the home network.
 
 ## Security in a public repo
@@ -113,8 +120,11 @@ Tick off here when a step is done.
 - [x] 3. Dev container with Node, Postgres and Claude Code
 - [x] 4. Minimal Next.js app with a first test
 - [x] 5. CI on pull requests and protection of `main`
-- [ ] 6. Fetch events from Visit Stockholm, test-driven
-- [ ] 7. CD to the server, with as small an app as possible
-- [ ] 8. Google sign-in
-- [ ] 9. People and watch settings according to the mockup
-- [ ] 10. More sources, free-text matching and notifications
+- [ ] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
+- [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback
+- [ ] 8. Store events in Postgres and run the nightly fetch on the server
+- [ ] 9. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
+- [ ] 10. Google sign-in
+- [ ] 11. People and watch settings according to the mockup
+- [ ] 12. Automatic updates on the server, with health check and rollback
+- [ ] 13. More sources, free-text matching and notifications

@@ -16,10 +16,8 @@ export type Db = ReturnType<typeof createDb>["db"];
 
 let shared: { url: string; db: Db } | undefined;
 
-/** The process's shared connection to the database in DATABASE_URL. */
-export function getDb(): Db {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+/** The process's shared connection to the database at `url`. */
+export function getDb(url: string): Db {
   if (shared?.url !== url) shared = { url, db: createDb(url).db };
   return shared.db;
 }

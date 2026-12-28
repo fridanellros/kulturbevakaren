@@ -3,29 +3,41 @@ import type { Db } from "@/lib/db/client";
 import { fetchRuns } from "@/lib/db/schema";
 import { stockholmToday } from "@/lib/events/dates";
 import { deleteEndedEvents, upsertEvents } from "@/lib/events/store";
-import type { CulturalEvent } from "@/lib/events/types";
+import type { ResolvedSource } from "@/lib/sources/registry";
 
 /** Any fixed number; Postgres advisory locks are named by numbers. */
 const FETCH_JOB_LOCK = 8_420_001;
 
+export type SourceRunResult =
+  | { id: string; status: "succeeded"; inserted: number; updated: number }
+  | { id: string; status: "failed"; error: string }
+  | { id: string; status: "disabled"; reason: string };
+
 export type FetchJobResult =
-  | { status: "succeeded"; inserted: number; updated: number; deleted: number }
-  | { status: "failed"; error: string }
+  | {
+      /** succeeded: every enabled source worked. partial: some failed. failed: none worked. */
+      status: "succeeded" | "partial" | "failed";
+      inserted: number;
+      updated: number;
+      deleted: number;
+      sources: SourceRunResult[];
+    }
   | { status: "skipped" };
 
 export interface FetchJobOptions {
-  fetchEvents: () => Promise<CulturalEvent[]>;
+  sources: ResolvedSource[];
   now?: () => Date;
 }
 
 /**
- * Fetches, stores and ages events, and records the run in fetch_runs.
- * Only one run at a time, across containers: a run that starts while another
- * is going is skipped. Nothing is deleted if the fetch fails.
+ * Fetches and stores events from each enabled source, deletes ended events,
+ * and records the run in fetch_runs. A source that fails does not stop the
+ * others. Only one run at a time, across containers: a run that starts while
+ * another is going is skipped.
  */
 export async function runFetchJob(
   db: Db,
-  { fetchEvents, now = () => new Date() }: FetchJobOptions,
+  { sources, now = () => new Date() }: FetchJobOptions,
 ): Promise<FetchJobResult> {
   // An advisory lock belongs to one connection, so hold one for the whole run.
   const lockConnection = await db.$client.connect();
@@ -37,7 +49,7 @@ export async function runFetchJob(
     if (!rows[0]?.locked) return { status: "skipped" };
 
     try {
-      return await run(db, fetchEvents, now);
+      return await run(db, sources, now);
     } finally {
       await lockConnection.query("SELECT pg_advisory_unlock($1)", [
         FETCH_JOB_LOCK,
@@ -50,7 +62,7 @@ export async function runFetchJob(
 
 async function run(
   db: Db,
-  fetchEvents: () => Promise<CulturalEvent[]>,
+  sources: ResolvedSource[],
   now: () => Date,
 ): Promise<FetchJobResult> {
   const [created] = await db
@@ -58,31 +70,56 @@ async function run(
     .values({ startedAt: now(), status: "running" })
     .returning({ id: fetchRuns.id });
   if (!created) throw new Error("Could not record the fetch run");
-  const { id } = created;
 
-  try {
-    const fetched = await fetchEvents();
-    const seenAt = now();
-    const { inserted, updated } = await upsertEvents(db, fetched, seenAt);
-    const deleted = await deleteEndedEvents(db, stockholmToday(seenAt));
-
-    await db
-      .update(fetchRuns)
-      .set({
-        status: "succeeded",
-        finishedAt: now(),
-        inserted,
-        updated,
-        deleted,
-      })
-      .where(eq(fetchRuns.id, id));
-    return { status: "succeeded", inserted, updated, deleted };
-  } catch (cause) {
-    const error = cause instanceof Error ? cause.message : String(cause);
-    await db
-      .update(fetchRuns)
-      .set({ status: "failed", finishedAt: now(), error })
-      .where(eq(fetchRuns.id, id));
-    return { status: "failed", error };
+  const results: SourceRunResult[] = [];
+  for (const source of sources) {
+    if (source.status === "disabled") {
+      results.push({
+        id: source.id,
+        status: "disabled",
+        reason: source.reason,
+      });
+      continue;
+    }
+    try {
+      const fetched = await source.fetchEvents();
+      const { inserted, updated } = await upsertEvents(db, fetched, now());
+      results.push({ id: source.id, status: "succeeded", inserted, updated });
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause);
+      results.push({ id: source.id, status: "failed", error });
+    }
   }
+
+  // Ageing only depends on the date, so it runs even if sources failed.
+  const deleted = await deleteEndedEvents(db, stockholmToday(now()));
+
+  const succeeded = results.filter((result) => result.status === "succeeded");
+  const failed = results.filter((result) => result.status === "failed");
+  const status =
+    succeeded.length === 0
+      ? "failed"
+      : failed.length > 0
+        ? "partial"
+        : "succeeded";
+  const errors =
+    succeeded.length === 0 && failed.length === 0
+      ? ["No source is enabled"]
+      : failed.map((result) => result.error);
+  const inserted = succeeded.reduce((sum, result) => sum + result.inserted, 0);
+  const updated = succeeded.reduce((sum, result) => sum + result.updated, 0);
+
+  await db
+    .update(fetchRuns)
+    .set({
+      status,
+      finishedAt: now(),
+      inserted,
+      updated,
+      deleted,
+      error: errors.length > 0 ? errors.join("; ") : null,
+      sources: results,
+    })
+    .where(eq(fetchRuns.id, created.id));
+  return { status, inserted, updated, deleted, sources: results };
 }

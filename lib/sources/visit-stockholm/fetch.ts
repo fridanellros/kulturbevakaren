@@ -1,4 +1,5 @@
 import type { CulturalEvent, EventType } from "@/lib/events/types";
+import { type Fetch, getJson, type HttpOptions } from "../http";
 import { parseEventsPage } from "./parse";
 
 const BASE_URL = "https://api.visitstockholm.com/api/public-v1/events/";
@@ -18,17 +19,10 @@ const QUERIES: { query: string; types: EventType[] }[] = [
   { query: "categories=music", types: ["concert"] },
 ];
 
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
-
-export interface FetchOptions {
-  /** How long to wait for each request. A whole run normally takes about a second. */
-  timeoutMs?: number;
-}
-
 /** Fetches all cultural events from Visit Stockholm, one request at a time. */
 export async function fetchAllEvents(
   fetchFn: Fetch = fetch,
-  { timeoutMs = 15_000 }: FetchOptions = {},
+  options: Omit<HttpOptions, "fetchFn"> = {},
 ): Promise<CulturalEvent[]> {
   const byId = new Map<string, CulturalEvent>();
 
@@ -36,14 +30,11 @@ export async function fetchAllEvents(
     let page: number | null = 1;
     while (page !== null) {
       const url = `${BASE_URL}?${query}&page=${page}`;
-      const response = await fetchWithTimeout(fetchFn, url, timeoutMs);
-      if (!response.ok) {
-        throw new Error(`Visit Stockholm: HTTP ${response.status} from ${url}`);
-      }
-      const { events, nextPage } = parseEventsPage(
-        await response.json(),
-        types,
-      );
+      const json = await getJson("Visit Stockholm", url, {
+        ...options,
+        fetchFn,
+      });
+      const { events, nextPage } = parseEventsPage(json, types);
 
       for (const event of events) {
         const known = byId.get(event.externalId);
@@ -58,21 +49,4 @@ export async function fetchAllEvents(
   }
 
   return [...byId.values()];
-}
-
-async function fetchWithTimeout(
-  fetchFn: Fetch,
-  url: string,
-  timeoutMs: number,
-): Promise<Response> {
-  try {
-    return await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "TimeoutError") {
-      throw new Error(
-        `Visit Stockholm: no answer within ${timeoutMs} ms from ${url}`,
-      );
-    }
-    throw error;
-  }
 }

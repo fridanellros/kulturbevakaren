@@ -109,7 +109,7 @@ Tick off here when a step is done.
 - [x] 2. First commit: `CLAUDE.md`, `.gitignore`, `.env.example`
 - [x] 3. Dev container with Node, Postgres and Claude Code
 - [x] 4. Minimal Next.js app with a first test
-- [ ] 5. CI on pull requests and protection of `main`
+- [x] 5. CI on pull requests and protection of `main`
 - [ ] 6. Fetch events from Visit Stockholm, test-driven
 - [ ] 7. CD to the server, with as small an app as possible
 - [ ] 8. Google sign-in

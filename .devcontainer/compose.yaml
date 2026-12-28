@@ -23,7 +23,7 @@ services:
 
   # No published ports: only the app container can reach the database.
   db:
-    image: postgres:18.7-trixie
+    image: postgres:19.0-trixie
     env_file: ../.env
     mem_limit: 256m
     command: postgres -c shared_buffers=64MB -c max_connections=20

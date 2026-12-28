@@ -103,8 +103,8 @@ Tests must use saved sample responses, not call the sources.
 
 Tick off here when a step is done.
 
-- [ ] 1. Check the laptop: git, gh, Docker and the repo's connection to GitHub
-- [ ] 2. First commit: `CLAUDE.md`, `.gitignore`, `.env.example`
+- [x] 1. Check the laptop: git, gh, Docker and the repo's connection to GitHub
+- [x] 2. First commit: `CLAUDE.md`, `.gitignore`, `.env.example`
 - [ ] 3. Dev container with Node, Postgres and Claude Code
 - [ ] 4. Minimal Next.js app with a first test
 - [ ] 5. CI on pull requests and protection of `main`

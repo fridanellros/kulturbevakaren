@@ -18,3 +18,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # Base images in the Dockerfile and the dev container (Node, Postgres).
+  - package-ecosystem: docker
+    directories: [/, /.devcontainer]
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directories: [/.devcontainer, /deploy]
+    schedule:
+      interval: weekly

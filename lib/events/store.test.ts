@@ -1,26 +1,10 @@
 // @vitest-environment node
 import { events } from "@/lib/db/schema";
 import { setupTestDb } from "@/test/db";
+import { makeEvent } from "@/test/factories";
 import { deleteEndedEvents, upsertEvents } from "./store";
-import type { CulturalEvent } from "./types";
 
 const db = setupTestDb();
-
-function makeEvent(overrides: Partial<CulturalEvent> = {}): CulturalEvent {
-  return {
-    source: "visit-stockholm",
-    externalId: "event-1",
-    title: "En pjäs",
-    description: "Om en pjäs.",
-    venueName: "En scen",
-    city: "Stockholm",
-    startDate: "2027-01-10",
-    endDate: "2027-01-12",
-    url: "https://example.com/pjas",
-    types: ["theatre"],
-    ...overrides,
-  };
-}
 
 const monday = new Date("2027-01-04T03:00:00Z");
 const tuesday = new Date("2027-01-05T03:00:00Z");

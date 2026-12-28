@@ -61,3 +61,21 @@ describe("fetchAllEvents", () => {
     );
   });
 });
+
+describe("fetchAllEvents with a source that never answers", () => {
+  it("gives up after the timeout with a clear error", async () => {
+    // Like a server that accepts the connection but never answers.
+    const hangingFetch = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(init.signal?.reason),
+        );
+      });
+
+    await expect(
+      fetchAllEvents(hangingFetch, { timeoutMs: 50 }),
+    ).rejects.toThrow(
+      `Visit Stockholm: no answer within 50 ms from ${BASE}?subcategory=theatre&page=1`,
+    );
+  });
+});

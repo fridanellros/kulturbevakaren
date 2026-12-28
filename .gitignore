@@ -23,3 +23,6 @@ test-results/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Bundled job scripts
+dist/

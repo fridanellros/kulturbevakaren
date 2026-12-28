@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && npm run build:jobs",
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings=0 .",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "build:jobs": "esbuild jobs/migrate.ts jobs/fetch-events.ts --bundle --platform=node --target=node26 --format=esm --outdir=dist/jobs --out-extension:.js=.mjs --external:pg-native --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
@@ -36,6 +37,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "jsdom": "31.3.0",

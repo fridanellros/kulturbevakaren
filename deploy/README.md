@@ -1,27 +1,85 @@
 # Deploying to the server
 
-The server runs the app with Docker Compose over HTTP on port 8082, reachable only from the home network. Images are built by `.github/workflows/deploy.yml` after every merge to `main` and published to GitHub Container Registry with two tags:
+The server runs the app and its Postgres with Docker Compose, over HTTP on port 8082, reachable only from the home network. A systemd timer runs the fetch job every night at 04:00.
+
+Images are built by `.github/workflows/deploy.yml` after every merge to `main` and published to GitHub Container Registry with two tags:
 
 - `main`: always the latest version
 - `sha-<commit>`: one fixed tag per version, e.g. `sha-1a2b3c4`
 
-Updates are manual for now. Automatic updates with rollback are a later roadmap step.
+The app container migrates the database by itself when it starts. Updates are manual for now; automatic updates with rollback are a later roadmap step.
 
-## First install
+## Files on the server
 
-1. Create a folder for the stack on the server and copy `deploy/compose.yaml` into it.
-2. Start it (or let the systemd unit for the stack do it):
+Everything lives in one folder, here `/opt/kulturbevakaren` (change the systemd unit if you use another):
+
+| File                                                        | From                                                |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `compose.yaml`                                              | `deploy/compose.yaml` in the repo                   |
+| `.env`                                                      | `deploy/.env` in the dev environment (never in git) |
+| `/etc/systemd/system/kulturbevakaren-fetch.{service,timer}` | `deploy/systemd/` in the repo                       |
+
+`.env` holds the database password and other secrets. The template with every setting is `deploy/.env.example`. Copy the real file from the laptop's checkout of the repo and make it readable only by its owner:
+
+```sh
+# on the laptop, from the repo folder
+scp deploy/.env <you>@<server>:/opt/kulturbevakaren/.env
+# on the server
+chmod 600 /opt/kulturbevakaren/.env
+```
+
+## First install, or upgrade from the app-only stack
+
+1. Copy `compose.yaml` and `.env` into the folder as above.
+2. Start the stack (or let your systemd unit for the stack do it):
 
    ```sh
+   docker compose pull
    docker compose up -d
    ```
 
-3. Check it:
+3. Check it. `database` must be `ok`:
 
    ```sh
    curl http://localhost:8082/api/health
-   # {"status":"ok","version":"1a2b3c4"}
+   # {"status":"ok","version":"1a2b3c4","database":"ok"}
+   docker compose ps   # app and db should become "healthy"
    ```
+
+4. Run the fetch job once by hand:
+
+   ```sh
+   docker compose run --rm fetch-events
+   # {"status":"succeeded","inserted":279,"updated":0,"deleted":0}
+   ```
+
+## The nightly job
+
+Install the timer once:
+
+```sh
+sudo cp kulturbevakaren-fetch.service kulturbevakaren-fetch.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now kulturbevakaren-fetch.timer
+systemctl list-timers 'kulturbevakaren*'                       # shows the next run
+systemd-analyze calendar '*-*-* 04:00:00 Europe/Stockholm'    # checks the time expression
+```
+
+Each run fetches all events, stores them, and deletes events that ended before today. If the fetch fails, nothing is deleted. Only one run happens at a time; a run that starts while another is going (for example the fetch button in the app) is skipped.
+
+See how it went:
+
+```sh
+journalctl -u kulturbevakaren-fetch.service -n 20
+docker compose exec db psql -U kulturbevakaren -c \
+  "SELECT id, started_at, status, inserted, updated, deleted, error FROM fetch_runs ORDER BY id DESC LIMIT 5"
+```
+
+Run it right away, outside the timer:
+
+```sh
+sudo systemctl start kulturbevakaren-fetch.service
+```
 
 ## Update to the latest version
 
@@ -35,7 +93,7 @@ docker compose ps                       # STATUS should become "healthy" within 
 
 ## Roll back
 
-Pick the version to go back to (the one you noted, or one from the repo's Packages page on GitHub). In a file named `.env` next to `compose.yaml`:
+Pick the version to go back to (the one you noted, or one from the repo's Packages page on GitHub). In `.env`:
 
 ```sh
 IMAGE_TAG=sha-1a2b3c4
@@ -49,6 +107,8 @@ curl http://localhost:8082/api/health
 ```
 
 To follow `main` again, remove the `IMAGE_TAG` line and update as above.
+
+Migrations only go forward. Rolling back to a version older than a migration leaves the newer tables and columns in place; that is fine as long as migrations only add things, which is how we write them.
 
 ## Clean up old images
 

@@ -18,11 +18,17 @@ const QUERIES: { query: string; types: EventType[] }[] = [
   { query: "categories=music", types: ["concert"] },
 ];
 
-type Fetch = (url: string) => Promise<Response>;
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+export interface FetchOptions {
+  /** How long to wait for each request. A whole run normally takes about a second. */
+  timeoutMs?: number;
+}
 
 /** Fetches all cultural events from Visit Stockholm, one request at a time. */
 export async function fetchAllEvents(
   fetchFn: Fetch = fetch,
+  { timeoutMs = 15_000 }: FetchOptions = {},
 ): Promise<CulturalEvent[]> {
   const byId = new Map<string, CulturalEvent>();
 
@@ -30,7 +36,7 @@ export async function fetchAllEvents(
     let page: number | null = 1;
     while (page !== null) {
       const url = `${BASE_URL}?${query}&page=${page}`;
-      const response = await fetchFn(url);
+      const response = await fetchWithTimeout(fetchFn, url, timeoutMs);
       if (!response.ok) {
         throw new Error(`Visit Stockholm: HTTP ${response.status} from ${url}`);
       }
@@ -52,4 +58,21 @@ export async function fetchAllEvents(
   }
 
   return [...byId.values()];
+}
+
+async function fetchWithTimeout(
+  fetchFn: Fetch,
+  url: string,
+  timeoutMs: number,
+): Promise<Response> {
+  try {
+    return await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      throw new Error(
+        `Visit Stockholm: no answer within ${timeoutMs} ms from ${url}`,
+      );
+    }
+    throw error;
+  }
 }

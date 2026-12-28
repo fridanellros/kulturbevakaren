@@ -37,3 +37,15 @@ export const events = pgTable(
     index().on(table.endDate),
   ],
 );
+
+/** One row per run of the fetch job (nightly or from the button). */
+export const fetchRuns = pgTable("fetch_runs", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  startedAt: timestamp({ withTimezone: true }).notNull(),
+  finishedAt: timestamp({ withTimezone: true }),
+  status: text().notNull().$type<"running" | "succeeded" | "failed">(),
+  inserted: integer(),
+  updated: integer(),
+  deleted: integer(),
+  error: text(),
+});

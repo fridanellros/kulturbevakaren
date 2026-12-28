@@ -1,13 +1,59 @@
 # The app's stack on the server. See deploy/README.md.
+# Values come from .env next to this file (template: .env.example).
 name: kulturbevakaren
+
+x-app-image: &app-image ghcr.io/fridanellros/kulturbevakaren:${IMAGE_TAG:-main}
 
 services:
   app:
-    # IMAGE_TAG comes from .env next to this file; "main" is the latest version.
-    image: ghcr.io/fridanellros/kulturbevakaren:${IMAGE_TAG:-main}
+    image: *app-image
     restart: unless-stopped
+    init: true
+    env_file: .env
     ports:
       - "8082:3000"
     mem_limit: 256m
     security_opt:
       - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # No published port: only the app and the job can reach the database.
+  db:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 256m
+    command: postgres -c shared_buffers=64MB -c max_connections=20
+    volumes:
+      # Postgres 18+ stores data in a versioned folder below this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+  # The fetch job. Not started by "up"; run it with
+  #   docker compose run --rm fetch-events
+  fetch-events:
+    image: *app-image
+    profiles: [jobs]
+    init: true
+    env_file: .env
+    command: ["node", "dist/jobs/fetch-events.mjs"]
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

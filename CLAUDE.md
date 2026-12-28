@@ -31,7 +31,9 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Nightly job that fetches, stores and matches events
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
 
-Not chosen yet: ORM, auth library, formatting and linting, how the server is reached from outside. Suggest and briefly justify when the choice is needed.
+Formatting: Prettier. Linting: ESLint with `eslint-config-next` (step 5).
+
+Not chosen yet: ORM, auth library, how the server is reached from outside. Suggest and briefly justify when the choice is needed.
 
 ## Development environment
 
@@ -106,7 +108,7 @@ Tick off here when a step is done.
 - [x] 1. Check the laptop: git, gh, Docker and the repo's connection to GitHub
 - [x] 2. First commit: `CLAUDE.md`, `.gitignore`, `.env.example`
 - [x] 3. Dev container with Node, Postgres and Claude Code
-- [ ] 4. Minimal Next.js app with a first test
+- [x] 4. Minimal Next.js app with a first test
 - [ ] 5. CI on pull requests and protection of `main`
 - [ ] 6. Fetch events from Visit Stockholm, test-driven
 - [ ] 7. CD to the server, with as small an app as possible

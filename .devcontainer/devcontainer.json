@@ -1,0 +1,9 @@
+{
+  "name": "Kulturbevakaren",
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/kulturbevakaren",
+  "remoteUser": "node",
+  // Runs on the laptop: creates .env the first time.
+  "initializeCommand": "test -f .env || cp .env.example .env"
+}

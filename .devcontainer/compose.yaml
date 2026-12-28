@@ -1,0 +1,43 @@
+name: kulturbevakaren-dev
+
+services:
+  app:
+    build:
+      context: .
+    init: true
+    command: sleep infinity
+    working_dir: /workspaces/kulturbevakaren
+    env_file: ../.env
+    environment:
+      # Keeps all Claude Code settings and the login inside the volume below.
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      # The version is pinned in the Dockerfile.
+      DISABLE_AUTOUPDATER: "1"
+    volumes:
+      - ..:/workspaces/kulturbevakaren
+      - claude-config:/home/node/.claude
+      - gh-config:/home/node/.config/gh
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # No published ports: only the app container can reach the database.
+  db:
+    image: postgres:18.7-trixie
+    env_file: ../.env
+    mem_limit: 256m
+    command: postgres -c shared_buffers=64MB -c max_connections=20
+    volumes:
+      # Postgres 18+ stores data in a versioned folder below this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  claude-config:
+  gh-config:
+  db-data:

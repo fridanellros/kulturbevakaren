@@ -94,6 +94,9 @@ Clickable mockup: https://claude.ai/artifact/DgkT4buAsmtkseWPzinEuX (private, re
 ## Data sources
 
 - Visit Stockholm: open API, texts under CC BY 4.0. https://api.visitstockholm.com/documentation/ Start here.
+  - Events: `/api/public-v1/events/`, no key, 16 per page, `?page=N`. Filter with `?subcategory=theatre` or `?categories=music`; an unknown parameter is silently ignored and returns everything.
+  - Each event lists every subcategory of its category, so the type comes from the query that found it. There is no circus category.
+  - Attribution: credit Stockholm Business Region AB, link the licence and say if texts were changed.
 - Tickster: event API v1.0. https://developer.tickster.com/documentation/events/1.0 Check the terms for getting a key.
 - Ticketmaster Discovery API: 5,000 calls per day by default. https://developer.ticketmaster.com Check Swedish coverage. The International Discovery API does not issue new keys.
 - Venues' own programmes (Dramaten, Operan, Kulturhuset Stadsteatern and others): no API found. Check the terms before importing.

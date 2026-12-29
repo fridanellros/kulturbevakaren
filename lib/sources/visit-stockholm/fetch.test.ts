@@ -5,14 +5,15 @@ import musicPage2 from "./__fixtures__/music-page-2.json";
 import operaMusicals from "./__fixtures__/opera-musicals.json";
 import theatre from "./__fixtures__/theatre.json";
 import type { SearchCriteria } from "@/lib/events/criteria";
-import { EVENT_TYPES } from "@/lib/events/types";
+import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import { fetchAllEvents } from "./fetch";
 
-const everything: SearchCriteria = {
-  types: [...EVENT_TYPES],
-  keywords: [],
+const interestedIn = (...types: EventType[]): SearchCriteria => ({
+  follows: [],
+  interests: [{ label: "test", types, words: [] }],
   from: "2026-12-01",
-};
+});
+const everything = interestedIn(...EVENT_TYPES);
 
 const BASE = "https://api.visitstockholm.com/api/public-v1/events/";
 const emptyPage = { next: null, results: [] };
@@ -42,10 +43,7 @@ describe("fetchAllEvents", () => {
       return fakeFetch(url);
     };
 
-    await fetchAllEvents(
-      { ...everything, types: ["theatre", "musical"] },
-      recording,
-    );
+    await fetchAllEvents(interestedIn("theatre", "musical"), recording);
 
     expect(asked).toEqual([
       `${BASE}?subcategory=theatre&page=1`,
@@ -61,7 +59,7 @@ describe("fetchAllEvents", () => {
     };
 
     await fetchAllEvents(
-      { ...everything, types: ["theatre"], keywords: ["Cirkus Cirkör"] },
+      { ...interestedIn("theatre"), follows: ["Cirkus Cirkör"] },
       recording,
     );
 

@@ -1,23 +1,52 @@
 import { stockholmToday } from "./dates";
-import { EVENT_TYPES, type CulturalEvent, type EventType } from "./types";
+import type { CulturalEvent, EventType } from "./types";
+
+/**
+ * An interest ("Intressen") as we understand it: an event matches when it has
+ * one of the types and one of the words in its title or text. No words means
+ * every event of the types. Written by hand for now; from step 14 a language
+ * model makes these from free text, and the label shows what we understood.
+ */
+export interface Interest {
+  label: string;
+  types: EventType[];
+  words: string[];
+}
 
 /**
  * What someone wants to see. Sources use it to narrow their own queries where
  * they can; the job filters everything they return with `matchesCriteria`.
  */
 export interface SearchCriteria {
-  /** Wanted types ("Typer"). */
-  types: EventType[];
   /** Followed artists, groups or people ("Följer"): matched in the title, whatever the type. */
-  keywords: string[];
+  follows: string[];
+  interests: Interest[];
   /** ISO date, YYYY-MM-DD: only events that have not ended before this day. */
   from: string;
 }
 
-/** The criteria used until people exist: every type, from today. */
+/**
+ * The criteria used until people exist, and the starting point for a new
+ * person later (step 12). A neutral example, deliberately kept in code:
+ * Nils Landgren plays Fasching every year.
+ */
 export function defaultProfile(now: Date): SearchCriteria {
-  return { types: [...EVENT_TYPES], keywords: [], from: stockholmToday(now) };
+  return {
+    follows: ["Nils Landgren"],
+    interests: [
+      { label: "barnteater", types: ["theatre"], words: ["barn", "familj"] },
+      { label: "balett", types: ["dance"], words: ["balett"] },
+    ],
+    from: stockholmToday(now),
+  };
 }
+
+/** Every type some interest wants, for sources that can query by type. */
+export function wantedTypes(criteria: SearchCriteria): EventType[] {
+  return [...new Set(criteria.interests.flatMap((interest) => interest.types))];
+}
+
+const lower = (text: string) => text.toLocaleLowerCase("sv");
 
 /** Whether an event is something the criteria want. */
 export function matchesCriteria(
@@ -25,9 +54,15 @@ export function matchesCriteria(
   criteria: SearchCriteria,
 ): boolean {
   if (event.endDate < criteria.from) return false;
-  const title = event.title.toLocaleLowerCase("sv");
-  const followed = criteria.keywords.some((name) =>
-    title.includes(name.toLocaleLowerCase("sv")),
+
+  const title = lower(event.title);
+  if (criteria.follows.some((name) => title.includes(lower(name)))) return true;
+
+  const text = `${title} ${lower(event.description)}`;
+  return criteria.interests.some(
+    (interest) =>
+      event.types.some((type) => interest.types.includes(type)) &&
+      (interest.words.length === 0 ||
+        interest.words.some((word) => text.includes(lower(word)))),
   );
-  return followed || event.types.some((type) => criteria.types.includes(type));
 }

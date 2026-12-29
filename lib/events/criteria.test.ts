@@ -3,62 +3,166 @@ import {
   defaultProfile,
   matchesCriteria,
   type SearchCriteria,
+  wantedTypes,
 } from "./criteria";
-import { EVENT_TYPES } from "./types";
 
-const criteria: SearchCriteria = {
-  types: ["theatre"],
-  keywords: [],
+const nothing: SearchCriteria = {
+  follows: [],
+  interests: [],
   from: "2027-01-10",
 };
 
+const balett: SearchCriteria = {
+  ...nothing,
+  interests: [{ label: "balett", types: ["dance"], words: ["balett"] }],
+};
+
 describe("defaultProfile", () => {
-  it("wants every type, follows nobody, and starts today in Stockholm", () => {
+  it("follows Nils Landgren, likes children's theatre and ballet, and starts today in Stockholm", () => {
     // 23:30 UTC is already the next day in Stockholm.
-    expect(defaultProfile(new Date("2026-12-29T23:30:00Z"))).toEqual({
-      types: [...EVENT_TYPES],
-      keywords: [],
-      from: "2026-12-30",
-    });
+    const profile = defaultProfile(new Date("2026-12-29T23:30:00Z"));
+
+    expect(profile.follows).toEqual(["Nils Landgren"]);
+    expect(profile.interests.map((interest) => interest.label)).toEqual([
+      "barnteater",
+      "balett",
+    ]);
+    expect(profile.from).toBe("2026-12-30");
+  });
+
+  it("finds children's theatre by family words, not only the word barnteater", () => {
+    const profile = defaultProfile(new Date("2027-01-01T12:00:00Z"));
+
+    expect(
+      matchesCriteria(
+        makeEvent({
+          title: "Mamma Mu och Kråkans jul – familjeteater",
+          types: ["theatre"],
+        }),
+        profile,
+      ),
+    ).toBe(true);
+    expect(
+      matchesCriteria(
+        makeEvent({
+          title: "Hamlet",
+          description: "Ett drama.",
+          types: ["theatre"],
+        }),
+        profile,
+      ),
+    ).toBe(false);
   });
 });
 
 describe("matchesCriteria", () => {
-  it("matches an event of a wanted type", () => {
-    expect(
-      matchesCriteria(makeEvent({ types: ["concert", "theatre"] }), criteria),
-    ).toBe(true);
-  });
-
-  it("does not match an event of no wanted type", () => {
-    expect(matchesCriteria(makeEvent({ types: ["concert"] }), criteria)).toBe(
-      false,
-    );
-  });
-
   it("matches a followed name in the title whatever the type, ignoring case", () => {
-    const followed = { ...criteria, keywords: ["Cirkus Cirkör"] };
+    const followed = { ...nothing, follows: ["Nils Landgren"] };
 
     expect(
       matchesCriteria(
-        makeEvent({ title: "CIRKUS CIRKÖR: Epifoni", types: ["concert"] }),
+        makeEvent({
+          title: "NILS LANDGREN Funk Unit",
+          types: ["concert"],
+        }),
         followed,
       ),
     ).toBe(true);
     expect(
       matchesCriteria(
-        makeEvent({ title: "Cirkus Mania", types: ["concert"] }),
+        makeEvent({
+          title: "Funk Unit",
+          description: "Med Nils Landgren.",
+          types: ["concert"],
+        }),
         followed,
       ),
     ).toBe(false);
+  });
+
+  it("matches an interest when the event has its type and one of its words in the title or text", () => {
+    expect(
+      matchesCriteria(
+        makeEvent({
+          title: "Svansjön",
+          description: "Klassisk balett.",
+          types: ["dance"],
+        }),
+        balett,
+      ),
+    ).toBe(true);
+    expect(
+      matchesCriteria(
+        makeEvent({
+          title: "Nötknäpparen med Kungliga Baletten",
+          description: "",
+          types: ["dance", "concert"],
+        }),
+        balett,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not match an interest's words in an event of another type", () => {
+    expect(
+      matchesCriteria(
+        makeEvent({ title: "Balettmusik", types: ["concert"] }),
+        balett,
+      ),
+    ).toBe(false);
+  });
+
+  it("does not match an event of the interest's type without its words", () => {
+    expect(
+      matchesCriteria(
+        makeEvent({
+          title: "Breakdance",
+          description: "Gatudans.",
+          types: ["dance"],
+        }),
+        balett,
+      ),
+    ).toBe(false);
+  });
+
+  it("matches every event of the types when the interest has no words", () => {
+    const anyFilm = {
+      ...nothing,
+      interests: [{ label: "film", types: ["film" as const], words: [] }],
+    };
+
+    expect(matchesCriteria(makeEvent({ types: ["film"] }), anyFilm)).toBe(true);
+  });
+
+  it("matches nothing when nothing is followed and there are no interests", () => {
+    expect(matchesCriteria(makeEvent(), nothing)).toBe(false);
   });
 
   it("matches an event that ends on the first wanted day, not one that ended before", () => {
+    const anyTheatre = {
+      ...nothing,
+      interests: [{ label: "teater", types: ["theatre" as const], words: [] }],
+    };
+
     expect(
-      matchesCriteria(makeEvent({ endDate: "2027-01-10" }), criteria),
+      matchesCriteria(makeEvent({ endDate: "2027-01-10" }), anyTheatre),
     ).toBe(true);
     expect(
-      matchesCriteria(makeEvent({ endDate: "2027-01-09" }), criteria),
+      matchesCriteria(makeEvent({ endDate: "2027-01-09" }), anyTheatre),
     ).toBe(false);
+  });
+});
+
+describe("wantedTypes", () => {
+  it("is every type of the interests, once each", () => {
+    const criteria: SearchCriteria = {
+      ...nothing,
+      interests: [
+        { label: "a", types: ["dance", "opera"], words: [] },
+        { label: "b", types: ["opera"], words: [] },
+      ],
+    };
+
+    expect(wantedTypes(criteria)).toEqual(["dance", "opera"]);
   });
 });

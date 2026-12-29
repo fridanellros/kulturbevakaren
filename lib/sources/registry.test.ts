@@ -17,8 +17,8 @@ const open: Source = {
   fetchEvents: async () => [makeEvent({ source: "open" })],
 };
 const criteria: SearchCriteria = {
-  types: ["dance"],
-  keywords: [],
+  follows: ["Cirkus Cirkör"],
+  interests: [],
   from: "2027-01-01",
 };
 const keyed: Source = {
@@ -26,7 +26,10 @@ const keyed: Source = {
   name: "Keyed source",
   requiredSettings: ["KEYED_API_KEY"],
   fetchEvents: async (settings, criteria) => [
-    makeEvent({ title: settings.KEYED_API_KEY, types: criteria.types }),
+    makeEvent({
+      title: settings.KEYED_API_KEY,
+      description: criteria.follows.join(", "),
+    }),
   ],
 };
 
@@ -40,7 +43,7 @@ describe("resolveSources", () => {
     if (resolved?.status !== "enabled") throw new Error("expected enabled");
     expect((await resolved.fetchEvents(criteria))[0]).toMatchObject({
       title: "k-123",
-      types: ["dance"],
+      description: "Cirkus Cirkör",
     });
   });
 

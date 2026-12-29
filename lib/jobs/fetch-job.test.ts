@@ -10,6 +10,13 @@ import { runFetchJob } from "./fetch-job";
 
 const db = setupTestDb();
 
+// The sample events are plays; this profile wants every one of them.
+const anyTheatre: SearchCriteria = {
+  follows: [],
+  interests: [{ label: "teater", types: ["theatre"], words: [] }],
+  from: "2027-01-04",
+};
+
 // 04:00 in Stockholm on 2027-01-04.
 const now = () => new Date("2027-01-04T03:00:00Z");
 
@@ -45,11 +52,7 @@ async function storedIds() {
 
 describe("runFetchJob", () => {
   it("gives the criteria to the sources and stores only the events that match", async () => {
-    const criteria: SearchCriteria = {
-      types: ["theatre"],
-      keywords: [],
-      from: "2027-01-04",
-    };
+    const criteria = anyTheatre;
     let asked: SearchCriteria | undefined;
     const mixed = source("mixed", async (given) => {
       asked = given;
@@ -66,25 +69,78 @@ describe("runFetchJob", () => {
     expect(result).toMatchObject({ inserted: 1 });
   });
 
-  it("uses the default profile when no criteria are given: every type, from today", async () => {
-    const result = await runFetchJob(db, {
+  it("uses the default profile when no criteria are given", async () => {
+    await runFetchJob(db, {
       sources: [
         source("any", async () => [
-          makeEvent({ externalId: "gig", types: ["concert"] }),
-          makeEvent({ externalId: "ended", endDate: "2027-01-03" }),
+          makeEvent({
+            externalId: "landgren",
+            title: "Nils Landgren Funk Unit",
+            types: ["concert"],
+          }),
+          makeEvent({
+            externalId: "play",
+            title: "Hamlet",
+            types: ["theatre"],
+          }),
         ]),
       ],
       now,
     });
 
-    expect(await storedIds()).toEqual(["gig"]);
-    expect(result).toMatchObject({ inserted: 1 });
+    expect(await storedIds()).toEqual(["landgren"]);
+  });
+
+  it("removes a source's stored events that it no longer returns as matches", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({ source: "one", externalId: "kept" }),
+        makeEvent({ source: "one", externalId: "gone" }),
+        makeEvent({ source: "other", externalId: "other" }),
+      ],
+      new Date("2027-01-01T03:00:00Z"),
+    );
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [
+        source("one", async () => [
+          makeEvent({ source: "one", externalId: "kept" }),
+          makeEvent({ source: "one", externalId: "gig", types: ["concert"] }),
+        ]),
+        source("other", async () => [
+          makeEvent({ source: "other", externalId: "other" }),
+        ]),
+      ],
+      now,
+    });
+
+    expect(await storedIds()).toEqual(["kept", "other"]);
+    expect(result).toMatchObject({ deleted: 1 });
+  });
+
+  it("keeps the stored events of a source that failed", async () => {
+    await upsertEvents(
+      db,
+      [makeEvent({ source: "down", externalId: "earlier" })],
+      new Date("2027-01-01T03:00:00Z"),
+    );
+
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [broken("down", "no answer"), working("up", "a")],
+      now,
+    });
+
+    expect(await storedIds()).toEqual(["a", "earlier"]);
   });
 
   it("stores events from every source, deletes ended ones and records the run", async () => {
     await storeEndedEvent();
 
     const result = await runFetchJob(db, {
+      criteria: anyTheatre,
       sources: [working("one", "a", "b"), working("two", "c")],
       now,
     });
@@ -118,6 +174,7 @@ describe("runFetchJob", () => {
     await storeEndedEvent();
 
     const result = await runFetchJob(db, {
+      criteria: anyTheatre,
       sources: [broken("down", "Down: HTTP 503"), working("up", "a")],
       now,
     });
@@ -141,6 +198,7 @@ describe("runFetchJob", () => {
     await storeEndedEvent();
 
     const result = await runFetchJob(db, {
+      criteria: anyTheatre,
       sources: [broken("down", "Down: HTTP 503")],
       now,
     });
@@ -153,6 +211,7 @@ describe("runFetchJob", () => {
 
   it("reports disabled sources without running them", async () => {
     const result = await runFetchJob(db, {
+      criteria: anyTheatre,
       sources: [
         working("up", "a"),
         {
@@ -176,6 +235,7 @@ describe("runFetchJob", () => {
 
   it("fails the run when no source is enabled", async () => {
     const result = await runFetchJob(db, {
+      criteria: anyTheatre,
       sources: [
         {
           id: "off",
@@ -206,14 +266,22 @@ describe("runFetchJob", () => {
         }),
     );
 
-    const first = runFetchJob(db, { sources: [slow], now });
+    const first = runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [slow],
+      now,
+    });
     // The first run has taken the lock once its row exists.
     await vi.waitFor(async () =>
       expect(await db.select().from(fetchRuns)).toHaveLength(1),
     );
 
     expect(
-      await runFetchJob(db, { sources: [working("fast", "a")], now }),
+      await runFetchJob(db, {
+        criteria: anyTheatre,
+        sources: [working("fast", "a")],
+        now,
+      }),
     ).toEqual({
       status: "skipped",
     });
@@ -221,7 +289,13 @@ describe("runFetchJob", () => {
     finishFirstFetch();
     expect((await first).status).toBe("succeeded");
     expect(
-      (await runFetchJob(db, { sources: [working("fast", "a")], now })).status,
+      (
+        await runFetchJob(db, {
+          criteria: anyTheatre,
+          sources: [working("fast", "a")],
+          now,
+        })
+      ).status,
     ).toBe("succeeded");
     expect(await db.select().from(fetchRuns)).toHaveLength(2);
   });

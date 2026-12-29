@@ -2,7 +2,7 @@
 import { events } from "@/lib/db/schema";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
-import { deleteEndedEvents, upsertEvents } from "./store";
+import { deleteEndedEvents, deleteEventsNotIn, upsertEvents } from "./store";
 
 const db = setupTestDb();
 
@@ -94,5 +94,39 @@ describe("deleteEndedEvents", () => {
       "ends-today",
       "later",
     ]);
+  });
+});
+
+describe("deleteEventsNotIn", () => {
+  it("deletes a source's events that are not in the list, and leaves other sources alone", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({ externalId: "kept" }),
+        makeEvent({ externalId: "gone" }),
+        makeEvent({ source: "other", externalId: "gone" }),
+      ],
+      monday,
+    );
+
+    const deleted = await deleteEventsNotIn(db, "visit-stockholm", ["kept"]);
+
+    expect(deleted).toBe(1);
+    const rows = await db
+      .select({ source: events.source, externalId: events.externalId })
+      .from(events);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { source: "visit-stockholm", externalId: "kept" },
+        { source: "other", externalId: "gone" },
+      ]),
+    );
+    expect(rows).toHaveLength(2);
+  });
+
+  it("deletes all of a source's events when the list is empty", async () => {
+    await upsertEvents(db, [makeEvent()], monday);
+
+    expect(await deleteEventsNotIn(db, "visit-stockholm", [])).toBe(1);
   });
 });

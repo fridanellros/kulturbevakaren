@@ -15,7 +15,14 @@ vi.mock("@/lib/sources/registry", () => ({
       id: "fake",
       name: "Fake source",
       status: "enabled",
-      fetchEvents: async () => [makeEvent({ source: "fake" })],
+      // Something the default profile wants, so it is stored.
+      fetchEvents: async () => [
+        makeEvent({
+          source: "fake",
+          title: "Nils Landgren Funk Unit",
+          types: ["concert"],
+        }),
+      ],
     },
   ],
   SOURCES: [],

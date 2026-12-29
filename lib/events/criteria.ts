@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { stockholmToday } from "./dates";
 import type { CulturalEvent, EventType } from "./types";
 
@@ -44,6 +45,23 @@ export function defaultProfile(now: Date): SearchCriteria {
 /** Every type some interest wants, for sources that can query by type. */
 export function wantedTypes(criteria: SearchCriteria): EventType[] {
   return [...new Set(criteria.interests.flatMap((interest) => interest.types))];
+}
+
+/**
+ * Identifies the search itself, not the day: same follows and interests give
+ * the same fingerprint whatever `from` is. The job compares it with earlier
+ * runs to know whether a source may only read what is new.
+ */
+export function criteriaFingerprint(criteria: SearchCriteria): string {
+  const search = JSON.stringify({
+    follows: criteria.follows,
+    interests: criteria.interests.map(({ label, types, words }) => ({
+      label,
+      types,
+      words,
+    })),
+  });
+  return createHash("sha256").update(search).digest("hex").slice(0, 16);
 }
 
 const lower = (text: string) => text.toLocaleLowerCase("sv");

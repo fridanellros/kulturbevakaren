@@ -15,12 +15,19 @@ export interface Source {
   /** Environment variables the source needs, e.g. an API key. */
   requiredSettings: string[];
   /**
+   * Whether the source can read only what is new or changed since a time. If
+   * so, the job passes `since` when the same search was read recently.
+   */
+  readsChangesSince?: boolean;
+  /**
    * Fetches events for the criteria. A source narrows its own queries as far
    * as it can; the job filters whatever comes back, so it may return more.
+   * `since` is null for a full read.
    */
   fetchEvents: (
     settings: Record<string, string>,
     criteria: SearchCriteria,
+    since: Date | null,
   ) => Promise<CulturalEvent[]>;
 }
 
@@ -36,7 +43,9 @@ export const SOURCES: Source[] = [
     id: "fasching",
     name: "Fasching",
     requiredSettings: [],
-    fetchEvents: (_settings, criteria) => fetchFaschingEvents(criteria),
+    readsChangesSince: true,
+    fetchEvents: (_settings, criteria, since) =>
+      fetchFaschingEvents(criteria, fetch, { since }),
   },
 ];
 
@@ -45,7 +54,11 @@ export type ResolvedSource =
       id: string;
       name: string;
       status: "enabled";
-      fetchEvents: (criteria: SearchCriteria) => Promise<CulturalEvent[]>;
+      readsChangesSince?: boolean;
+      fetchEvents: (
+        criteria: SearchCriteria,
+        since: Date | null,
+      ) => Promise<CulturalEvent[]>;
     }
   | { id: string; name: string; status: "disabled"; reason: string };
 
@@ -58,7 +71,8 @@ export function resolveSources(
   env: Record<string, string | undefined> = process.env,
   sources: Source[] = SOURCES,
 ): ResolvedSource[] {
-  return sources.map(({ id, name, requiredSettings, fetchEvents }) => {
+  return sources.map((source) => {
+    const { id, name, requiredSettings, fetchEvents } = source;
     if (config.disabledSources.includes(id)) {
       return { id, name, status: "disabled", reason: "in DISABLED_SOURCES" };
     }
@@ -78,7 +92,8 @@ export function resolveSources(
       id,
       name,
       status: "enabled",
-      fetchEvents: (criteria) => fetchEvents(settings, criteria),
+      readsChangesSince: source.readsChangesSince ?? false,
+      fetchEvents: (criteria, since) => fetchEvents(settings, criteria, since),
     };
   });
 }

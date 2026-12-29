@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { fetchRuns } from "@/lib/db/schema";
 import {
+  criteriaFingerprint,
   defaultProfile,
   matchesCriteria,
   type SearchCriteria,
@@ -17,8 +18,26 @@ import type { ResolvedSource } from "@/lib/sources/registry";
 /** Any fixed number; Postgres advisory locks are named by numbers. */
 const FETCH_JOB_LOCK = 8_420_001;
 
+/** Only after this long since the last full read is a source read in full again. */
+const FULL_READ_AFTER_MS = 6 * 24 * 60 * 60 * 1000;
+
+/** How many earlier runs to look through for a source's last read. */
+const RUNS_TO_CHECK = 50;
+
 export type SourceRunResult =
-  | { id: string; status: "succeeded"; inserted: number; updated: number }
+  | {
+      id: string;
+      status: "succeeded";
+      inserted: number;
+      updated: number;
+      /**
+       * full: everything was read. new: only what changed since the last read.
+       * Missing in runs from before reading only what is new.
+       */
+      mode?: "full" | "new";
+      /** The search that was read; see criteriaFingerprint. Missing in older runs. */
+      fingerprint?: string;
+    }
   | { id: string; status: "failed"; error: string }
   | { id: string; status: "disabled"; reason: string };
 
@@ -84,6 +103,8 @@ async function run(
     .returning({ id: fetchRuns.id });
   if (!created) throw new Error("Could not record the fetch run");
 
+  const fingerprint = criteriaFingerprint(criteria);
+  const earlier = await earlierRuns(db);
   const results: SourceRunResult[] = [];
   let unmatched = 0;
   for (const source of sources) {
@@ -96,18 +117,32 @@ async function run(
       continue;
     }
     try {
-      const fetched = await source.fetchEvents(criteria);
+      const since = source.readsChangesSince
+        ? readSince(source.id, fingerprint, earlier, now())
+        : null;
+      const mode = since ? "new" : "full";
+      const fetched = await source.fetchEvents(criteria, since);
       const matches = fetched.filter((event) =>
         matchesCriteria(event, criteria),
       );
       const { inserted, updated } = await upsertEvents(db, matches, now());
-      // Only after a successful fetch: a source that is down keeps its events.
-      unmatched += await deleteEventsNotIn(
-        db,
-        source.id,
-        matches.map((event) => event.externalId),
-      );
-      results.push({ id: source.id, status: "succeeded", inserted, updated });
+      // Only after a successful full read: a source that is down keeps its
+      // events, and a read of what is new cannot tell what has gone.
+      if (mode === "full") {
+        unmatched += await deleteEventsNotIn(
+          db,
+          source.id,
+          matches.map((event) => event.externalId),
+        );
+      }
+      results.push({
+        id: source.id,
+        status: "succeeded",
+        inserted,
+        updated,
+        mode,
+        fingerprint,
+      });
     } catch (cause) {
       const error = cause instanceof Error ? cause.message : String(cause);
       results.push({ id: source.id, status: "failed", error });
@@ -146,4 +181,45 @@ async function run(
     })
     .where(eq(fetchRuns.id, created.id));
   return { status, inserted, updated, deleted, sources: results };
+}
+
+type EarlierRun = { startedAt: Date; sources: SourceRunResult[] | null };
+
+/** The latest finished runs that read something, newest first. */
+function earlierRuns(db: Db): Promise<EarlierRun[]> {
+  return db
+    .select({ startedAt: fetchRuns.startedAt, sources: fetchRuns.sources })
+    .from(fetchRuns)
+    .where(inArray(fetchRuns.status, ["succeeded", "partial"]))
+    .orderBy(desc(fetchRuns.id))
+    .limit(RUNS_TO_CHECK);
+}
+
+/**
+ * When a source may read only what is new: since the start of its last
+ * successful run with the same search, as long as it was read in full with
+ * that search less than six days ago. Otherwise null, a full read.
+ */
+function readSince(
+  sourceId: string,
+  fingerprint: string,
+  earlier: EarlierRun[],
+  now: Date,
+): Date | null {
+  const reads = earlier.flatMap((run) =>
+    (run.sources ?? [])
+      .filter(
+        (result): result is Extract<SourceRunResult, { status: "succeeded" }> =>
+          result.id === sourceId &&
+          result.status === "succeeded" &&
+          result.fingerprint === fingerprint,
+      )
+      .map((result) => ({ startedAt: run.startedAt, mode: result.mode })),
+  );
+  const lastFull = reads.find((read) => read.mode === "full");
+  if (!lastFull) return null;
+  if (now.getTime() - lastFull.startedAt.getTime() >= FULL_READ_AFTER_MS) {
+    return null;
+  }
+  return reads[0]?.startedAt ?? null;
 }

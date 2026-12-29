@@ -1,5 +1,6 @@
 import { makeEvent } from "@/test/factories";
 import {
+  criteriaFingerprint,
   defaultProfile,
   matchesCriteria,
   type SearchCriteria,
@@ -164,5 +165,33 @@ describe("wantedTypes", () => {
     };
 
     expect(wantedTypes(criteria)).toEqual(["dance", "opera"]);
+  });
+});
+
+describe("criteriaFingerprint", () => {
+  it("is the same for the same search, whatever the from date", () => {
+    expect(criteriaFingerprint({ ...balett, from: "2027-01-10" })).toBe(
+      criteriaFingerprint({ ...balett, from: "2027-03-01" }),
+    );
+  });
+
+  it("changes when what is followed or wanted changes", () => {
+    const base = criteriaFingerprint(balett);
+
+    expect(
+      criteriaFingerprint({ ...balett, follows: ["Nils Landgren"] }),
+    ).not.toBe(base);
+    expect(
+      criteriaFingerprint({
+        ...balett,
+        interests: [
+          { label: "balett", types: ["dance"], words: ["balett", "dans"] },
+        ],
+      }),
+    ).not.toBe(base);
+  });
+
+  it("is a short hex string", () => {
+    expect(criteriaFingerprint(balett)).toMatch(/^[0-9a-f]{16}$/);
   });
 });

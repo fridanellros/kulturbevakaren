@@ -22,6 +22,7 @@ Update or remove this section when the items are done.
 **Context for Claude:**
 
 - Step 8 is done: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15), fetch button (8c). The button's Server Action (`app/actions.ts`) has no sign-in check yet; step 11 adds it.
+- The default profile in `lib/events/criteria.ts` (follows Nils Landgren, who plays Fasching every year; interests barnteater and balett, written as types plus words) is a neutral example, deliberately in code: the job uses it until people exist, and a new person starts from it in step 12. Interests are interpreted by hand until step 14.
 - Vitest cannot render `async` Server Components, so `app/page.tsx` stays thin (reads data, renders `app/home.tsx`) and the tests render the synchronous view.
 - Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
 - `gh pr edit` fails on a GitHub CLI bug (Projects classic). Change a PR's title or body with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title=… -f body=…`.

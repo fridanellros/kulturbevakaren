@@ -1,4 +1,4 @@
-import { lt, sql } from "drizzle-orm";
+import { and, eq, lt, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { events } from "@/lib/db/schema";
 import type { CulturalEvent } from "./types";
@@ -60,6 +60,26 @@ export async function deleteEndedEvents(
   const deleted = await db
     .delete(events)
     .where(lt(events.endDate, today))
+    .returning({ id: events.id });
+  return deleted.length;
+}
+
+/**
+ * Deletes a source's events that are not in `keep` (external ids): ones that
+ * no longer match the criteria, or that the source no longer lists. Returns how many.
+ */
+export async function deleteEventsNotIn(
+  db: Db,
+  source: string,
+  keep: string[],
+): Promise<number> {
+  const deleted = await db
+    .delete(events)
+    .where(
+      keep.length > 0
+        ? and(eq(events.source, source), notInArray(events.externalId, keep))
+        : eq(events.source, source),
+    )
     .returning({ id: events.id });
   return deleted.length;
 }

@@ -1,4 +1,4 @@
-import type { SearchCriteria } from "@/lib/events/criteria";
+import { type SearchCriteria, wantedTypes } from "@/lib/events/criteria";
 import type { CulturalEvent, EventType } from "@/lib/events/types";
 import { type Fetch, getJson, type HttpOptions } from "../http";
 import { parseEventsPage } from "./parse";
@@ -32,11 +32,12 @@ export async function fetchAllEvents(
 ): Promise<CulturalEvent[]> {
   const byId = new Map<string, CulturalEvent>();
 
+  const wanted = wantedTypes(criteria);
   const queries =
-    criteria.keywords.length > 0
+    criteria.follows.length > 0
       ? QUERIES
       : QUERIES.filter(({ types }) =>
-          types.some((type) => criteria.types.includes(type)),
+          types.some((type) => wanted.includes(type)),
         );
 
   for (const { query, types } of queries) {

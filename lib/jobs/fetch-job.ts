@@ -7,7 +7,11 @@ import {
   type SearchCriteria,
 } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
-import { deleteEndedEvents, upsertEvents } from "@/lib/events/store";
+import {
+  deleteEndedEvents,
+  deleteEventsNotIn,
+  upsertEvents,
+} from "@/lib/events/store";
 import type { ResolvedSource } from "@/lib/sources/registry";
 
 /** Any fixed number; Postgres advisory locks are named by numbers. */
@@ -38,7 +42,7 @@ export interface FetchJobOptions {
 
 /**
  * Fetches events for the criteria from each enabled source, stores those that
- * match, deletes ended events,
+ * match and removes the source's events that no longer do, deletes ended events,
  * and records the run in fetch_runs. A source that fails does not stop the
  * others. Only one run at a time, across containers: a run that starts while
  * another is going is skipped.
@@ -81,6 +85,7 @@ async function run(
   if (!created) throw new Error("Could not record the fetch run");
 
   const results: SourceRunResult[] = [];
+  let unmatched = 0;
   for (const source of sources) {
     if (source.status === "disabled") {
       results.push({
@@ -96,6 +101,12 @@ async function run(
         matchesCriteria(event, criteria),
       );
       const { inserted, updated } = await upsertEvents(db, matches, now());
+      // Only after a successful fetch: a source that is down keeps its events.
+      unmatched += await deleteEventsNotIn(
+        db,
+        source.id,
+        matches.map((event) => event.externalId),
+      );
       results.push({ id: source.id, status: "succeeded", inserted, updated });
     } catch (cause) {
       const error = cause instanceof Error ? cause.message : String(cause);
@@ -104,7 +115,8 @@ async function run(
   }
 
   // Ageing only depends on the date, so it runs even if sources failed.
-  const deleted = await deleteEndedEvents(db, stockholmToday(now()));
+  const deleted =
+    unmatched + (await deleteEndedEvents(db, stockholmToday(now())));
 
   const succeeded = results.filter((result) => result.status === "succeeded");
   const failed = results.filter((result) => result.status === "failed");

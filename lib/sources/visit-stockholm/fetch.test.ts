@@ -4,7 +4,15 @@ import musicPage1 from "./__fixtures__/music-page-1.json";
 import musicPage2 from "./__fixtures__/music-page-2.json";
 import operaMusicals from "./__fixtures__/opera-musicals.json";
 import theatre from "./__fixtures__/theatre.json";
+import type { SearchCriteria } from "@/lib/events/criteria";
+import { EVENT_TYPES } from "@/lib/events/types";
 import { fetchAllEvents } from "./fetch";
+
+const everything: SearchCriteria = {
+  types: [...EVENT_TYPES],
+  keywords: [],
+  from: "2026-12-01",
+};
 
 const BASE = "https://api.visitstockholm.com/api/public-v1/events/";
 const emptyPage = { next: null, results: [] };
@@ -27,8 +35,41 @@ async function fakeFetch(url: string): Promise<Response> {
 }
 
 describe("fetchAllEvents", () => {
+  it("only asks the queries for the wanted types", async () => {
+    const asked: string[] = [];
+    const recording = (url: string) => {
+      asked.push(url);
+      return fakeFetch(url);
+    };
+
+    await fetchAllEvents(
+      { ...everything, types: ["theatre", "musical"] },
+      recording,
+    );
+
+    expect(asked).toEqual([
+      `${BASE}?subcategory=theatre&page=1`,
+      `${BASE}?subcategory=opera-musicals&page=1`,
+    ]);
+  });
+
+  it("asks every query when names are followed, since they can be of any type", async () => {
+    const asked: string[] = [];
+    const recording = (url: string) => {
+      asked.push(url);
+      return fakeFetch(url);
+    };
+
+    await fetchAllEvents(
+      { ...everything, types: ["theatre"], keywords: ["Cirkus Cirkör"] },
+      recording,
+    );
+
+    expect(asked).toHaveLength(Object.keys(responses).length);
+  });
+
   it("fetches every query and follows the pages", async () => {
-    const events = await fetchAllEvents(fakeFetch);
+    const events = await fetchAllEvents(everything, fakeFetch);
 
     expect(events.map((e) => e.title)).toContain(
       "Nyårsgala på Folkoperan 2026",
@@ -36,7 +77,7 @@ describe("fetchAllEvents", () => {
   });
 
   it("returns each event once, with the types from every query that found it", async () => {
-    const events = await fetchAllEvents(fakeFetch);
+    const events = await fetchAllEvents(everything, fakeFetch);
 
     // 8 results in the samples, one of them found by both theatre and music.
     expect(events).toHaveLength(7);
@@ -47,7 +88,7 @@ describe("fetchAllEvents", () => {
   });
 
   it("gives opera and musical to the opera-musicals subcategory", async () => {
-    const events = await fetchAllEvents(fakeFetch);
+    const events = await fetchAllEvents(everything, fakeFetch);
 
     const falstaff = events.find((e) => e.title === "Falstaff");
     expect(falstaff?.types).toEqual(["opera", "musical"]);
@@ -57,7 +98,7 @@ describe("fetchAllEvents", () => {
     const failingFetch = async () => new Response("down", { status: 503 });
 
     await expect(
-      fetchAllEvents(failingFetch, { retryDelayMs: 0 }),
+      fetchAllEvents(everything, failingFetch, { retryDelayMs: 0 }),
     ).rejects.toThrow(
       `Visit Stockholm: HTTP 503 from ${BASE}?subcategory=theatre&page=1`,
     );
@@ -75,7 +116,10 @@ describe("fetchAllEvents with a source that never answers", () => {
       });
 
     await expect(
-      fetchAllEvents(hangingFetch, { timeoutMs: 50, retryDelayMs: 0 }),
+      fetchAllEvents(everything, hangingFetch, {
+        timeoutMs: 50,
+        retryDelayMs: 0,
+      }),
     ).rejects.toThrow(
       `Visit Stockholm: no answer within 50 ms from ${BASE}?subcategory=theatre&page=1`,
     );

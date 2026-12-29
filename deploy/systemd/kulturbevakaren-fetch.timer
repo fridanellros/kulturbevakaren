@@ -1,9 +1,9 @@
-# Starts kulturbevakaren-fetch.service every night at 04:00 Stockholm time.
+# Starts kulturbevakaren-fetch.service on Mondays and Thursdays at 04:00 Stockholm time.
 [Unit]
-Description=Kulturbevakaren: nightly fetch at 04:00
+Description=Kulturbevakaren: fetch on Monday and Thursday at 04:00
 
 [Timer]
-OnCalendar=*-*-* 04:00:00 Europe/Stockholm
+OnCalendar=Mon,Thu *-*-* 04:00:00 Europe/Stockholm
 # If the server was off at 04:00, run as soon as it is back.
 Persistent=true
 

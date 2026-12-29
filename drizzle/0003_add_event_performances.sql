@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "performances" text[] DEFAULT '{}' NOT NULL;

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { events, fetchRuns } from "@/lib/db/schema";
 import { upsertEvents } from "@/lib/events/store";
+import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
 import type { ResolvedSource } from "@/lib/sources/registry";
 import { setupTestDb } from "@/test/db";
@@ -14,7 +15,7 @@ const now = () => new Date("2027-01-04T03:00:00Z");
 
 function source(
   id: string,
-  fetchEvents: () => Promise<CulturalEvent[]>,
+  fetchEvents: (criteria: SearchCriteria) => Promise<CulturalEvent[]>,
 ): ResolvedSource {
   return { id, name: `Source ${id}`, status: "enabled", fetchEvents };
 }
@@ -43,6 +44,43 @@ async function storedIds() {
 }
 
 describe("runFetchJob", () => {
+  it("gives the criteria to the sources and stores only the events that match", async () => {
+    const criteria: SearchCriteria = {
+      types: ["theatre"],
+      keywords: [],
+      from: "2027-01-04",
+    };
+    let asked: SearchCriteria | undefined;
+    const mixed = source("mixed", async (given) => {
+      asked = given;
+      return [
+        makeEvent({ externalId: "play", types: ["theatre"] }),
+        makeEvent({ externalId: "gig", types: ["concert"] }),
+      ];
+    });
+
+    const result = await runFetchJob(db, { sources: [mixed], criteria, now });
+
+    expect(asked).toEqual(criteria);
+    expect(await storedIds()).toEqual(["play"]);
+    expect(result).toMatchObject({ inserted: 1 });
+  });
+
+  it("uses the default profile when no criteria are given: every type, from today", async () => {
+    const result = await runFetchJob(db, {
+      sources: [
+        source("any", async () => [
+          makeEvent({ externalId: "gig", types: ["concert"] }),
+          makeEvent({ externalId: "ended", endDate: "2027-01-03" }),
+        ]),
+      ],
+      now,
+    });
+
+    expect(await storedIds()).toEqual(["gig"]);
+    expect(result).toMatchObject({ inserted: 1 });
+  });
+
   it("stores events from every source, deletes ended ones and records the run", async () => {
     await storeEndedEvent();
 

@@ -15,6 +15,7 @@ export function makeEvent(
     endDate: "2027-01-12",
     url: "https://example.com/pjas",
     types: ["theatre"],
+    performances: [],
     ...overrides,
   };
 }

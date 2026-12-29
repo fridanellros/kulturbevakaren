@@ -1,6 +1,11 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { fetchRuns } from "@/lib/db/schema";
+import {
+  defaultProfile,
+  matchesCriteria,
+  type SearchCriteria,
+} from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
 import { deleteEndedEvents, upsertEvents } from "@/lib/events/store";
 import type { ResolvedSource } from "@/lib/sources/registry";
@@ -26,18 +31,21 @@ export type FetchJobResult =
 
 export interface FetchJobOptions {
   sources: ResolvedSource[];
+  /** What to gather. Until people exist: the default profile. */
+  criteria?: SearchCriteria;
   now?: () => Date;
 }
 
 /**
- * Fetches and stores events from each enabled source, deletes ended events,
+ * Fetches events for the criteria from each enabled source, stores those that
+ * match, deletes ended events,
  * and records the run in fetch_runs. A source that fails does not stop the
  * others. Only one run at a time, across containers: a run that starts while
  * another is going is skipped.
  */
 export async function runFetchJob(
   db: Db,
-  { sources, now = () => new Date() }: FetchJobOptions,
+  { sources, criteria, now = () => new Date() }: FetchJobOptions,
 ): Promise<FetchJobResult> {
   // An advisory lock belongs to one connection, so hold one for the whole run.
   const lockConnection = await db.$client.connect();
@@ -49,7 +57,7 @@ export async function runFetchJob(
     if (!rows[0]?.locked) return { status: "skipped" };
 
     try {
-      return await run(db, sources, now);
+      return await run(db, sources, criteria ?? defaultProfile(now()), now);
     } finally {
       await lockConnection.query("SELECT pg_advisory_unlock($1)", [
         FETCH_JOB_LOCK,
@@ -63,6 +71,7 @@ export async function runFetchJob(
 async function run(
   db: Db,
   sources: ResolvedSource[],
+  criteria: SearchCriteria,
   now: () => Date,
 ): Promise<FetchJobResult> {
   const [created] = await db
@@ -82,8 +91,11 @@ async function run(
       continue;
     }
     try {
-      const fetched = await source.fetchEvents();
-      const { inserted, updated } = await upsertEvents(db, fetched, now());
+      const fetched = await source.fetchEvents(criteria);
+      const matches = fetched.filter((event) =>
+        matchesCriteria(event, criteria),
+      );
+      const { inserted, updated } = await upsertEvents(db, matches, now());
       results.push({ id: source.id, status: "succeeded", inserted, updated });
     } catch (cause) {
       const error = cause instanceof Error ? cause.message : String(cause);

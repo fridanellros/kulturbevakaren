@@ -1,5 +1,5 @@
 // Fetches, stores and ages events once, then exits.
-// Run nightly by a systemd timer on the server (see deploy/README.md).
+// Run on Mondays and Thursdays by a systemd timer on the server (see deploy/README.md).
 // Exits with code 1 if any source failed, so systemd shows the run as failed.
 import { loadConfig } from "@/lib/config";
 import { createDb } from "@/lib/db/client";

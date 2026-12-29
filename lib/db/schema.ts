@@ -8,6 +8,7 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { EventType } from "@/lib/events/types";
 import type { SourceRunResult } from "@/lib/jobs/fetch-job";
 
@@ -26,6 +27,11 @@ export const events = pgTable(
     endDate: date({ mode: "string" }).notNull(),
     url: text(),
     types: text().array().notNull().$type<EventType[]>(),
+    /** Start of each performance, ISO with offset; empty when only the range is known. */
+    performances: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     /** When we first fetched the event. Used for "new events". */
     firstSeenAt: timestamp({ withTimezone: true }).notNull(),
     /** When a fetch last returned the event. */
@@ -40,7 +46,7 @@ export const events = pgTable(
   ],
 );
 
-/** One row per run of the fetch job (nightly or from the button). */
+/** One row per run of the fetch job (from the timer or the button). */
 export const fetchRuns = pgTable("fetch_runs", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   startedAt: timestamp({ withTimezone: true }).notNull(),

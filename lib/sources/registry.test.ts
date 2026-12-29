@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import type { Config } from "@/lib/config";
+import type { SearchCriteria } from "@/lib/events/criteria";
 import { makeEvent } from "@/test/factories";
 import { resolveSources, SOURCES, type Source } from "./registry";
 
@@ -15,24 +16,32 @@ const open: Source = {
   requiredSettings: [],
   fetchEvents: async () => [makeEvent({ source: "open" })],
 };
+const criteria: SearchCriteria = {
+  types: ["dance"],
+  keywords: [],
+  from: "2027-01-01",
+};
 const keyed: Source = {
   id: "keyed",
   name: "Keyed source",
   requiredSettings: ["KEYED_API_KEY"],
-  fetchEvents: async (settings) => [
-    makeEvent({ title: settings.KEYED_API_KEY }),
+  fetchEvents: async (settings, criteria) => [
+    makeEvent({ title: settings.KEYED_API_KEY, types: criteria.types }),
   ],
 };
 
 describe("resolveSources", () => {
-  it("enables a source that has all its settings, and gives them to it", async () => {
+  it("enables a source that has all its settings, and gives them and the criteria to it", async () => {
     const [resolved] = resolveSources(config, { KEYED_API_KEY: "k-123" }, [
       keyed,
     ]);
 
     expect(resolved).toMatchObject({ id: "keyed", status: "enabled" });
     if (resolved?.status !== "enabled") throw new Error("expected enabled");
-    expect((await resolved.fetchEvents())[0]?.title).toBe("k-123");
+    expect((await resolved.fetchEvents(criteria))[0]).toMatchObject({
+      title: "k-123",
+      types: ["dance"],
+    });
   });
 
   it("switches off a source that is missing a setting, and says which", () => {

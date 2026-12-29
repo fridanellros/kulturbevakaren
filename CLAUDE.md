@@ -1,25 +1,24 @@
 # Kulturbevakaren
 
-## Pick up here (paused 2026-12-28)
+## Pick up here (updated 2026-12-29)
 
 Update or remove this section when the items are done.
 
-**For you, first:**
+**For you:**
 
-1. Merge #15 (config and source registry) if it is still open, then this PR.
-2. Install on the Pi as described in `deploy/README.md`: copy `deploy/compose.yaml`, the systemd files in `deploy/systemd/`, and `deploy/.env` (with `scp` from the laptop; it is not in git). Start the stack, run the fetch job once, enable the timer.
-3. Paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off.
+1. Rebuild the dev container once the dev-port PR is merged, so `npm run dev` opens at http://localhost:3000 in the laptop's browser.
+2. Whenever you like (nothing waits for it): install on the Pi as described in `deploy/README.md` and paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off. The stack can also be tried on the laptop first (same guide).
 
-**Then we continue with 8c, the fetch button**, the last part of step 8:
+**Next: 8c, the fetch button**, the last part of step 8. Then step 9, more sources.
 
-- A Server Action on the home page, under the heading for now (it moves below the person cards in step 11). Label "Hämta evenemang nu".
+- A Server Action on the home page, under the heading for now (it moves below the person cards in step 12). Label "Hämta evenemang nu".
 - Shows the last run from `fetch_runs`: when, status, new/updated/deleted, and the result per source. The button is disabled while a run is going; a run that is skipped because of the lock says so.
 - A `running` row older than about 10 minutes is shown as interrupted (it happens if the database fails mid-run, since the row is never updated).
-- Anyone on the home network can press it until sign-in exists; step 10 makes it require sign-in.
+- Anyone on the home network can press it until sign-in exists; step 11 makes it require sign-in.
 
 **Context for Claude:**
 
-- Done in step 8: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15). All on `main` once #15 is merged.
+- Done in step 8: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15).
 - Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
 - `gh pr edit` fails on a GitHub CLI bug (Projects classic). Change a PR's title or body with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title=… -f body=…`.
 - The dev container has no Docker and no Python. Script with Node or shell. The image is built and smoke-tested only in CI (the `image` job, on arm64, next to a throwaway Postgres).
@@ -57,7 +56,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Next.js + TypeScript, as a PWA
 - Postgres in its own container
 - Google sign-in through an existing library, with a list of allowed email addresses
-- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy (roadmap step 9)
+- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy (roadmap step 10)
 - Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
 - Nightly job that fetches, stores and matches events
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
@@ -92,7 +91,7 @@ Not chosen yet: auth library, how the server is reached from outside. Suggest an
 ## CI/CD
 
 - **CI:** every pull request runs formatting, linting, type checking, tests and build. `main` is protected and requires green CI.
-- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry (public image). For now the server is updated by hand, as described in `deploy/README.md`, and rolled back by picking an earlier image tag. Later (roadmap step 12) the server pulls new versions itself, runs a health check and rolls back to the previous version on failure.
+- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry (public image). For now the server is updated by hand, as described in `deploy/README.md`, and rolled back by picking an earlier image tag. Later (roadmap step 13) the server pulls new versions itself, runs a health check and rolls back to the previous version on failure.
 - Do not use a self-hosted GitHub runner on the home server. The repo is public, so an outsider's pull request could then run code inside the home network.
 
 ## Configuration and graceful degradation
@@ -161,10 +160,11 @@ Tick off here when a step is done.
 - [x] 4. Minimal Next.js app with a first test
 - [x] 5. CI on pull requests and protection of `main`
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
-- [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback
+- [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback (built; waiting for the install on the Pi)
 - [ ] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events (storage, nightly job, config and source registry done; fetch button left)
-- [ ] 9. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
-- [ ] 10. Google sign-in. The fetch button requires sign-in.
-- [ ] 11. People and watch settings according to the mockup
-- [ ] 12. Automatic updates on the server, with health check and rollback
-- [ ] 13. More sources, free-text matching and notifications
+- [ ] 9. More sources through the source registry: check the terms, coverage and keys of Tickster, Ticketmaster and the venues' own programmes, then add them one per PR with saved sample responses
+- [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
+- [ ] 11. Google sign-in. The fetch button requires sign-in.
+- [ ] 12. People and watch settings according to the mockup
+- [ ] 13. Automatic updates on the server, with health check and rollback
+- [ ] 14. Free-text matching and notifications

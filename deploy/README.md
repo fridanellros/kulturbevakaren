@@ -61,7 +61,7 @@ If `.env` is out of date:
 
 - **A required setting is missing or wrong** (such as `DATABASE_URL`): the app does not start. `docker compose logs app` shows `Invalid configuration: DATABASE_URL is missing`, and the container never becomes healthy.
 - **A source's setting is missing** (such as an API key): only that source is switched off. `/api/health` still answers 200 and lists it, for example `"tickster": "disabled: TICKSTER_API_KEY missing"`.
-- **Sign-in settings** (from step 10) fail closed: if they are missing, nobody can sign in.
+- **Sign-in settings** (from step 11) fail closed: if they are missing, nobody can sign in.
 
 To switch a source off without a new version, for example while it misbehaves, add its id to `.env` and restart:
 

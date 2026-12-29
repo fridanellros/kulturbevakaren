@@ -15,30 +15,45 @@ class TemporaryError extends Error {}
  * GETs JSON from a source. Temporary errors get one retry after a short pause;
  * other errors (such as 404) fail at once. Error messages start with `sourceName`.
  */
-export async function getJson(
+export function getJson(
   sourceName: string,
   url: string,
-  {
-    fetchFn = fetch,
-    timeoutMs = 15_000,
-    retryDelayMs = 2_000,
-  }: HttpOptions = {},
+  options: HttpOptions = {},
 ): Promise<unknown> {
+  return get(sourceName, url, options, (response) => response.json());
+}
+
+/** GETs a page as text, for sources without an API. Same retry as getJson. */
+export function getText(
+  sourceName: string,
+  url: string,
+  options: HttpOptions = {},
+): Promise<string> {
+  return get(sourceName, url, options, (response) => response.text());
+}
+
+async function get<T>(
+  sourceName: string,
+  url: string,
+  { fetchFn = fetch, timeoutMs = 15_000, retryDelayMs = 2_000 }: HttpOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   try {
-    return await attempt(sourceName, url, fetchFn, timeoutMs);
+    return await attempt(sourceName, url, fetchFn, timeoutMs, read);
   } catch (error) {
     if (!(error instanceof TemporaryError)) throw error;
     await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
-    return attempt(sourceName, url, fetchFn, timeoutMs);
+    return attempt(sourceName, url, fetchFn, timeoutMs, read);
   }
 }
 
-async function attempt(
+async function attempt<T>(
   sourceName: string,
   url: string,
   fetchFn: Fetch,
   timeoutMs: number,
-): Promise<unknown> {
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -59,5 +74,5 @@ async function attempt(
     const temporary = response.status >= 500 || response.status === 429;
     throw temporary ? new TemporaryError(message) : new Error(message);
   }
-  return response.json();
+  return read(response);
 }

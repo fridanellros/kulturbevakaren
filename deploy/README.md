@@ -92,7 +92,7 @@ docker compose exec db psql -U kulturbevakaren -c \
   "SELECT id, started_at, status, inserted, updated, deleted, error, sources FROM fetch_runs ORDER BY id DESC LIMIT 5"
 ```
 
-Run it right away, outside the timer:
+Run it right away, outside the timer: press **Hämta evenemang nu** on the app's home page, which also shows the last run per source, or:
 
 ```sh
 sudo systemctl start kulturbevakaren-fetch.service

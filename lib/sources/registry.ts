@@ -1,6 +1,7 @@
 import type { Config } from "@/lib/config";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
+import { fetchDramatenEvents } from "./dramaten/fetch";
 import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchFolkoperanEvents } from "./folkoperan/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
@@ -53,6 +54,12 @@ export const SOURCES: Source[] = [
     name: "Folkoperan",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchFolkoperanEvents(criteria),
+  },
+  {
+    id: "dramaten",
+    name: "Dramaten",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) => fetchDramatenEvents(criteria),
   },
 ];
 

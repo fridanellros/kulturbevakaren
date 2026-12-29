@@ -1,6 +1,17 @@
 # Kulturbevakaren
 
-Mobile-friendly web app that watches for cultural events on behalf of a family.
+Mobile-friendly web app that watches for cultural events on behalf of a family: the weekly culture browsing in one place, instead of visiting every venue's site. No notifications; everything is shown in the app, with links to the venues' own pages.
+
+## Sources
+
+| Source          | How                                                                  | Reads only what is new |
+| --------------- | -------------------------------------------------------------------- | ---------------------- |
+| Visit Stockholm | Open API (texts CC BY 4.0, Stockholm Business Region AB)             | No                     |
+| Fasching        | WordPress API                                                        | Yes (`modified_after`) |
+| Folkoperan      | The ticket page's list of performances, links from its WordPress API | No                     |
+| Dramaten        | The repertoire and production pages' Next.js page data               | No                     |
+
+Each source lives in `lib/sources/<id>/` with saved sample responses in `__fixtures__/`, and is registered in `lib/sources/registry.ts`. Venues without API terms give facts only: title, dates, stage and a link. The job gathers what matches the search criteria (until people exist: the default profile in `lib/events/criteria.ts`) on Mondays and Thursdays at 04:00; see `deploy/README.md`.
 
 ## Development
 
@@ -16,6 +27,8 @@ npm run typecheck    # TypeScript type checking
 npm run format       # format all files with Prettier
 npm run build        # production build
 ```
+
+To run the fetch job against the real sources from the dev container: `npm run build`, then `set -a && . ./.env && set +a && node dist/jobs/fetch-events.mjs`. Or press **Hämta evenemang nu** on the home page.
 
 ## CI
 

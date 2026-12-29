@@ -9,16 +9,12 @@ Update or remove this section when the items are done.
 1. Rebuild the dev container once the dev-port PR is merged, so `npm run dev` opens at http://localhost:3000 in the laptop's browser.
 2. Whenever you like (nothing waits for it): install on the Pi as described in `deploy/README.md` and paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off. The stack can also be tried on the laptop first (same guide).
 
-**Next: 8c, the fetch button**, the last part of step 8. Then step 9, more sources.
-
-- A Server Action on the home page, under the heading for now (it moves below the person cards in step 12). Label "Hämta evenemang nu".
-- Shows the last run from `fetch_runs`: when, status, new/updated/deleted, and the result per source. The button is disabled while a run is going; a run that is skipped because of the lock says so.
-- A `running` row older than about 10 minutes is shown as interrupted (it happens if the database fails mid-run, since the row is never updated).
-- Anyone on the home network can press it until sign-in exists; step 11 makes it require sign-in.
+**Next: step 9, more sources.** Start by checking, for Tickster, Ticketmaster and the venues' own programmes: the terms (may we store and show the data?), how to get a key, and the coverage for Stockholm. Present the findings and a recommended order before writing code; then one source per PR with saved sample responses, added to `lib/sources/registry.ts`.
 
 **Context for Claude:**
 
-- Done in step 8: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15).
+- Step 8 is done: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15), fetch button (8c). The button's Server Action (`app/actions.ts`) has no sign-in check yet; step 11 adds it.
+- Vitest cannot render `async` Server Components, so `app/page.tsx` stays thin (reads data, renders `app/home.tsx`) and the tests render the synchronous view.
 - Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
 - `gh pr edit` fails on a GitHub CLI bug (Projects classic). Change a PR's title or body with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title=… -f body=…`.
 - The dev container has no Docker and no Python. Script with Node or shell. The image is built and smoke-tested only in CI (the `image` job, on arm64, next to a throwaway Postgres).
@@ -162,7 +158,7 @@ Tick off here when a step is done.
 - [x] 5. CI on pull requests and protection of `main`
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback (built; waiting for the install on the Pi)
-- [ ] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events (storage, nightly job, config and source registry done; fetch button left)
+- [x] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
 - [ ] 9. More sources through the source registry: check the terms, coverage and keys of Tickster, Ticketmaster and the venues' own programmes, then add them one per PR with saved sample responses
 - [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
 - [ ] 11. Google sign-in. The fetch button requires sign-in.

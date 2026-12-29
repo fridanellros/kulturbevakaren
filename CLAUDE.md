@@ -17,7 +17,7 @@ Update or remove this section when the items are done.
 4. Ticketmaster (needs a key from the user).
 5. Tickster once the key process and terms are known; Dramaten and Operan last, preferably through a feed they agree to.
 
-"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. The user does not ask the venues for permission: two fetches a week is no more than their own browsing.
+"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. From step 14 each event also gets a one-liner in our own words, written by the language model from the description while fetching, so the user can decide whether to read more on the venue's page; only the one-liner is stored. The user does not ask the venues for permission: two fetches a week is no more than their own browsing.
 
 **Context for Claude:**
 
@@ -180,5 +180,5 @@ Tick off here when a step is done.
 - [ ] 11. Google sign-in. The fetch button requires sign-in.
 - [ ] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - [ ] 13. Automatic updates on the server, with health check and rollback
-- [ ] 14. Free-text matching: a language model interprets each person's free text into interests (types and words), shown to the user
+- [ ] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest

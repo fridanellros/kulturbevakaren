@@ -21,7 +21,7 @@ describe("GET /api/health", () => {
       status: "ok",
       version: "abc1234",
       database: "ok",
-      sources: { "visit-stockholm": "enabled" },
+      sources: { "visit-stockholm": "enabled", fasching: "enabled" },
     });
   });
 
@@ -52,7 +52,10 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       status: "ok",
-      sources: { "visit-stockholm": "disabled: in DISABLED_SOURCES" },
+      sources: {
+        "visit-stockholm": "disabled: in DISABLED_SOURCES",
+        fasching: "enabled",
+      },
     });
   });
 

@@ -87,6 +87,7 @@ Not chosen yet: auth library, how the server is reached from outside. Suggest an
 - One small feature per branch and pull request. Do not push directly to `main` after the initial setup.
 - Run formatting, type checking and tests before saying that something is done. Show the result.
 - Database migrations only add tables and columns, so an older image can still run against a newer database (rollback). Remove things in a later migration, once no deployed version uses them.
+- Next.js 16 may differ from what Claude learned: APIs, conventions and file structure change between versions. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next code, and heed deprecation notices. (Next's own `AGENTS.md` is switched off in `next.config.ts`; agent instructions live here.)
 
 ## CI/CD
 

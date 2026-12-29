@@ -25,10 +25,12 @@ const keyed: Source = {
   id: "keyed",
   name: "Keyed source",
   requiredSettings: ["KEYED_API_KEY"],
-  fetchEvents: async (settings, criteria) => [
+  readsChangesSince: true,
+  fetchEvents: async (settings, criteria, since) => [
     makeEvent({
       title: settings.KEYED_API_KEY,
       description: criteria.follows.join(", "),
+      startDate: since?.toISOString().slice(0, 10) ?? "full",
     }),
   ],
 };
@@ -41,9 +43,15 @@ describe("resolveSources", () => {
 
     expect(resolved).toMatchObject({ id: "keyed", status: "enabled" });
     if (resolved?.status !== "enabled") throw new Error("expected enabled");
-    expect((await resolved.fetchEvents(criteria))[0]).toMatchObject({
+    expect(resolved.readsChangesSince).toBe(true);
+    expect(
+      (
+        await resolved.fetchEvents(criteria, new Date("2027-01-04T03:00:00Z"))
+      )[0],
+    ).toMatchObject({
       title: "k-123",
       description: "Cirkus Cirkör",
+      startDate: "2027-01-04",
     });
   });
 

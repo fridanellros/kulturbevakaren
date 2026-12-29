@@ -101,6 +101,24 @@ describe("fetchFaschingEvents", () => {
     ]);
   });
 
+  it("asks only for posts changed since the last read when given a time", async () => {
+    const asked: string[] = [];
+
+    const events = await fetchFaschingEvents(
+      concerts("2026-12-30"),
+      async (url) => {
+        asked.push(url);
+        return Response.json(page3);
+      },
+      { pageSize: 3, since: new Date("2027-01-04T03:00:00Z") },
+    );
+
+    expect(asked).toEqual([
+      `${BASE}?${QUERY}&modified_after=2027-01-04T03:00:00.000Z&offset=0`,
+    ]);
+    expect(events.map((event) => event.externalId)).toEqual(["18312"]);
+  });
+
   it("asks nothing when nobody wants concerts or follows anyone", async () => {
     const asked: string[] = [];
     const ballet: SearchCriteria = {

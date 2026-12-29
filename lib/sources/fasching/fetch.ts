@@ -26,16 +26,19 @@ function monthsBefore(date: string, months: number): string {
  * Fasching has no search by date, so it reads the posts published in the last
  * 18 months, newest first, and keeps those with performances from `from` on.
  * Everything there is a concert: nothing is asked unless someone wants
- * concerts or follows someone.
+ * concerts or follows someone. With `since`, only posts changed after it are
+ * read (WordPress counts a new post as changed).
  */
 export async function fetchFaschingEvents(
   criteria: SearchCriteria,
   fetchFn: Fetch = fetch,
   {
     pageSize = 100,
+    since = null,
     ...options
   }: Omit<HttpOptions, "fetchFn"> & {
     pageSize?: number;
+    since?: Date | null;
   } = {},
 ): Promise<CulturalEvent[]> {
   if (
@@ -46,7 +49,8 @@ export async function fetchFaschingEvents(
   }
 
   const after = monthsBefore(criteria.from, MONTHS_BACK);
-  const query = `lang=sv&per_page=${pageSize}&after=${after}T00:00:00&_fields=id,link,title,meta.dates`;
+  const changed = since ? `&modified_after=${since.toISOString()}` : "";
+  const query = `lang=sv&per_page=${pageSize}&after=${after}T00:00:00&_fields=id,link,title,meta.dates${changed}`;
   const events: CulturalEvent[] = [];
 
   for (let offset = 0; ; offset += pageSize) {

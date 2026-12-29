@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { events, fetchRuns } from "@/lib/db/schema";
 import { upsertEvents } from "@/lib/events/store";
-import type { SearchCriteria } from "@/lib/events/criteria";
+import {
+  criteriaFingerprint,
+  type SearchCriteria,
+} from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
 import type { ResolvedSource } from "@/lib/sources/registry";
 import { setupTestDb } from "@/test/db";
@@ -22,7 +25,10 @@ const now = () => new Date("2027-01-04T03:00:00Z");
 
 function source(
   id: string,
-  fetchEvents: (criteria: SearchCriteria) => Promise<CulturalEvent[]>,
+  fetchEvents: (
+    criteria: SearchCriteria,
+    since: Date | null,
+  ) => Promise<CulturalEvent[]>,
 ): ResolvedSource {
   return { id, name: `Source ${id}`, status: "enabled", fetchEvents };
 }
@@ -151,8 +157,22 @@ describe("runFetchJob", () => {
       updated: 0,
       deleted: 1,
       sources: [
-        { id: "one", status: "succeeded", inserted: 2, updated: 0 },
-        { id: "two", status: "succeeded", inserted: 1, updated: 0 },
+        {
+          id: "one",
+          status: "succeeded",
+          inserted: 2,
+          updated: 0,
+          mode: "full",
+          fingerprint: criteriaFingerprint(anyTheatre),
+        },
+        {
+          id: "two",
+          status: "succeeded",
+          inserted: 1,
+          updated: 0,
+          mode: "full",
+          fingerprint: criteriaFingerprint(anyTheatre),
+        },
       ],
     });
     expect(await storedIds()).toEqual(["a", "b", "c"]);
@@ -298,5 +318,156 @@ describe("runFetchJob", () => {
       ).status,
     ).toBe("succeeded");
     expect(await db.select().from(fetchRuns)).toHaveLength(2);
+  });
+});
+
+describe("runFetchJob reading only what is new", () => {
+  const at = (iso: string) => () => new Date(iso);
+  const monday = "2027-01-04T03:00:00Z";
+  const thursday = "2027-01-07T03:00:00Z";
+  const nextMonday = "2027-01-11T03:00:00Z";
+
+  /** A source that can read changes, and remembers what it was asked. */
+  function changing(id: string, externalIds: string[]) {
+    const asked: Array<Date | null> = [];
+    const resolved: ResolvedSource = {
+      id,
+      name: `Source ${id}`,
+      status: "enabled",
+      readsChangesSince: true,
+      fetchEvents: async (_criteria, since) => {
+        asked.push(since);
+        return externalIds.map((externalId) =>
+          makeEvent({ source: id, externalId }),
+        );
+      },
+    };
+    return { resolved, asked };
+  }
+
+  it("reads everything the first time", async () => {
+    const { resolved, asked } = changing("c", ["a"]);
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [resolved],
+      now: at(monday),
+    });
+
+    expect(asked).toEqual([null]);
+    expect(result).toMatchObject({ sources: [{ mode: "full" }] });
+  });
+
+  it("reads only what changed since the last successful run with the same search, and keeps the rest", async () => {
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [changing("c", ["a", "b"]).resolved],
+      now: at(monday),
+    });
+    const { resolved, asked } = changing("c", ["c"]);
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [resolved],
+      now: at(thursday),
+    });
+
+    expect(asked).toEqual([new Date(monday)]);
+    expect(result).toMatchObject({ deleted: 0, sources: [{ mode: "new" }] });
+    expect(await storedIds()).toEqual(["a", "b", "c"]);
+  });
+
+  it("reads everything again when the search has changed", async () => {
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [changing("c", ["a"]).resolved],
+      now: at(monday),
+    });
+    const { resolved, asked } = changing("c", ["a"]);
+
+    await runFetchJob(db, {
+      criteria: { ...anyTheatre, follows: ["Nils Landgren"] },
+      sources: [resolved],
+      now: at(thursday),
+    });
+
+    expect(asked).toEqual([null]);
+  });
+
+  it("reads everything when the last full read is six days old or more, and removes what is gone", async () => {
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [changing("c", ["a", "b"]).resolved],
+      now: at(monday),
+    });
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [changing("c", []).resolved],
+      now: at(thursday),
+    });
+    const { resolved, asked } = changing("c", ["a"]);
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [resolved],
+      now: at(nextMonday),
+    });
+
+    expect(asked).toEqual([null]);
+    expect(await storedIds()).toEqual(["a"]);
+    expect(result).toMatchObject({ sources: [{ mode: "full" }] });
+  });
+
+  it("does not count a failed run as read", async () => {
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [changing("c", ["a"]).resolved],
+      now: at(monday),
+    });
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [
+        {
+          id: "c",
+          name: "Source c",
+          status: "enabled",
+          readsChangesSince: true,
+          fetchEvents: async () => {
+            throw new Error("down");
+          },
+        },
+      ],
+      now: at("2027-01-05T03:00:00Z"),
+    });
+    const { resolved, asked } = changing("c", ["a"]);
+
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [resolved],
+      now: at(thursday),
+    });
+
+    expect(asked).toEqual([new Date(monday)]);
+  });
+
+  it("always reads everything from a source that cannot read changes", async () => {
+    const asked: Array<Date | null> = [];
+    const plain = source("p", async (_criteria, since) => {
+      asked.push(since);
+      return [];
+    });
+
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [plain],
+      now: at(monday),
+    });
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [plain],
+      now: at(thursday),
+    });
+
+    expect(asked).toEqual([null, null]);
   });
 });

@@ -1,3 +1,4 @@
+import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent, EventType } from "@/lib/events/types";
 import { type Fetch, getJson, type HttpOptions } from "../http";
 import { parseEventsPage } from "./parse";
@@ -19,14 +20,26 @@ const QUERIES: { query: string; types: EventType[] }[] = [
   { query: "categories=music", types: ["concert"] },
 ];
 
-/** Fetches all cultural events from Visit Stockholm, one request at a time. */
+/**
+ * Fetches cultural events from Visit Stockholm, one request at a time. Only
+ * the queries for wanted types are asked, unless names are followed: those
+ * can turn up in any category.
+ */
 export async function fetchAllEvents(
+  criteria: SearchCriteria,
   fetchFn: Fetch = fetch,
   options: Omit<HttpOptions, "fetchFn"> = {},
 ): Promise<CulturalEvent[]> {
   const byId = new Map<string, CulturalEvent>();
 
-  for (const { query, types } of QUERIES) {
+  const queries =
+    criteria.keywords.length > 0
+      ? QUERIES
+      : QUERIES.filter(({ types }) =>
+          types.some((type) => criteria.types.includes(type)),
+        );
+
+  for (const { query, types } of queries) {
     let page: number | null = 1;
     while (page !== null) {
       const url = `${BASE_URL}?${query}&page=${page}`;

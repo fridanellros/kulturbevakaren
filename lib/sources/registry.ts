@@ -1,4 +1,5 @@
 import type { Config } from "@/lib/config";
+import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
 
@@ -12,7 +13,14 @@ export interface Source {
   name: string;
   /** Environment variables the source needs, e.g. an API key. */
   requiredSettings: string[];
-  fetchEvents: (settings: Record<string, string>) => Promise<CulturalEvent[]>;
+  /**
+   * Fetches events for the criteria. A source narrows its own queries as far
+   * as it can; the job filters whatever comes back, so it may return more.
+   */
+  fetchEvents: (
+    settings: Record<string, string>,
+    criteria: SearchCriteria,
+  ) => Promise<CulturalEvent[]>;
 }
 
 /** Every source the app knows. Add new ones here. */
@@ -21,7 +29,7 @@ export const SOURCES: Source[] = [
     id: "visit-stockholm",
     name: "Visit Stockholm",
     requiredSettings: [],
-    fetchEvents: () => fetchAllEvents(),
+    fetchEvents: (_settings, criteria) => fetchAllEvents(criteria),
   },
 ];
 
@@ -30,7 +38,7 @@ export type ResolvedSource =
       id: string;
       name: string;
       status: "enabled";
-      fetchEvents: () => Promise<CulturalEvent[]>;
+      fetchEvents: (criteria: SearchCriteria) => Promise<CulturalEvent[]>;
     }
   | { id: string; name: string; status: "disabled"; reason: string };
 
@@ -63,7 +71,7 @@ export function resolveSources(
       id,
       name,
       status: "enabled",
-      fetchEvents: () => fetchEvents(settings),
+      fetchEvents: (criteria) => fetchEvents(settings, criteria),
     };
   });
 }

@@ -19,6 +19,7 @@ describe("parseEventsPage", () => {
       endDate: "2026-12-29",
       url: "https://www.dramaten.se/repertoar/faglarna",
       types: ["theatre"],
+      performances: [],
     });
   });
 

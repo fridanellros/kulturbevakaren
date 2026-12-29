@@ -36,6 +36,7 @@ describe("upsertEvents", () => {
         makeEvent({
           title: "En pjäs (extraföreställning)",
           types: ["theatre", "concert"],
+          performances: ["2027-01-10T19:00:00+01:00"],
         }),
       ],
       tuesday,
@@ -47,6 +48,7 @@ describe("upsertEvents", () => {
     expect(rows[0]).toMatchObject({
       title: "En pjäs (extraföreställning)",
       types: ["theatre", "concert"],
+      performances: ["2027-01-10T19:00:00+01:00"],
       firstSeenAt: monday,
       lastSeenAt: tuesday,
     });

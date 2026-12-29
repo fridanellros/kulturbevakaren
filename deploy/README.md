@@ -1,6 +1,6 @@
 # Deploying to the server
 
-The server runs the app and its Postgres with Docker Compose, over HTTP on port 8082, reachable only from the home network. A systemd timer runs the fetch job every night at 04:00.
+The server runs the app and its Postgres with Docker Compose, over HTTP on port 8082, reachable only from the home network. A systemd timer runs the fetch job on Mondays and Thursdays at 04:00.
 
 Images are built by `.github/workflows/deploy.yml` after every merge to `main` and published to GitHub Container Registry with two tags:
 
@@ -70,7 +70,7 @@ DISABLED_SOURCES=visit-stockholm
 docker compose up -d
 ```
 
-## The nightly job
+## The fetch job
 
 Install the timer once:
 
@@ -79,10 +79,12 @@ sudo cp kulturbevakaren-fetch.service kulturbevakaren-fetch.timer /etc/systemd/s
 sudo systemctl daemon-reload
 sudo systemctl enable --now kulturbevakaren-fetch.timer
 systemctl list-timers 'kulturbevakaren*'                       # shows the next run
-systemd-analyze calendar '*-*-* 04:00:00 Europe/Stockholm'    # checks the time expression
+systemd-analyze calendar 'Mon,Thu *-*-* 04:00:00 Europe/Stockholm'    # checks the time expression
 ```
 
-Each run fetches events from every enabled source, stores them, and deletes events that ended before today. Each source runs on its own: if one is down, the others still run and its events from earlier stay. A temporary error (no answer, 5xx) gets one retry. The run is recorded as `succeeded`, `partial` (some sources failed) or `failed` (none worked); for `partial` and `failed` the job exits with code 1, so systemd shows it as failed. Only one run happens at a time; a run that starts while another is going (for example the fetch button in the app) is skipped.
+When a new release changes the timer, copy it again and run `sudo systemctl daemon-reload`.
+
+Each run gathers events by search criteria (until people exist: every type, from today) from every enabled source, stores the ones that match, and deletes events that ended before today. Sources narrow their own queries where they can; the job filters the rest. Each source runs on its own: if one is down, the others still run and its events from earlier stay. A temporary error (no answer, 5xx) gets one retry. The run is recorded as `succeeded`, `partial` (some sources failed) or `failed` (none worked); for `partial` and `failed` the job exits with code 1, so systemd shows it as failed. Only one run happens at a time; a run that starts while another is going (for example the fetch button in the app) is skipped.
 
 See how it went:
 

@@ -48,6 +48,7 @@ export function parseEventsPage(json: unknown, types: EventType[]): EventsPage {
       endDate: event.end_date,
       url: event.external_website_url,
       types,
+      performances: [],
     })),
   };
 }

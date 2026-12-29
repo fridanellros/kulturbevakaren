@@ -29,4 +29,9 @@ export interface CulturalEvent {
   endDate: string;
   url: string | null;
   types: EventType[];
+  /**
+   * When each performance starts, as ISO date-times with offset
+   * (2027-01-14T19:00:00+01:00), in order. Empty when the source gives only a date range.
+   */
+  performances: string[];
 }

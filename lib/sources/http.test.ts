@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { getJson } from "./http";
+import { getJson, getText } from "./http";
 
 const url = "https://source.example/events";
 const fast = { retryDelayMs: 0, timeoutMs: 50 };
@@ -85,5 +85,23 @@ describe("getJson", () => {
       ok: true,
     });
     expect(calls).toHaveLength(2);
+  });
+});
+
+describe("getText", () => {
+  it("returns the body as text, with the same retry as getJson", async () => {
+    let calls = 0;
+    const flaky = async () =>
+      ++calls === 1
+        ? new Response("busy", { status: 503 })
+        : new Response("<html>ok</html>");
+
+    expect(
+      await getText("Venue", "https://example.com/", {
+        fetchFn: flaky,
+        retryDelayMs: 0,
+      }),
+    ).toBe("<html>ok</html>");
+    expect(calls).toBe(2);
   });
 });

@@ -21,7 +21,11 @@ describe("GET /api/health", () => {
       status: "ok",
       version: "abc1234",
       database: "ok",
-      sources: { "visit-stockholm": "enabled", fasching: "enabled" },
+      sources: {
+        "visit-stockholm": "enabled",
+        fasching: "enabled",
+        folkoperan: "enabled",
+      },
     });
   });
 
@@ -55,6 +59,7 @@ describe("GET /api/health", () => {
       sources: {
         "visit-stockholm": "disabled: in DISABLED_SOURCES",
         fasching: "enabled",
+        folkoperan: "enabled",
       },
     });
   });

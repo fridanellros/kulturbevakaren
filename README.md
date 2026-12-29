@@ -8,7 +8,7 @@ Everything runs in the dev container (`.devcontainer/`). Inside it:
 
 ```sh
 npm ci               # install the pinned packages
-npm run dev          # start the dev server on http://localhost:3000
+npm run dev          # start the dev server; open http://localhost:3000 in the laptop's browser
 npm test             # run the tests once (npm run test:watch to keep watching)
 npm run db:generate  # create a migration in drizzle/ after changing lib/db/schema.ts
 npm run lint         # ESLint (warnings count as errors)

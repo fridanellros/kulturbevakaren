@@ -7,7 +7,7 @@ import { z } from "zod";
  *   first in the container), with an error that names what is wrong.
  * - Feature settings, such as a source's API key: optional. When one is
  *   missing only that feature is switched off (see lib/sources/registry.ts).
- * - Security settings (sign-in, step 10) must fail closed: missing means no access.
+ * - Security settings (sign-in, step 11) must fail closed: missing means no access.
  *
  * Every key here must also be in .env.example and deploy/.env.example; a test checks it.
  */

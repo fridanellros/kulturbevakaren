@@ -1,27 +1,26 @@
 # Kulturbevakaren
 
-## Pick up here (updated 2026-12-29)
+## Pick up here (updated 2026-12-29, evening)
 
 Update or remove this section when the items are done.
 
 **For you:**
 
-1. Rebuild the dev container once the dev-port PR is merged, so `npm run dev` opens at http://localhost:3000 in the laptop's browser.
+1. Merge #25 (Folkoperan) and then #26 (Dramaten). #26 is built on #25, so merge them in that order.
 2. Whenever you like (nothing waits for it): install on the Pi as described in `deploy/README.md` and paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off. The stack can also be tried on the laptop first (same guide).
+3. For sign-in (step 11): create an OAuth client in Google Cloud Console when Claude asks for it. Claude will say exactly which redirect addresses to enter.
 
-**Now: step 9, more sources, gathered by search criteria.** The research is done (see Data sources). Order of PRs:
+**Next: sign-in and people.** Step 9 is done, apart from sources moved to step 16. Google allows `http://localhost` as a redirect address, so step 11 can be built and tested in the dev container before HTTPS is in place on the server (step 10). Start by suggesting an auth library (read the Next.js 16 auth guide in `node_modules/next/dist/docs/` first), with a plan, and wait for approval. Then step 12: people, with the default profile as each new person's starting point.
 
-1. Foundation: `SearchCriteria` and a default profile (all types, from today) until people exist; sources get the criteria and narrow their own queries where they can; the job filters everything with the same function and stores only matches; one entry per production with an optional list of performances; the timer runs Monday and Thursday at 04:00.
-2. Fasching (WordPress API), facts only.
-3. Kulturhuset Stadsteatern (sitemap + schema.org `Event`), as a general JSON-LD reader; facts only.
-4. Ticketmaster (needs a key from the user).
-5. Tickster once the key process and terms are known; Dramaten and Operan last, preferably through a feed they agree to.
+**Sources now:** Visit Stockholm, Fasching, Folkoperan and Dramaten, all facts only, except Visit Stockholm's CC BY texts. Kulturhuset Stadsteatern waits until step 16, so its many pages are not all read at once on the first runs. Ticketmaster, Tickster and Operan also wait for step 16.
 
-"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. From step 14 each event also gets a one-liner in our own words, written by the language model from the description while fetching, so the user can decide whether to read more on the venue's page; only the one-liner is stored. The user does not ask the venues for permission: two fetches a week is no more than their own browsing.
+"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. A source may put plain facts such as its categories ("Barn & unga") in the description, so interests can match them. From step 14 each event also gets a one-liner in our own words, written by the language model from the description while fetching, so the user can decide whether to read more on the venue's page; only the one-liner is stored. The user does not ask the venues for permission: two fetches a week is no more than their own browsing.
 
 **Context for Claude:**
 
-- Step 8 is done: 8a storage (#13), 8b nightly job and server stack (#14), config and source registry (#15), fetch button (8c). The button's Server Action (`app/actions.ts`) has no sign-in check yet; step 11 adds it.
+- Step 8 is done (#13–#15, #20). Step 9: search criteria (#21), default profile with interests and removal of unmatched events (#22), Fasching (#23), reading only what is new (#24), Folkoperan (#25), Dramaten (#26). The fetch button's Server Action (`app/actions.ts`) has no sign-in check yet; step 11 adds it.
+- Hand-written interests match words, so they can be wrong: "familj" also matches Dramaten's _Familjen Bra_, which is probably not for children. Step 14's language model is meant to fix that.
+- A whole job run (four sources) takes about 15 seconds; Dramaten is most of it (one page per production, with a half-second pause between them).
 - The default profile in `lib/events/criteria.ts` (follows Nils Landgren, who plays Fasching every year; interests barnteater and balett, written as types plus words) is a neutral example, deliberately in code: the job uses it until people exist, and a new person starts from it in step 12. Interests are interpreted by hand until step 14.
 - Vitest cannot render `async` Server Components, so `app/page.tsx` stays thin (reads data, renders `app/home.tsx`) and the tests render the synchronous view.
 - Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
@@ -150,7 +149,8 @@ Clickable mockup: https://claude.ai/artifact/DgkT4buAsmtkseWPzinEuX (private, re
 - Kulturhuset Stadsteatern: no API. `sitemap.xml` lists the event pages (`/teater/…`, `/konserter/…`, `/utstallningar/…`, `/bio/…` and more); each page has a schema.org `Event` in JSON-LD with `startDate`, `endDate` (with offset), `location.name` and `offers`. The type can come from the path. `robots.txt` does not block event pages. Tickets through their own `tix.` system.
 - Ticketmaster Discovery API: https://developer.ticketmaster.com. Free key, 5,000 calls a day; 2 or 5 requests a second (their pages disagree, plan for 2). Sweden is supported: `countryCode=SE`, market 500. Search by `keyword`, `classificationName`, `city`, date range; only the first 1,000 results of a search can be paged. Terms: store "only for reasonable periods" to provide the service, remove content within 24 hours on request, no replicating Ticketmaster. The International Discovery API is being merged into the Discovery API.
 - Tickster: events API 1.0 (`https://event.api.tickster.com`, key in header `x-api-key`): all upcoming events in pages of up to 100, a free-text `query`, no city or category filter (filter on `venue.city`). Also a daily file of all upcoming events. Key process and terms unknown: `developer.tickster.com/register` refuses automated clients; ask Tickster. Does not cover the venues above, which use other ticket systems.
-- Dramaten: no API. Production pages carry their data as Next.js page data (`__NEXT_DATA__`, `pageProps.content.performances`); `sitemap.xml` lists `/repertoar/…`. Fragile; prefer asking for a feed.
+- Dramaten (source `dramaten`): no API. `/repertoar` lists the productions and each production page has its performances, both as Next.js page data (`__NEXT_DATA__`, `pageProps.content`). A read is 1 + about 24 requests, one at a time with a 0.5 s pause. Links in the list end with `/`, which redirects; the source drops it. Guided tours (category `guidningar`) and school performances (`skolföreställning`) are skipped. Categories become the description. Fragile if they redesign; the source then fails clearly ("no page data").
+- Folkoperan (source `folkoperan`): WordPress, but the API has no dates. `https://folkoperan.se/kop-biljetter/` lists every upcoming performance (rows `li.c-event-list__item`: title, Swedish date, time; some rows appear twice); "PREMIÄR" is removed from titles. Links come from `wp-json/wp/v2/fo_production` (productions, preferred) and `fo_production_show` (single shows). Foajé shows are concerts, the rest opera. Tickets through `biljetter.folkoperan.se`. `robots.txt` only blocks the admin pages.
 - Operan: no public API. The site uses a private backend (`webapi.operan.se`, undocumented) and Gasometer for tickets. Ask for a feed.
 - Venues without API terms: facts only (title, dates, stage, link to their page); texts and images are protected by copyright, and Swedish catalogue protection (katalogskydd) can cover systematic copying of a whole programme.
 - Fetching is by search criteria: only what matches someone is stored. Venues without search are read (their listing), filtered, and only matches kept. One entry per production; individual performances as a list.
@@ -176,10 +176,11 @@ Tick off here when a step is done.
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback (built; waiting for the install on the Pi)
 - [x] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
-- [ ] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week; then Fasching, Kulturhuset Stadsteatern and Ticketmaster one per PR (research done, see Data sources)
+- [x] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week, reading only what is new where a source can; Fasching, Folkoperan and Dramaten (the rest moved to step 16)
 - [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
 - [ ] 11. Google sign-in. The fetch button requires sign-in.
 - [ ] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - [ ] 13. Automatic updates on the server, with health check and rollback
 - [ ] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest
+- [ ] 16. Every other source we can find, with API keys where needed: Kulturhuset Stadsteatern (a general schema.org reader; spread its first full read over several runs and use the sitemap's dates after that), Ticketmaster (free key), Tickster (ask for a key and the terms), Operan (ask for a feed), Gothenburg and more

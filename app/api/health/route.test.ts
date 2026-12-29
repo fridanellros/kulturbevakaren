@@ -25,6 +25,7 @@ describe("GET /api/health", () => {
         "visit-stockholm": "enabled",
         fasching: "enabled",
         folkoperan: "enabled",
+        dramaten: "enabled",
       },
     });
   });
@@ -60,6 +61,7 @@ describe("GET /api/health", () => {
         "visit-stockholm": "disabled: in DISABLED_SOURCES",
         fasching: "enabled",
         folkoperan: "enabled",
+        dramaten: "enabled",
       },
     });
   });

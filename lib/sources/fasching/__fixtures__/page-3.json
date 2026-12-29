@@ -1,0 +1,25 @@
+[
+  {
+    "id": 18312,
+    "date": "2026-12-22T11:20:53",
+    "link": "https://www.fasching.se/greg-howe-2027-05-14/",
+    "title": {
+      "rendered": "Greg Howe ft. Dennis Chambers"
+    },
+    "meta": {
+      "dates": [
+        {
+          "date_time": "2027-05-14 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "buy_ticket",
+          "price": "Student: 250 KR /Stående: 350 KR /Matplats: 400 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00",
+          "additional_info": "Åldersgräns: 18 år eller 13 år i målsmans sällskap"
+        }
+      ]
+    }
+  }
+]

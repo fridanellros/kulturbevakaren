@@ -12,12 +12,12 @@ Update or remove this section when the items are done.
 **Now: step 9, more sources, gathered by search criteria.** The research is done (see Data sources). Order of PRs:
 
 1. Foundation: `SearchCriteria` and a default profile (all types, from today) until people exist; sources get the criteria and narrow their own queries where they can; the job filters everything with the same function and stores only matches; one entry per production with an optional list of performances; the timer runs Monday and Thursday at 04:00.
-2. Fasching (WordPress API), facts only until Fasching agrees.
-3. Kulturhuset Stadsteatern (sitemap + schema.org `Event`), as a general JSON-LD reader; facts only until they agree.
+2. Fasching (WordPress API), facts only.
+3. Kulturhuset Stadsteatern (sitemap + schema.org `Event`), as a general JSON-LD reader; facts only.
 4. Ticketmaster (needs a key from the user).
 5. Tickster once the key process and terms are known; Dramaten and Operan last, preferably through a feed they agree to.
 
-"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. Ask each venue for permission (Claude can draft the emails).
+"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. From step 14 each event also gets a one-liner in our own words, written by the language model from the description while fetching, so the user can decide whether to read more on the venue's page; only the one-liner is stored. The user does not ask the venues for permission: two fetches a week is no more than their own browsing.
 
 **Context for Claude:**
 
@@ -37,6 +37,8 @@ Update or remove this section when the items are done.
 
 Mobile-friendly web app that watches for cultural events on behalf of a family. The user signs in with Google, adds people (themselves and others) and sees events that suit each of them.
 
+The point: gather the weekly culture browsing in one place, instead of visiting every venue's site, searching and watching for releases by hand. No newsletters, no spam, no notifications: everything is shown in the app, and each event links to the venue's own page.
+
 The project has two purposes: a useful product, and learning modern AI-assisted development in a professional way. Work as in an enterprise project, but keep the solutions reasonably small.
 
 ## About the user
@@ -49,6 +51,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 
 ## Decided
 
+- No notifications (no push, no email): everything is shown in the app only.
 - Public GitHub repo.
 - All development happens in a dev container. Installing Node on the laptop is not a requirement.
 - Test-driven development.
@@ -148,7 +151,7 @@ Clickable mockup: https://claude.ai/artifact/DgkT4buAsmtkseWPzinEuX (private, re
 - Tickster: events API 1.0 (`https://event.api.tickster.com`, key in header `x-api-key`): all upcoming events in pages of up to 100, a free-text `query`, no city or category filter (filter on `venue.city`). Also a daily file of all upcoming events. Key process and terms unknown: `developer.tickster.com/register` refuses automated clients; ask Tickster. Does not cover the venues above, which use other ticket systems.
 - Dramaten: no API. Production pages carry their data as Next.js page data (`__NEXT_DATA__`, `pageProps.content.performances`); `sitemap.xml` lists `/repertoar/…`. Fragile; prefer asking for a feed.
 - Operan: no public API. The site uses a private backend (`webapi.operan.se`, undocumented) and Gasometer for tickets. Ask for a feed.
-- Venues without API terms: facts (title, dates, stage, link) only until the venue agrees; texts and images are protected by copyright, and Swedish catalogue protection (katalogskydd) can cover systematic copying of a whole programme.
+- Venues without API terms: facts only (title, dates, stage, link to their page); texts and images are protected by copyright, and Swedish catalogue protection (katalogskydd) can cover systematic copying of a whole programme.
 - Fetching is by search criteria: only what matches someone is stored. Venues without search are read (their listing), filtered, and only matches kept. One entry per production; individual performances as a list.
 - Gothenburg: goteborg.com has a calendar, no open API found.
 
@@ -157,9 +160,8 @@ Tests must use saved sample responses, not call the sources.
 ## Open questions
 
 1. Should two adults be able to share a person?
-2. Instant notification, weekly email or only in the app?
-3. Should the free text set the types automatically?
-4. Suggestion, not approved: move Sources from the person to the account, all enabled from the start.
+2. Should the free text set the types automatically?
+3. Suggestion, not approved: move Sources from the person to the account, all enabled from the start.
 
 ## Roadmap
 
@@ -178,5 +180,5 @@ Tick off here when a step is done.
 - [ ] 11. Google sign-in. The fetch button requires sign-in.
 - [ ] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - [ ] 13. Automatic updates on the server, with health check and rollback
-- [ ] 14. Free-text matching and notifications
+- [ ] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest

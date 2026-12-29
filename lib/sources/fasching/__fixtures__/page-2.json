@@ -1,0 +1,59 @@
+[
+  {
+    "id": 16963,
+    "date": "2026-06-04T16:01:05",
+    "link": "https://www.fasching.se/a-letter-to-eje-thelin-nils-landgren-goteborg-jazz-orchestra-2026-09-01/",
+    "title": {
+      "rendered": "”A Letter to Eje Thelin” &#8211; Nils Landgren &#038; Göteborg Jazz Orchestra"
+    },
+    "meta": {
+      "dates": [
+        {
+          "date_time": "2026-09-01 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "buy_ticket",
+          "price": "Student: 150 KR /Stående: 250 KR /Matplats: 300 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00",
+          "additional_info": "Åldersgräns: Under 18 är välkomna i målsmans sällskap"
+        }
+      ]
+    }
+  },
+  {
+    "id": 17183,
+    "date": "2026-06-29T09:34:27",
+    "link": "https://www.fasching.se/sommarstangt-tillbaka-14-augusti/",
+    "title": {
+      "rendered": "Sommarstängt – tillbaka 14 augusti!"
+    },
+    "meta": {
+      "dates": "0"
+    }
+  },
+  {
+    "id": 18264,
+    "date": "2026-12-17T12:28:57",
+    "link": "https://www.fasching.se/kombobiljett-tamikrest-devon-rexi/",
+    "title": {
+      "rendered": "Kombobiljett: Tamikrest &#038; Devon Rexi"
+    },
+    "meta": {
+      "dates": [
+        {
+          "date_time": "2027-04-16 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "buy_ticket",
+          "price": "400 kr + serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00",
+          "additional_info": "Åldersgräns: 18 år"
+        }
+      ]
+    }
+  }
+]

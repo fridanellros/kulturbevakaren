@@ -1,6 +1,7 @@
 import type { Config } from "@/lib/config";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
+import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
 
 /**
@@ -30,6 +31,12 @@ export const SOURCES: Source[] = [
     name: "Visit Stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchAllEvents(criteria),
+  },
+  {
+    id: "fasching",
+    name: "Fasching",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) => fetchFaschingEvents(criteria),
   },
 ];
 

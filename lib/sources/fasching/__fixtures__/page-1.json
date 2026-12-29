@@ -1,0 +1,115 @@
+[
+  {
+    "id": 17409,
+    "date": "2026-08-31T14:23:03",
+    "link": "https://www.fasching.se/nils-landgren-funk-unit-2026-12-01/",
+    "title": {
+      "rendered": "Nils Landgren Funk Unit"
+    },
+    "meta": {
+      "dates": [
+        {
+          "date_time": "2026-12-01 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "sold_out",
+          "price": "Stående: 495 KR /Matplats: 545 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00 (bordsreservation hålls till 18:30)",
+          "additional_info": "Åldersgräns: Under 18 är välkomna i målsmans sällskap"
+        },
+        {
+          "date_time": "2026-12-02 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "sold_out",
+          "price": "Stående: 495 KR /Matplats: 545 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00 (bordsreservation hålls till 18:30)",
+          "additional_info": "Åldersgräns: 18 år eller 13 år i målsmans sällskap"
+        },
+        {
+          "date_time": "2026-12-03 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "sold_out",
+          "price": "Stående: 495 KR /Matplats: 545 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00 (bordsreservation hålls till 18:30)",
+          "additional_info": "Åldersgräns: 18 år eller 13 år i målsmans sällskap"
+        },
+        {
+          "date_time": "2026-12-04 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "sold_out",
+          "price": "Stående: 495 KR /Matplats: 545 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00 (bordsreservation hålls till 18:30)",
+          "additional_info": "Åldersgräns: 18 år eller 13 år i målsmans sällskap"
+        },
+        {
+          "date_time": "2026-12-05 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "sold_out",
+          "price": "Stående: 495 KR /Matplats: 545 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00 (bordsreservation hålls till 18:30)",
+          "additional_info": "Åldersgräns: 18 år eller 13 år i målsmans sällskap"
+        }
+      ]
+    }
+  },
+  {
+    "id": 17963,
+    "date": "2026-11-20T16:09:45",
+    "link": "https://www.fasching.se/tilde-schweitzer-big-band-2027-01-28/",
+    "title": {
+      "rendered": "Tilde Schweitzer Big Band"
+    },
+    "meta": {
+      "dates": [
+        {
+          "date_time": "2027-01-28 20:00:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "buy_ticket",
+          "price": "Student: 200 KR /Stående: 350 KR /Matplats: 400 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00",
+          "additional_info": "Åldersgräns: Under 18 är välkomna i målsmans sällskap"
+        }
+      ]
+    }
+  },
+  {
+    "id": 17848,
+    "date": "2026-11-04T16:53:29",
+    "link": "https://www.fasching.se/miriam-a-da-loving-the-hero-2027-02-25/",
+    "title": {
+      "rendered": "Miriam Aïda &#8211; Loving the Hero"
+    },
+    "meta": {
+      "dates": [
+        {
+          "date_time": "2027-02-25 20:00:00",
+          "stage_post": {
+            "ID": 23,
+            "post_title": "Stora scen"
+          },
+          "btn_state": "buy_ticket",
+          "price": "Student: 150 KR /Stående: 250 KR /Matplats: 300 KR / +serviceavgift",
+          "opens": "Dörrarna öppnar: 18:00",
+          "additional_info": "Åldersgräns: Under 18 är välkomna i målsmans sällskap"
+        }
+      ]
+    }
+  }
+]

@@ -9,7 +9,15 @@ Update or remove this section when the items are done.
 1. Rebuild the dev container once the dev-port PR is merged, so `npm run dev` opens at http://localhost:3000 in the laptop's browser.
 2. Whenever you like (nothing waits for it): install on the Pi as described in `deploy/README.md` and paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off. The stack can also be tried on the laptop first (same guide).
 
-**Next: step 9, more sources.** Start by checking, for Tickster, Ticketmaster and the venues' own programmes: the terms (may we store and show the data?), how to get a key, and the coverage for Stockholm. Present the findings and a recommended order before writing code; then one source per PR with saved sample responses, added to `lib/sources/registry.ts`.
+**Now: step 9, more sources, gathered by search criteria.** The research is done (see Data sources). Order of PRs:
+
+1. Foundation: `SearchCriteria` and a default profile (all types, from today) until people exist; sources get the criteria and narrow their own queries where they can; the job filters everything with the same function and stores only matches; one entry per production with an optional list of performances; the timer runs Monday and Thursday at 04:00.
+2. Fasching (WordPress API), facts only until Fasching agrees.
+3. Kulturhuset Stadsteatern (sitemap + schema.org `Event`), as a general JSON-LD reader; facts only until they agree.
+4. Ticketmaster (needs a key from the user).
+5. Tickster once the key process and terms are known; Dramaten and Operan last, preferably through a feed they agree to.
+
+"Facts only" means title, dates, stage and a link to the venue's page: no descriptions or images. Ask each venue for permission (Claude can draft the emails).
 
 **Context for Claude:**
 
@@ -54,7 +62,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Google sign-in through an existing library, with a list of allowed email addresses
 - Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy (roadmap step 10)
 - Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
-- Nightly job that fetches, stores and matches events
+- A job twice a week (Monday and Thursday at 04:00) that gathers events by search criteria, stores the matches and removes ended ones; a button starts it at any time
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
 
 Formatting: Prettier. Linting: ESLint with `eslint-config-next` (step 5). ORM: Drizzle with the `pg` driver, migrations in `drizzle/` (step 8).
@@ -133,9 +141,14 @@ Clickable mockup: https://claude.ai/artifact/DgkT4buAsmtkseWPzinEuX (private, re
   - Events: `/api/public-v1/events/`, no key, 16 per page, `?page=N`. Filter with `?subcategory=theatre` or `?categories=music`; an unknown parameter is silently ignored and returns everything.
   - Each event lists every subcategory of its category, so the type comes from the query that found it. There is no circus category.
   - Attribution: credit Stockholm Business Region AB, link the licence and say if texts were changed.
-- Tickster: event API v1.0. https://developer.tickster.com/documentation/events/1.0 Check the terms for getting a key.
-- Ticketmaster Discovery API: 5,000 calls per day by default. https://developer.ticketmaster.com Check Swedish coverage. The International Discovery API does not issue new keys.
-- Venues' own programmes (Dramaten, Operan, Kulturhuset Stadsteatern and others): no API found. Check the terms before importing.
+- Fasching (jazz club): WordPress API `https://www.fasching.se/wp-json/wp/v2/posts`, newest first, `?lang=sv`. Concert facts are in `meta`: `dates[].date_time` (several per post possible), `dates[].stage_post`, `duration`, `buy_link` (Nortic). No API terms; `robots.txt` only blocks `/wp-admin/`. All concerts → type concert.
+- Kulturhuset Stadsteatern: no API. `sitemap.xml` lists the event pages (`/teater/…`, `/konserter/…`, `/utstallningar/…`, `/bio/…` and more); each page has a schema.org `Event` in JSON-LD with `startDate`, `endDate` (with offset), `location.name` and `offers`. The type can come from the path. `robots.txt` does not block event pages. Tickets through their own `tix.` system.
+- Ticketmaster Discovery API: https://developer.ticketmaster.com. Free key, 5,000 calls a day; 2 or 5 requests a second (their pages disagree, plan for 2). Sweden is supported: `countryCode=SE`, market 500. Search by `keyword`, `classificationName`, `city`, date range; only the first 1,000 results of a search can be paged. Terms: store "only for reasonable periods" to provide the service, remove content within 24 hours on request, no replicating Ticketmaster. The International Discovery API is being merged into the Discovery API.
+- Tickster: events API 1.0 (`https://event.api.tickster.com`, key in header `x-api-key`): all upcoming events in pages of up to 100, a free-text `query`, no city or category filter (filter on `venue.city`). Also a daily file of all upcoming events. Key process and terms unknown: `developer.tickster.com/register` refuses automated clients; ask Tickster. Does not cover the venues above, which use other ticket systems.
+- Dramaten: no API. Production pages carry their data as Next.js page data (`__NEXT_DATA__`, `pageProps.content.performances`); `sitemap.xml` lists `/repertoar/…`. Fragile; prefer asking for a feed.
+- Operan: no public API. The site uses a private backend (`webapi.operan.se`, undocumented) and Gasometer for tickets. Ask for a feed.
+- Venues without API terms: facts (title, dates, stage, link) only until the venue agrees; texts and images are protected by copyright, and Swedish catalogue protection (katalogskydd) can cover systematic copying of a whole programme.
+- Fetching is by search criteria: only what matches someone is stored. Venues without search are read (their listing), filtered, and only matches kept. One entry per production; individual performances as a list.
 - Gothenburg: goteborg.com has a calendar, no open API found.
 
 Tests must use saved sample responses, not call the sources.
@@ -159,9 +172,10 @@ Tick off here when a step is done.
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback (built; waiting for the install on the Pi)
 - [x] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
-- [ ] 9. More sources through the source registry: check the terms, coverage and keys of Tickster, Ticketmaster and the venues' own programmes, then add them one per PR with saved sample responses
+- [ ] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week; then Fasching, Kulturhuset Stadsteatern and Ticketmaster one per PR (research done, see Data sources)
 - [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
 - [ ] 11. Google sign-in. The fetch button requires sign-in.
-- [ ] 12. People and watch settings according to the mockup
+- [ ] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - [ ] 13. Automatic updates on the server, with health check and rollback
 - [ ] 14. Free-text matching and notifications
+- [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest

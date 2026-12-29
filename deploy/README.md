@@ -134,3 +134,18 @@ Every update leaves the previous image on disk. Remove unused ones now and then:
 ```sh
 docker image prune
 ```
+
+## Try the stack on the laptop
+
+The same `compose.yaml` runs on the laptop (x86-64), but the image on GHCR is built for arm64 only, so build one locally first. In a terminal on the laptop (not in the dev container), from the repo folder:
+
+```sh
+docker build -t ghcr.io/fridanellros/kulturbevakaren:local .
+cd deploy                                  # deploy/.env is already here
+IMAGE_TAG=local docker compose up -d
+curl http://localhost:8082/api/health
+IMAGE_TAG=local docker compose run --rm fetch-events
+IMAGE_TAG=local docker compose down        # add -v to delete the database too
+```
+
+This tests the Dockerfile, the compose file and the job, but not the Pi's architecture, systemd timer or network.

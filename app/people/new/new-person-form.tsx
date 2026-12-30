@@ -92,7 +92,7 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
           {error("birthYear") ?? (
             <span className="hint">
               Evenemang med högre åldersgräns visas bara om personen följer
-              artisten, och märks då.
+              artisten, och då med åldersgränsen utskriven.
             </span>
           )}
         </div>

@@ -130,7 +130,7 @@ export function SettingsForm({
           {error("birthYear") ?? (
             <span className="hint">
               Evenemang med högre åldersgräns visas bara om personen följer
-              artisten, och märks då.
+              artisten, och då med åldersgränsen utskriven.
             </span>
           )}
         </div>

@@ -78,8 +78,10 @@ export async function askGemini({ apiKey, system, prompt, schema }) {
     );
     if (response.ok) {
       const body = await response.json();
+      // Reasoning parts (thought: true) are not part of the answer.
       const text = body.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text ?? "")
+        ?.filter((part) => !part.thought)
+        .map((part) => part.text ?? "")
         .join("");
       if (!text)
         throw new Error(`${MODEL} gave no answer: ${JSON.stringify(body)}`);

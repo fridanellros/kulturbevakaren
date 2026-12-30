@@ -1,5 +1,4 @@
 import type { Interest } from "@/lib/events/criteria";
-import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { EVENT_TYPES } from "@/lib/events/types";
 import {
   type Interpretation,
@@ -13,7 +12,8 @@ import {
  * off or did not answer, or as the default profile when the text is empty.
  */
 export interface Reading {
-  by: "model" | "rules" | "default";
+  /** "empty": no text to read. "default": an older reading that used the default profile. */
+  by: "model" | "rules" | "empty" | "default";
   /** Words that stop an interest match ("Undviker"). */
   avoid: string[];
   /** Shown only, in the person's own words; empty when the text does not say. */
@@ -53,15 +53,13 @@ export async function readFreeText(
   }
 }
 
-/** The reading without the language model: by commas, or the default. */
+/** The reading without the language model: by commas; nothing for empty text. */
 export function readWithoutModel(freeText: string): FreeTextReading {
   const interests = interestsFromFreeText(freeText);
-  return interests.length > 0
-    ? { interests, reading: { ...nothingElse, by: "rules" } }
-    : {
-        interests: DEFAULT_INTERESTS,
-        reading: { ...nothingElse, by: "default" },
-      };
+  return {
+    interests,
+    reading: { ...nothingElse, by: freeText.trim() === "" ? "empty" : "rules" },
+  };
 }
 
 const nothingElse = { avoid: [], age: "", when: "" };
@@ -82,7 +80,7 @@ function fromModel(answer: Interpretation): FreeTextReading {
       : [];
   });
   return {
-    interests: interests.length > 0 ? interests : DEFAULT_INTERESTS,
+    interests,
     reading: {
       by: "model",
       avoid: words(answer.avoid),
@@ -121,7 +119,7 @@ export function interestsFromFreeText(freeText: string): Interest[] {
   return interests;
 }
 
-/** The interests without the language model: the free text's, or the default ones. */
+/** The interests without the language model: the free text's, by its commas. */
 export function interestsFor(freeText: string): Interest[] {
   return readWithoutModel(freeText).interests;
 }

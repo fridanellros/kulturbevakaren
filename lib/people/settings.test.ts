@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { people, personEvents, users } from "@/lib/db/schema";
+import { EVENT_TYPES } from "@/lib/events/types";
+import { interestsFor } from "./free-text";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { upsertEvents } from "@/lib/events/store";
 import { makeEvent } from "@/test/factories";
 import { updateMatches } from "./matches";
-import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { setupTestDb } from "@/test/db";
 import { fakeModel, JAZZ_ANSWER } from "@/test/fake-model";
 import { createPerson } from "./people";
@@ -75,7 +77,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
     personId = await createPerson(
       db,
       "u1",
-      { name: "Liv", giftDate: null, freeText: "" },
+      { name: "Liv", giftDate: null, ...PERSON_TEMPLATE },
       now,
     );
   });
@@ -85,11 +87,10 @@ describe("getPersonSettings and updatePersonSettings", () => {
       id: personId,
       name: "Liv",
       giftDate: null,
-      freeText: "",
-      follows: ["Nils Landgren"],
-      types: ["theatre", "dance"],
-      interests: DEFAULT_INTERESTS,
-      reading: { by: "default", avoid: [], age: "", when: "" },
+      ...PERSON_TEMPLATE,
+      types: [...EVENT_TYPES],
+      interests: interestsFor(PERSON_TEMPLATE.freeText),
+      reading: { by: "rules", avoid: [], age: "", when: "" },
     });
     expect(await getPersonSettings(db, "u2", personId)).toBeNull();
   });
@@ -192,7 +193,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
     expect(row?.reading?.by).toBe("model");
   });
 
-  it("goes back to the default interests when the free text is emptied", async () => {
+  it("has no interests when the free text is emptied", async () => {
     await updatePersonSettings(
       db,
       "u1",
@@ -202,7 +203,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
     );
 
     const [row] = await db.select().from(people);
-    expect(row?.interests).toEqual(DEFAULT_INTERESTS);
+    expect(row?.interests).toEqual([]);
   });
 
   it("changes nothing for another user", async () => {

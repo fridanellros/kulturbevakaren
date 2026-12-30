@@ -30,7 +30,7 @@ describe("NewPersonForm", () => {
     expect(
       screen.getByLabelText("Vad tycker personen om?"),
     ).toHaveAccessibleDescription(
-      "Skriv ord eller fraser med kommatecken emellan, t.ex. jazz, barnteater. Tomt ger standardprofilen: barnteater, balett.",
+      "Skriv ord eller fraser med kommatecken emellan, t.ex. jazz, barnteater. Tomt ger inga intressen, bara de du följer.",
     );
   });
 
@@ -40,8 +40,43 @@ describe("NewPersonForm", () => {
     expect(
       screen.getByLabelText("Vad tycker personen om?"),
     ).toHaveAccessibleDescription(
-      "Skriv fritt, t.ex. Storband och jazz, gärna helger. Inget läskigt. Tomt ger standardprofilen: barnteater, balett.",
+      "Skriv fritt, t.ex. Storband och jazz, gärna helger. Inget läskigt. Tomt ger inga intressen, bara de du följer.",
     );
+  });
+
+  it("starts from the template in plain sight: its follows and its interests as text", () => {
+    render(<NewPersonForm createPerson={never} />);
+
+    expect(
+      screen.getByRole("button", { name: "Sluta följa Nils Landgren" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Vad tycker personen om?")).toHaveValue(
+      "barnteater, balett",
+    );
+  });
+
+  it("sends the follows that are left after removing and adding", async () => {
+    const createPerson = vi.fn<
+      (previous: NewPersonState, data: FormData) => Promise<NewPersonState>
+    >(async () => ({}));
+    render(<NewPersonForm createPerson={createPerson} />);
+
+    fireEvent.change(screen.getByLabelText("Namn"), {
+      target: { value: "Mormor" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sluta följa Nils Landgren" }),
+    );
+    fireEvent.change(screen.getByLabelText("Artist, grupp eller person"), {
+      target: { value: "Cirkus Cirkör" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Följ" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Skapa bevakning" }));
+    });
+
+    const sent = createPerson.mock.calls[0]?.[1];
+    expect(sent?.getAll("follows").filter(Boolean)).toEqual(["Cirkus Cirkör"]);
   });
 
   it("asks for the gift date only in gift mode", () => {
@@ -64,6 +99,7 @@ describe("NewPersonForm", () => {
         gift: "on",
         giftDate: "2026-01-01",
         freeText: "Opera",
+        follows: ["Cirkus Cirkör"],
       },
     }));
     render(<NewPersonForm createPerson={createPerson} />);
@@ -85,6 +121,9 @@ describe("NewPersonForm", () => {
     expect(screen.getByLabelText("Vad tycker personen om?")).toHaveValue(
       "Opera",
     );
+    expect(
+      screen.getByRole("button", { name: "Sluta följa Cirkus Cirkör" }),
+    ).toBeInTheDocument();
   });
 
   it("asks to sign in again when the session has ended", async () => {

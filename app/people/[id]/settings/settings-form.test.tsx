@@ -101,18 +101,17 @@ describe("SettingsForm", () => {
     const reading = screen.getByRole("region", {
       name: "Så här tolkar appen det",
     });
-    expect(reading).toHaveTextContent("barnteater");
-    expect(reading).toHaveTextContent("balett");
-
-    fireEvent.click(screen.getByLabelText("Dans"));
-    expect(reading).toHaveTextContent("balett (ingen av dess typer är vald)");
+    expect(reading).toHaveTextContent("Inga intressen ännu.");
 
     fireEvent.change(screen.getByLabelText("Vad tycker personen om?"), {
       target: { value: "jazz, stora band" },
     });
     expect(reading).toHaveTextContent("jazz");
     expect(reading).toHaveTextContent("stora band");
-    expect(reading).not.toHaveTextContent("barnteater");
+
+    fireEvent.click(screen.getByLabelText("Teater"));
+    fireEvent.click(screen.getByLabelText("Dans"));
+    expect(reading).toHaveTextContent("jazz (ingen av dess typer är vald)");
   });
 
   it("shows the language model's saved reading: what the person looks for, when, and what they avoid", () => {

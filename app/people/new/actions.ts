@@ -19,7 +19,9 @@ export interface NewPersonState {
   status?: "unauthorized";
   errors?: Partial<Record<keyof NewPerson, string>>;
   /** What was typed, so the form keeps it. */
-  values?: Partial<Record<(typeof FIELDS)[number], string>>;
+  values?: Partial<Record<(typeof FIELDS)[number], string>> & {
+    follows?: string[];
+  };
 }
 
 /**
@@ -40,6 +42,9 @@ export async function createPersonAction(
     const value = formData.get(field);
     if (typeof value === "string") values[field] = value;
   }
+  values.follows = formData
+    .getAll("follows")
+    .filter((value): value is string => typeof value === "string");
   const now = new Date();
   const parsed = parseNewPerson(values, now);
   if (!parsed.ok) return { errors: parsed.errors, values };

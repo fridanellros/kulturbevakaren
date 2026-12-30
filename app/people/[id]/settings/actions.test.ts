@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { redirect } from "next/navigation";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { after } from "next/server";
 import { inject } from "vitest";
 import { getSignedInUser } from "@/lib/auth/session";
@@ -64,7 +65,7 @@ beforeEach(async () => {
   personId = await createPerson(
     db,
     "u1",
-    { name: "Liv", giftDate: null, freeText: "" },
+    { name: "Liv", giftDate: null, ...PERSON_TEMPLATE },
     new Date(),
   );
 });

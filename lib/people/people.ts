@@ -166,9 +166,14 @@ export async function ensureSelf(
   }
 }
 
+/** Postgres's "unique_violation", on the error itself or on what it wraps (Drizzle wraps pg's). */
 function isUniqueViolation(error: unknown): boolean {
-  const cause = error instanceof Error ? (error.cause ?? error) : error;
-  return (cause as { code?: string } | null)?.code === "23505";
+  const code = (value: unknown) =>
+    value !== null && typeof value === "object" && "code" in value
+      ? value.code
+      : undefined;
+  const cause = error instanceof Error ? error.cause : undefined;
+  return code(error) === "23505" || code(cause) === "23505";
 }
 
 /** The user's people: themselves first, then oldest first. Never anyone else's. */

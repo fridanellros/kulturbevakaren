@@ -36,6 +36,13 @@
       "when": 1798612455343,
       "tag": "0004_create_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798614818428,
+      "tag": "0005_create_people",
+      "breakpoints": true
     }
   ]
 }

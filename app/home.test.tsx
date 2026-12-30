@@ -65,4 +65,51 @@ describe("Home", () => {
       screen.getByRole("button", { name: "Hämta evenemang nu" }),
     ).toBeInTheDocument();
   });
+
+  it("shows a card per person, with what they follow or their gift date", () => {
+    const person = { freeText: "", types: [], giftDate: null };
+    render(
+      <Home
+        user={anna}
+        signIn="on"
+        lastRun={null}
+        people={[
+          {
+            ...person,
+            id: 1,
+            name: "Jag",
+            follows: ["Nils Landgren"],
+            interests: ["barnteater", "balett"],
+          },
+          {
+            ...person,
+            id: 2,
+            name: "Mormor",
+            giftDate: "2027-03-14",
+            follows: [],
+            interests: ["opera"],
+          },
+        ]}
+      />,
+    );
+
+    const cards = screen.getAllByRole("article");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent("JagNils Landgren, barnteater, balett");
+    expect(cards[1]).toHaveTextContent("MormorPresent till 14 mars");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Mormor" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers to add a person, and says so when there are none yet", () => {
+    render(<Home user={anna} signIn="on" lastRun={null} people={[]} />);
+
+    expect(
+      screen.getByText("Lägg till den första personen du vill bevaka åt."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Lägg till person" }),
+    ).toHaveAttribute("href", "/people/new");
+  });
 });

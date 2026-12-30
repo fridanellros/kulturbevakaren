@@ -28,6 +28,24 @@ describe("parseEventsPage", () => {
     expect(parseEventsPage(theatre, ["theatre"]).nextPage).toBeNull();
   });
 
+  it("does not need the English texts, which the app does not use", () => {
+    const [first] = theatre.results;
+    const swedishOnly = {
+      ...theatre,
+      results: [
+        {
+          ...first,
+          title: { sv: first!.title.sv, en: null },
+          description: { sv: first!.description.sv },
+        },
+      ],
+    };
+
+    expect(parseEventsPage(swedishOnly, ["theatre"]).events[0]?.title).toBe(
+      "Fåglarna",
+    );
+  });
+
   it("keeps missing fields as null", () => {
     const { events } = parseEventsPage(exhibitions, ["exhibition"]);
 

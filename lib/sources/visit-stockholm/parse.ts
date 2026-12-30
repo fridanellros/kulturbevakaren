@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { CulturalEvent, EventType } from "@/lib/events/types";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const texts = z.object({ sv: z.string(), en: z.string() });
+// Only the Swedish texts are used; the English ones may be missing.
+const texts = z.object({ sv: z.string() });
 
 /** The parts of a Visit Stockholm events page that we use. Other fields are dropped. */
 const eventsPageSchema = z.object({

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { events } from "@/lib/db/schema";
+import { events, people, personEvents, users } from "@/lib/db/schema";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
 import { deleteEndedEvents, deleteEventsNotIn, upsertEvents } from "./store";
@@ -122,6 +122,50 @@ describe("deleteEventsNotIn", () => {
       ]),
     );
     expect(rows).toHaveLength(2);
+  });
+
+  it("keeps an event that someone has saved: a saved match stays until its event ends", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({ externalId: "saved" }),
+        makeEvent({ externalId: "matched" }),
+      ],
+      monday,
+    );
+    await db
+      .insert(users)
+      .values({ id: "u1", name: "Anna", email: "anna@example.com" });
+    const [person] = await db
+      .insert(people)
+      .values({
+        userId: "u1",
+        name: "Liv",
+        follows: [],
+        interests: [],
+        types: [],
+      })
+      .returning({ id: people.id });
+    const rows = await db
+      .select({ id: events.id, externalId: events.externalId })
+      .from(events);
+    await db.insert(personEvents).values(
+      rows.map((row) => ({
+        personId: person!.id,
+        eventId: row.id,
+        reasons: [],
+        firstSeenAt: monday,
+        saved: row.externalId === "saved",
+      })),
+    );
+
+    expect(await deleteEventsNotIn(db, "visit-stockholm", [])).toBe(1);
+    expect(
+      await db.select({ externalId: events.externalId }).from(events),
+    ).toEqual([{ externalId: "saved" }]);
+    expect(
+      await db.select({ saved: personEvents.saved }).from(personEvents),
+    ).toEqual([{ saved: true }]);
   });
 
   it("deletes all of a source's events when the list is empty", async () => {

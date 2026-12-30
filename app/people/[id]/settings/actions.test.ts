@@ -8,7 +8,7 @@ import { upsertEvents } from "@/lib/events/store";
 import { createPerson } from "@/lib/people/people";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
-import { savePersonSettingsAction } from "./actions";
+import { deletePersonAction, savePersonSettingsAction } from "./actions";
 
 vi.mock("@/lib/auth/session", () => ({ getSignedInUser: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -131,5 +131,26 @@ describe("savePersonSettingsAction", () => {
       .calls[0]?.[0] as () => Promise<void>;
     await fetchAfterwards();
     expect(await db.select().from(fetchRuns)).toHaveLength(1);
+  });
+});
+
+describe("deletePersonAction", () => {
+  it("deletes the person and goes home", async () => {
+    await expect(deletePersonAction(personId)).rejects.toThrow("redirect to /");
+
+    expect(await db.select().from(people)).toEqual([]);
+  });
+
+  it("deletes nothing when nobody is signed in, or for another user", async () => {
+    vi.mocked(getSignedInUser).mockResolvedValue(null);
+    await deletePersonAction(personId);
+    vi.mocked(getSignedInUser).mockResolvedValue({
+      id: "u2",
+      name: "Bo",
+      email: "bo@example.com",
+    });
+    await deletePersonAction(personId);
+
+    expect(await db.select().from(people)).toHaveLength(1);
   });
 });

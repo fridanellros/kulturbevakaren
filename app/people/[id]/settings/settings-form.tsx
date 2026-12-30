@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useState,
+  useTransition,
+} from "react";
 import { TYPE_LABELS } from "@/lib/events/type-labels";
 import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import { interestsFor } from "@/lib/people/free-text";
@@ -12,13 +17,14 @@ import type { SettingsState } from "./actions";
 interface Props {
   person: PersonSettings & { id: number };
   save: (previous: SettingsState, formData: FormData) => Promise<SettingsState>;
+  remove: (personId: number) => Promise<void>;
 }
 
 const isType = (value: string): value is EventType =>
   (EVENT_TYPES as readonly string[]).includes(value);
 
 /** "Bevakning": what a person follows, likes and wants to see. */
-export function SettingsForm({ person, save }: Props) {
+export function SettingsForm({ person, save, remove }: Props) {
   const [follows, setFollows] = useState(person.follows);
   const [draft, setDraft] = useState("");
   const [types, setTypes] = useState<EventType[]>(person.types);
@@ -199,6 +205,7 @@ export function SettingsForm({ person, save }: Props) {
           Spara
         </button>
       </form>
+      <DeletePerson person={person} remove={remove} />
     </main>
   );
 }
@@ -227,5 +234,40 @@ function Reading({
         ))}
       </ul>
     </section>
+  );
+}
+
+/** "Ta bort": asks once before the person and their saved events are gone. */
+function DeletePerson({
+  person,
+  remove,
+}: {
+  person: { id: number; name: string };
+  remove: (personId: number) => Promise<void>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [pending, startRemoving] = useTransition();
+  if (!asking)
+    return (
+      <p>
+        <button type="button" onClick={() => setAsking(true)}>
+          Ta bort {person.name}
+        </button>
+      </p>
+    );
+  return (
+    <div role="group" aria-label={`Ta bort ${person.name}?`}>
+      <p>{person.name} och alla sparade evenemang försvinner.</p>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => startRemoving(() => remove(person.id))}
+      >
+        Ja, ta bort
+      </button>
+      <button type="button" onClick={() => setAsking(false)}>
+        Avbryt
+      </button>
+    </div>
   );
 }

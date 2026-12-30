@@ -4,7 +4,7 @@ import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { EVENT_TYPES } from "@/lib/events/types";
 import { setupTestDb } from "@/test/db";
 import { fakeModel, JAZZ_ANSWER } from "@/test/fake-model";
-import { createPerson, listPeople, parseNewPerson } from "./people";
+import { createPerson, ensureSelf, listPeople, parseNewPerson } from "./people";
 
 const db = setupTestDb();
 
@@ -125,6 +125,7 @@ describe("createPerson and listPeople", () => {
         // No interests to limit yet: those written later are not turned off.
         types: [...EVENT_TYPES],
         newEvents: 0,
+        isSelf: false,
       },
     ]);
   });
@@ -197,6 +198,61 @@ describe("createPerson and listPeople", () => {
     ]);
     expect((await listPeople(db, "u2")).map((p) => p.name)).toEqual([
       "Någon annans",
+    ]);
+  });
+});
+
+describe("ensureSelf", () => {
+  it("creates the user's own person once, from the template, named by their first name", async () => {
+    await db
+      .insert(users)
+      .values({ id: "u1", name: "Anna Andersson", email: "anna@example.com" });
+
+    await ensureSelf(db, { id: "u1", name: "Anna Andersson" }, now);
+    await ensureSelf(db, { id: "u1", name: "Anna Andersson" }, now);
+
+    expect(await listPeople(db, "u1")).toEqual([
+      expect.objectContaining({
+        name: "Anna",
+        isSelf: true,
+        follows: PERSON_TEMPLATE.follows,
+        freeText: PERSON_TEMPLATE.freeText,
+      }),
+    ]);
+  });
+
+  it("names them Jag when Google gave no name", async () => {
+    await addUser("u1");
+
+    await ensureSelf(db, { id: "u1", name: " " }, now);
+
+    expect((await listPeople(db, "u1"))[0]?.name).toBe("Jag");
+  });
+
+  it("keeps each user's own person apart, and lists it first", async () => {
+    await addUser("u1");
+    await addUser("u2");
+    await createPerson(
+      db,
+      "u1",
+      { name: "Mormor", giftDate: null, ...PERSON_TEMPLATE },
+      now,
+    );
+
+    await ensureSelf(db, { id: "u1", name: "Anna" }, now);
+    await ensureSelf(db, { id: "u2", name: "Bo" }, now);
+
+    expect(
+      (await listPeople(db, "u1")).map(({ name, isSelf }) => ({
+        name,
+        isSelf,
+      })),
+    ).toEqual([
+      { name: "Anna", isSelf: true },
+      { name: "Mormor", isSelf: false },
+    ]);
+    expect((await listPeople(db, "u2")).map(({ name }) => name)).toEqual([
+      "Bo",
     ]);
   });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { people, personEvents, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { EVENT_TYPES } from "@/lib/events/types";
 import { interestsFor } from "./free-text";
 import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
@@ -91,6 +92,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
       types: [...EVENT_TYPES],
       interests: interestsFor(PERSON_TEMPLATE.freeText),
       reading: { by: "rules", avoid: [], age: "", when: "" },
+      isSelf: false,
     });
     expect(await getPersonSettings(db, "u2", personId)).toBeNull();
   });
@@ -234,5 +236,19 @@ describe("getPersonSettings and updatePersonSettings", () => {
     expect(await deletePerson(db, "u1", personId)).toBe(true);
     expect(await db.select().from(people)).toEqual([]);
     expect(await db.select().from(personEvents)).toEqual([]);
+  });
+
+  it("never deletes the user's own person, which would only come back", async () => {
+    await db
+      .update(people)
+      .set({ isSelf: true })
+      .where(eq(people.id, personId));
+
+    expect(await deletePerson(db, "u1", personId)).toBe(false);
+    expect(await db.select().from(people)).toHaveLength(1);
+  });
+
+  it("says which person is the user's own", async () => {
+    expect((await getPersonSettings(db, "u1", personId))?.isSelf).toBe(false);
   });
 });

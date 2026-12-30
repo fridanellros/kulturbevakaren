@@ -51,6 +51,8 @@ export function parsePersonSettings(
 /** The settings, and how the saved free text was read. */
 export type SavedSettings = PersonSettings & {
   id: number;
+  /** The user themselves, who cannot be deleted. */
+  isSelf: boolean;
   interests: Interest[];
   reading: Reading;
 };
@@ -71,6 +73,7 @@ export async function getPersonSettings(
       types: people.types,
       interests: people.interests,
       reading: people.reading,
+      isSelf: people.isSelf,
     })
     .from(people)
     .where(and(eq(people.id, personId), eq(people.userId, userId)));
@@ -125,7 +128,14 @@ export async function deletePerson(
 ): Promise<boolean> {
   const deleted = await db
     .delete(people)
-    .where(and(eq(people.id, personId), eq(people.userId, userId)))
+    // The user's own person would only be created again: never deleted.
+    .where(
+      and(
+        eq(people.id, personId),
+        eq(people.userId, userId),
+        eq(people.isSelf, false),
+      ),
+    )
     .returning({ id: people.id });
   return deleted.length > 0;
 }

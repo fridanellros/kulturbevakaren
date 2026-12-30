@@ -46,6 +46,7 @@ export function Home({
               >
                 <h2>
                   <Link href={`/people/${person.id}`}>{person.name}</Link>
+                  {person.isSelf && <span className="you">Du</span>}
                 </h2>
                 <p>{summary(person)}</p>
                 <p className="news">{news(person.newEvents)}</p>

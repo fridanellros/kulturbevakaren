@@ -14,6 +14,7 @@ const person = {
   types: ["theatre" as const, "dance" as const],
   interests: DEFAULT_INTERESTS,
   reading: { by: "default" as const, avoid: [], age: "", when: "" },
+  isSelf: false,
 };
 
 function show(save = never, remove = async () => {}) {
@@ -199,6 +200,20 @@ describe("SettingsForm", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Personen finns inte längre.",
     );
+  });
+
+  it("offers no delete for the user's own person", () => {
+    render(
+      <SettingsForm
+        person={{ ...person, isSelf: true }}
+        save={never}
+        remove={async () => {}}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Ta bort Liv" }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks before deleting the person", () => {

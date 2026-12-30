@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { Home } from "./home";
 
 // useRouter needs a running Next app; the sign-out button only calls refresh().
@@ -67,7 +67,13 @@ describe("Home", () => {
   });
 
   it("shows a card per person, with what they follow or their gift date", () => {
-    const person = { freeText: "", types: [], giftDate: null, newEvents: 0 };
+    const person = {
+      freeText: "",
+      types: [],
+      giftDate: null,
+      newEvents: 0,
+      isSelf: false,
+    };
     render(
       <Home
         user={anna}
@@ -102,6 +108,32 @@ describe("Home", () => {
     ).toBeInTheDocument();
   });
 
+  it("marks the user's own card with Du", () => {
+    const person = {
+      freeText: "",
+      types: [],
+      giftDate: null,
+      follows: [],
+      interests: [],
+      newEvents: 0,
+    };
+    render(
+      <Home
+        user={anna}
+        signIn="on"
+        lastRun={null}
+        people={[
+          { ...person, id: 1, name: "Anna", isSelf: true },
+          { ...person, id: 2, name: "Mormor", isSelf: false },
+        ]}
+      />,
+    );
+
+    const [own, other] = screen.getAllByRole("article");
+    expect(within(own!).getByText("Du")).toBeVisible();
+    expect(within(other!).queryByText("Du")).not.toBeInTheDocument();
+  });
+
   it("offers to add a person, and says so when there are none yet", () => {
     render(<Home user={anna} signIn="on" lastRun={null} people={[]} />);
 
@@ -129,6 +161,7 @@ describe("Home", () => {
             follows: [],
             interests: [],
             newEvents: 0,
+            isSelf: false,
           },
         ]}
       />,
@@ -146,6 +179,7 @@ describe("Home", () => {
       giftDate: null,
       follows: [],
       interests: [],
+      isSelf: false,
     };
     render(
       <Home

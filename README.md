@@ -28,6 +28,14 @@ npm run format       # format all files with Prettier
 npm run build        # production build
 ```
 
+## Sign-in in the dev container
+
+Sign-in uses Google through Better Auth, and only the addresses in `ALLOWED_EMAILS` may sign in. To try it locally:
+
+1. In Google Cloud Console, create an OAuth client ID of type **Web application**, with the authorized JavaScript origin `http://localhost:3000` and the redirect URI `http://localhost:3000/api/auth/callback/google`.
+2. In `.env`, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL=http://localhost:3000` and `ALLOWED_EMAILS`.
+3. `npm run dev` and open http://localhost:3000. `/api/health` says `"signIn": "enabled"`, or what is missing.
+
 To run the fetch job against the real sources from the dev container: `npm run build`, then `set -a && . ./.env && set +a && node dist/jobs/fetch-events.mjs`. Or press **Hämta evenemang nu** on the home page.
 
 ## CI

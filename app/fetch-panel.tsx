@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import type { FetchRunStatus, FetchRunView } from "@/lib/jobs/fetch-runs";
 
 export type FetchOutcome = {
-  status: "succeeded" | "partial" | "failed" | "skipped" | "error";
+  status:
+    "succeeded" | "partial" | "failed" | "skipped" | "error" | "unauthorized";
 };
 
 const RUN_STATUS: Record<FetchRunStatus, string> = {
@@ -20,6 +21,7 @@ const OUTCOME: Record<FetchOutcome["status"], string> = {
   partial: "Hämtningen är klar, men alla källor svarade inte.",
   failed: "Hämtningen misslyckades.",
   skipped: "En hämtning pågår redan. Försök igen om en stund.",
+  unauthorized: "Du behöver logga in igen.",
   error: "Något gick fel. Försök igen senare.",
 };
 

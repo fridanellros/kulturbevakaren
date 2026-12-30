@@ -8,6 +8,7 @@ import { resolveSources, SOURCES, type Source } from "./registry";
 const config: Config = {
   databaseUrl: "postgres://db/app",
   disabledSources: [],
+  signIn: { enabled: false, reason: "not needed here" },
 };
 
 const open: Source = {

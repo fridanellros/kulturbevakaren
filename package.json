@@ -20,6 +20,7 @@
     "build:jobs": "esbuild jobs/migrate.ts jobs/fetch-events.ts --bundle --platform=node --target=node26 --format=esm --outdir=dist/jobs --out-extension:.js=.mjs --external:pg-native --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
   },
   "dependencies": {
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "pg": "8.23.1",

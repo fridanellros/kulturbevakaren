@@ -61,7 +61,7 @@ If `.env` is out of date:
 
 - **A required setting is missing or wrong** (such as `DATABASE_URL`): the app does not start. `docker compose logs app` shows `Invalid configuration: DATABASE_URL is missing`, and the container never becomes healthy.
 - **A source's setting is missing** (such as an API key): only that source is switched off. `/api/health` still answers 200 and lists it, for example `"tickster": "disabled: TICKSTER_API_KEY missing"`.
-- **Sign-in settings** (from step 11) fail closed: if they are missing, nobody can sign in.
+- **Sign-in settings** (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOWED_EMAILS`) fail closed: if one is missing or wrong, the app runs but nobody can sign in, and `/api/health` says why, for example `"signIn": "disabled: GOOGLE_CLIENT_ID missing"`. Google only accepts `https` addresses, or `http://localhost`, so sign-in on the server waits for HTTPS (step 10). Then add `<BETTER_AUTH_URL>/api/auth/callback/google` as a redirect URI on the OAuth client in Google Cloud Console.
 
 To switch a source off without a new version, for example while it misbehaves, add its id to `.env` and restart:
 

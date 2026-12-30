@@ -29,6 +29,13 @@
       "when": 1798569400864,
       "tag": "0003_add_event_performances",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798612455343,
+      "tag": "0004_create_auth_tables",
+      "breakpoints": true
     }
   ]
 }

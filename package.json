@@ -17,9 +17,12 @@
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings=0 .",
     "db:generate": "drizzle-kit generate",
-    "build:jobs": "esbuild jobs/migrate.ts jobs/fetch-events.ts --bundle --platform=node --target=node26 --format=esm --outdir=dist/jobs --out-extension:.js=.mjs --external:pg-native --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+    "build:jobs": "esbuild jobs/migrate.ts jobs/fetch-events.ts --bundle --platform=node --target=node26 --format=esm --outdir=dist/jobs --out-extension:.js=.mjs --external:pg-native --log-level=warning --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "compare:models": "esbuild scripts/compare-models.ts --bundle --platform=node --target=node26 --format=esm --outfile=dist/scripts/compare-models.mjs --packages=external --log-level=warning && node --env-file=.env dist/scripts/compare-models.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@google/genai": "3.12.0",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
@@ -47,6 +50,7 @@
     "vitest": "5.1.2"
   },
   "allowScripts": {
-    "esbuild": false
+    "esbuild": false,
+    "protobufjs": false
   }
 }

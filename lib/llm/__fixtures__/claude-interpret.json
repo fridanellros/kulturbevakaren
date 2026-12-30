@@ -1,0 +1,15 @@
+{
+  "id": "msg_01fixture",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"interests\":[{\"label\":\"storband och jazz\",\"types\":[\"concert\"],\"words\":[\"storband\",\"big band\",\"jazz\"]}],\"avoid\":[\"skräck\"],\"age\":\"\",\"when\":\"helger\"}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 412, "output_tokens": 61 }
+}

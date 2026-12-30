@@ -1,0 +1,430 @@
+{
+  "events": [
+    {
+      "id": 34128,
+      "url": "https://liljevalchs.se/kalender/ylva-snofrid/",
+      "title": "Ylva Snöfrid, Musernas hus",
+      "description": "",
+      "all_day": true,
+      "start_date": "2026-06-21 00:00:00",
+      "end_date": "2027-01-10 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Barn och unga",
+          "slug": "barn-och-unga"
+        },
+        {
+          "name": "Gruppvisning",
+          "slug": "gruppvisning"
+        },
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        },
+        {
+          "name": "Skola",
+          "slug": "skola"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 34402,
+      "url": "https://liljevalchs.se/en/kalender/ylva-snofrid/",
+      "title": "Ylva Snöfrid, The House of the Muses",
+      "description": "",
+      "all_day": true,
+      "start_date": "2026-06-21 00:00:00",
+      "end_date": "2027-01-10 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Children &amp; Youth",
+          "slug": "children-youth"
+        },
+        {
+          "name": "Guided tours",
+          "slug": "guided-tours"
+        },
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        },
+        {
+          "name": "Skola",
+          "slug": "skola"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 34441,
+      "url": "https://liljevalchs.se/kalender/sara-vide-ericson-drift/",
+      "title": "Sara-Vide Ericson, DRIFT",
+      "description": "<p>Exempeltext: målningar om is, ljus och landskap i norr.</p>",
+      "all_day": true,
+      "start_date": "2026-11-13 00:00:00",
+      "end_date": "2027-02-28 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Barn och unga",
+          "slug": "barn-och-unga"
+        },
+        {
+          "name": "Gruppvisning",
+          "slug": "gruppvisning"
+        },
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        },
+        {
+          "name": "Skola",
+          "slug": "skola"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs+"
+      }
+    },
+    {
+      "id": 35074,
+      "url": "https://liljevalchs.se/en/kalender/sara-vide-ericson-drift/",
+      "title": "Sara-Vide Ericson, DRIFT",
+      "description": "<p>Exempeltext: målningar om is, ljus och landskap i norr.</p>",
+      "all_day": true,
+      "start_date": "2026-11-13 00:00:00",
+      "end_date": "2027-02-28 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Children &amp; Youth",
+          "slug": "children-youth"
+        },
+        {
+          "name": "Guided tours",
+          "slug": "guided-tours"
+        },
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        },
+        {
+          "name": "Skola",
+          "slug": "skola"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs+"
+      }
+    },
+    {
+      "id": 37574,
+      "url": "https://liljevalchs.se/kalender/skaparverkstad-mala-stort-utforska-farg-och-landskap-8/",
+      "title": "Skaparverkstad: Måla stort – utforska färg och landskap",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-02 00:00:00",
+      "end_date": "2027-01-03 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Barn och unga",
+          "slug": "barn-och-unga"
+        },
+        {
+          "name": "Skaparverkstad",
+          "slug": "skaparverkstad"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37585,
+      "url": "https://liljevalchs.se/kalender/skaparverkstad-masker-5/",
+      "title": "Skaparverkstad: Masker",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-02 00:00:00",
+      "end_date": "2027-01-03 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Barn och unga",
+          "slug": "barn-och-unga"
+        },
+        {
+          "name": "Skaparverkstad",
+          "slug": "skaparverkstad"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37593,
+      "url": "https://liljevalchs.se/en/kalender/art-lab-painting-on-a-large-scale-exploring-colour-and-landscape-4/",
+      "title": "Art Lab: Painting on a Large Scale – Exploring Colour and Landscape",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-02 00:00:00",
+      "end_date": "2027-01-03 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Children &amp; Youth",
+          "slug": "children-youth"
+        },
+        {
+          "name": "Skaparverkstad",
+          "slug": "skaparverkstad"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37567,
+      "url": "https://liljevalchs.se/kalender/guidad-visning-pa-engelska-ylva-snofrid-musernas-hus-6/",
+      "title": "Guidad visning på engelska: Ylva Snöfrid, Musernas hus",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-02 15:00:00",
+      "end_date": "2027-01-02 16:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs Bergstenshuset"
+      }
+    },
+    {
+      "id": 37569,
+      "url": "https://liljevalchs.se/en/kalender/guided-tour-ylva-snofrid-the-house-of-the-muses-5/",
+      "title": "Guided Tour: Ylva Snöfrid, The House of the Muses",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-02 15:00:00",
+      "end_date": "2027-01-02 16:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs Bergstenshuset"
+      }
+    },
+    {
+      "id": 37576,
+      "url": "https://liljevalchs.se/kalender/skaparverkstad-mala-stort-utforska-farg-och-landskap-9/",
+      "title": "Skaparverkstad: Måla stort – utforska färg och landskap",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-05 00:00:00",
+      "end_date": "2027-01-06 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Barn och unga",
+          "slug": "barn-och-unga"
+        },
+        {
+          "name": "Skaparverkstad",
+          "slug": "skaparverkstad"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37588,
+      "url": "https://liljevalchs.se/kalender/skaparverkstad-masker-6/",
+      "title": "Skaparverkstad: Masker",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-05 00:00:00",
+      "end_date": "2027-01-06 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Barn och unga",
+          "slug": "barn-och-unga"
+        },
+        {
+          "name": "Skaparverkstad",
+          "slug": "skaparverkstad"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37312,
+      "url": "https://liljevalchs.se/kalender/finissage-ylva-snofrid-musernas-hus/",
+      "title": "Finissage: Ylva Snöfrid, Musernas hus",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-10 00:00:00",
+      "end_date": "2027-01-10 23:59:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37581,
+      "url": "https://liljevalchs.se/en/kalender/finissage-ylva-snofrid-the-house-of-the-muses/",
+      "title": "Finissage: Ylva Snöfrid, The House of the Muses",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-01-10 00:00:00",
+      "end_date": "2027-01-10 23:59:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 37596,
+      "url": "https://liljevalchs.se/kalender/guidad-visning-sara-vide-ericson-drift-5/",
+      "title": "Guidad visning: Sara-Vide Ericson, DRIFT",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-12 18:00:00",
+      "end_date": "2027-01-12 19:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs Bergstenshuset"
+      }
+    },
+    {
+      "id": 37598,
+      "url": "https://liljevalchs.se/kalender/guidad-visning-sara-vide-ericson-drift-6/",
+      "title": "Guidad visning: Sara-Vide Ericson, DRIFT",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-19 18:00:00",
+      "end_date": "2027-01-19 19:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs Bergstenshuset"
+      }
+    },
+    {
+      "id": 37600,
+      "url": "https://liljevalchs.se/kalender/guidad-visning-sara-vide-ericson-drift-7/",
+      "title": "Guidad visning: Sara-Vide Ericson, DRIFT",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-26 18:00:00",
+      "end_date": "2027-01-26 19:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs Bergstenshuset"
+      }
+    },
+    {
+      "id": 35193,
+      "url": "https://liljevalchs.se/kalender/symposium-arktiska-ekologier/",
+      "title": "DRIFT: Arktiska ekologier",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-30 11:00:00",
+      "end_date": "2027-01-30 17:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 35231,
+      "url": "https://liljevalchs.se/en/kalender/arctic-ecologies-symposium/",
+      "title": "DRIFT: Arctic Ecologies",
+      "description": "",
+      "all_day": false,
+      "start_date": "2027-01-30 11:00:00",
+      "end_date": "2027-01-30 17:00:00",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 35997,
+      "url": "https://liljevalchs.se/kalender/varsalongen-2027/",
+      "title": "Vårsalongen 2027",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-02-12 00:00:00",
+      "end_date": "2027-05-02 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Vårsalong",
+          "slug": "varsalong"
+        }
+      ],
+      "venue": {
+        "venue": "Liljevalchs Bergstenshuset"
+      }
+    },
+    {
+      "id": 37529,
+      "url": "https://liljevalchs.se/kalender/fri-entre-pa-onsdagar/",
+      "title": "Fri entré på onsdagar",
+      "description": "",
+      "all_day": true,
+      "start_date": "2027-02-12 00:00:00",
+      "end_date": "2027-02-12 23:59:59",
+      "timezone": "Europe/Stockholm",
+      "categories": [
+        {
+          "name": "Konstsamling",
+          "slug": "konstsamling"
+        }
+      ],
+      "venue": []
+    }
+  ],
+  "total": 20,
+  "total_pages": 1
+}

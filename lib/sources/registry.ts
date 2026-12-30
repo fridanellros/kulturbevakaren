@@ -4,6 +4,7 @@ import type { CulturalEvent } from "@/lib/events/types";
 import { fetchDramatenEvents } from "./dramaten/fetch";
 import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchFolkoperanEvents } from "./folkoperan/fetch";
+import { fetchLiljevalchsEvents } from "./liljevalchs/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
 
 /**
@@ -60,6 +61,12 @@ export const SOURCES: Source[] = [
     name: "Dramaten",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchDramatenEvents(criteria),
+  },
+  {
+    id: "liljevalchs",
+    name: "Liljevalchs",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) => fetchLiljevalchsEvents(criteria),
   },
 ];
 

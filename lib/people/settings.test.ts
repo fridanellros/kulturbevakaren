@@ -1,9 +1,13 @@
 // @vitest-environment node
-import { people, users } from "@/lib/db/schema";
+import { people, personEvents, users } from "@/lib/db/schema";
+import { upsertEvents } from "@/lib/events/store";
+import { makeEvent } from "@/test/factories";
+import { updateMatches } from "./matches";
 import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { setupTestDb } from "@/test/db";
 import { createPerson } from "./people";
 import {
+  deletePerson,
   getPersonSettings,
   parsePersonSettings,
   updatePersonSettings,
@@ -143,5 +147,21 @@ describe("getPersonSettings and updatePersonSettings", () => {
     ).toBe(false);
     const [row] = await db.select().from(people);
     expect(row?.follows).toEqual(["Nils Landgren"]);
+  });
+
+  it("deletes the user's own person, with their matches", async () => {
+    await upsertEvents(
+      db,
+      [makeEvent({ title: "Nils Landgren", endDate: "2099-01-01" })],
+      now,
+    );
+    await updateMatches(db, now);
+
+    expect(await deletePerson(db, "u2", personId)).toBe(false);
+    expect(await db.select().from(people)).toHaveLength(1);
+
+    expect(await deletePerson(db, "u1", personId)).toBe(true);
+    expect(await db.select().from(people)).toEqual([]);
+    expect(await db.select().from(personEvents)).toEqual([]);
   });
 });

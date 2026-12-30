@@ -98,3 +98,16 @@ export async function updatePersonSettings(
     .returning({ id: people.id });
   return updated.length > 0;
 }
+
+/** Deletes the user's own person; their matches go with them. False if not the user's. */
+export async function deletePerson(
+  db: Db,
+  userId: string,
+  personId: number,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(people)
+    .where(and(eq(people.id, personId), eq(people.userId, userId)))
+    .returning({ id: people.id });
+  return deleted.length > 0;
+}

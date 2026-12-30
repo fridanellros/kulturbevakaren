@@ -13,8 +13,8 @@ const person = {
   types: ["theatre" as const, "dance" as const],
 };
 
-function show(save = never) {
-  return render(<SettingsForm person={person} save={save} />);
+function show(save = never, remove = async () => {}) {
+  return render(<SettingsForm person={person} save={save} remove={remove} />);
 }
 
 /** What the form would send, as the browser builds it. */
@@ -129,5 +129,25 @@ describe("SettingsForm", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Personen finns inte längre.",
     );
+  });
+
+  it("asks before deleting the person", () => {
+    const remove = vi.fn(async () => {});
+    show(never, remove);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ta bort Liv" }));
+    expect(remove).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Liv och alla sparade evenemang försvinner."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Avbryt" }));
+    expect(
+      screen.queryByRole("button", { name: "Ja, ta bort" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ta bort Liv" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ja, ta bort" }));
+    expect(remove).toHaveBeenCalledWith(7);
   });
 });

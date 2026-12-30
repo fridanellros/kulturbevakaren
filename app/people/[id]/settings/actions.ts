@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { runFetchJob } from "@/lib/jobs/fetch-job";
 import { updateMatches } from "@/lib/people/matches";
 import {
+  deletePerson,
   parsePersonSettings,
   type SettingsErrors,
   updatePersonSettings,
@@ -79,4 +80,15 @@ export async function savePersonSettingsAction(
     }
   });
   redirect(`/people/${personId}`);
+}
+
+/**
+ * Deletes the user's own person, with their matches and saved events, and
+ * goes home. The next fetch searches without them.
+ */
+export async function deletePersonAction(personId: number): Promise<void> {
+  const user = await getSignedInUser();
+  if (!user || !Number.isInteger(personId)) return;
+  const db = getDb(loadConfig().databaseUrl);
+  if (await deletePerson(db, user.id, personId)) redirect("/");
 }

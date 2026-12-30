@@ -43,6 +43,7 @@ export function parseEventsPage(json: unknown, types: EventType[]): EventsPage {
       externalId: event.id,
       title: event.title.sv,
       description: event.description.sv,
+      sourceText: event.description.sv,
       venueName: event.venue_name,
       city: event.city,
       startDate: event.start_date,

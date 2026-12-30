@@ -23,7 +23,6 @@ const stored = () =>
 describe("writeOneLiners", () => {
   it("writes a one-liner from the venue's text and stores only the sentence and a hash of the text", async () => {
     const event = makeEvent({
-      description: "",
       sourceText: "Exempeltext om en pjäs för hela familjen, 50 minuter.",
     });
     await upsertEvents(db, [event], monday);
@@ -43,18 +42,18 @@ describe("writeOneLiners", () => {
     );
   });
 
-  it("uses the stored description when the source gives no other text", async () => {
-    const event = makeEvent({ description: "Exempeltext med CC BY." });
+  it("asks nothing without the source's text, even when the event has a description (such as Dramaten's categories)", async () => {
+    const event = makeEvent({ description: "Barn & unga" });
     await upsertEvents(db, [event], monday);
     const { model, prompts } = fakeModel({ oneLiner: "En mening." });
 
     await writeOneLiners(db, model, [event]);
 
-    expect(prompts[0]).toContain("Exempeltext med CC BY.");
+    expect(prompts).toHaveLength(0);
   });
 
   it("asks again only when the text has changed", async () => {
-    const event = makeEvent({ description: "Första texten." });
+    const event = makeEvent({ sourceText: "Första texten." });
     await upsertEvents(db, [event], monday);
     const { model, prompts } = fakeModel({ oneLiner: "En mening." });
 
@@ -64,27 +63,27 @@ describe("writeOneLiners", () => {
       failed: 0,
     });
     await writeOneLiners(db, model, [
-      { ...event, description: "Andra texten." },
+      { ...event, sourceText: "Andra texten." },
     ]);
 
     expect(prompts).toHaveLength(2);
   });
 
   it("asks nothing for an event without text, or one that is no longer stored", async () => {
-    const empty = makeEvent({ externalId: "empty", description: " " });
+    const empty = makeEvent({ externalId: "empty", sourceText: " " });
     await upsertEvents(db, [empty], monday);
     const { model, prompts } = fakeModel({ oneLiner: "En mening." });
 
     await writeOneLiners(db, model, [
       empty,
-      makeEvent({ externalId: "gone", description: "Text." }),
+      makeEvent({ externalId: "gone", sourceText: "Text." }),
     ]);
 
     expect(prompts).toHaveLength(0);
   });
 
   it("remembers that a text said too little, so it is not asked again", async () => {
-    const event = makeEvent({ description: "Kort." });
+    const event = makeEvent({ sourceText: "Kort." });
     await upsertEvents(db, [event], monday);
     const { model, prompts } = fakeModel({ oneLiner: "" });
 
@@ -97,8 +96,8 @@ describe("writeOneLiners", () => {
 
   it("counts a failure, keeps the others, and tries the failed one again next time", async () => {
     const items = [
-      makeEvent({ externalId: "a", description: "Text som fungerar." }),
-      makeEvent({ externalId: "b", description: "Text som misslyckas." }),
+      makeEvent({ externalId: "a", sourceText: "Text som fungerar." }),
+      makeEvent({ externalId: "b", sourceText: "Text som misslyckas." }),
     ];
     await upsertEvents(db, items, monday);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -126,7 +125,7 @@ describe("writeOneLiners", () => {
 
   it("writes at most `limit` in a run; the rest wait for the next", async () => {
     const items = ["a", "b", "c"].map((id) =>
-      makeEvent({ externalId: id, description: `Text ${id}.` }),
+      makeEvent({ externalId: id, sourceText: `Text ${id}.` }),
     );
     await upsertEvents(db, items, monday);
     const { model, prompts } = fakeModel({ oneLiner: "En mening." });
@@ -141,7 +140,7 @@ describe("writeOneLiners", () => {
   });
 
   it("keeps a written one-liner when the event is stored again", async () => {
-    const event = makeEvent({ description: "Text." });
+    const event = makeEvent({ sourceText: "Text." });
     await upsertEvents(db, [event], monday);
     await writeOneLiners(db, fakeModel({ oneLiner: "En mening." }).model, [
       event,

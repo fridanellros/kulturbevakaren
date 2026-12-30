@@ -17,9 +17,11 @@ export interface OneLinerOptions {
   concurrency?: number;
 }
 
-/** What the one-liner is written from: the venue's text, else the description. */
-const textOf = (event: CulturalEvent) =>
-  (event.sourceText ?? event.description).trim();
+/**
+ * What the one-liner is written from: only the text the source hands over.
+ * A description may hold plain facts only (Dramaten's categories).
+ */
+const textOf = (event: CulturalEvent) => (event.sourceText ?? "").trim();
 
 /** A short fingerprint of the text: enough to see that it changed, not to read it. */
 const hashOf = (text: string) =>

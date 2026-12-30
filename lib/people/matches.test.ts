@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
+import { interestsFor } from "./free-text";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { people, personEvents, users } from "@/lib/db/schema";
 import { criteriaFingerprint, defaultProfile } from "@/lib/events/criteria";
 import { upsertEvents } from "@/lib/events/store";
@@ -120,7 +122,7 @@ describe("criteriaForEveryone and updateMatches", () => {
     personId = await createPerson(
       db,
       "u1",
-      { name: "Liv", giftDate: null, freeText: "" },
+      { name: "Liv", giftDate: null, ...PERSON_TEMPLATE },
       now,
     );
     await upsertEvents(
@@ -146,7 +148,11 @@ describe("criteriaForEveryone and updateMatches", () => {
       .orderBy(personEvents.eventId);
 
   it("searches with everyone's criteria", async () => {
-    expect(await criteriaForEveryone(db, now)).toEqual(defaultProfile(now));
+    // The person started from the template: its follows, and its text read by commas.
+    expect(await criteriaForEveryone(db, now)).toEqual({
+      ...defaultProfile(now),
+      interests: interestsFor(PERSON_TEMPLATE.freeText),
+    });
   });
 
   it("stores each matching event with its reasons and when it was first seen", async () => {
@@ -210,7 +216,7 @@ describe("criteriaForEveryone and updateMatches", () => {
     const other = await createPerson(
       db,
       "u1",
-      { name: "Tilda", giftDate: null, freeText: "" },
+      { name: "Tilda", giftDate: null, ...PERSON_TEMPLATE },
       now,
     );
 

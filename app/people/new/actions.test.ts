@@ -18,9 +18,10 @@ vi.mock("next/navigation", () => ({
 
 const db = setupTestDb();
 
-function form(fields: Record<string, string>): FormData {
+function form(fields: Record<string, string | string[]>): FormData {
   const data = new FormData();
-  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  for (const [key, value] of Object.entries(fields))
+    for (const one of [value].flat()) data.append(key, one);
   return data;
 }
 
@@ -47,7 +48,13 @@ describe("createPersonAction", () => {
   });
 
   it("returns the errors and what was typed, and stores nothing", async () => {
-    const typed = { name: " ", gift: "on", giftDate: "", freeText: "Opera" };
+    const typed = {
+      name: " ",
+      gift: "on",
+      giftDate: "",
+      freeText: "Opera",
+      follows: ["Cirkus Cirkör"],
+    };
 
     expect(await createPersonAction({}, form(typed))).toEqual({
       errors: { name: "Skriv ett namn.", giftDate: "Välj ett datum." },
@@ -83,7 +90,10 @@ describe("createPersonAction", () => {
     );
 
     await expect(
-      createPersonAction({}, form({ name: "Mormor" })),
+      createPersonAction(
+        {},
+        form({ name: "Mormor", follows: ["Nils Landgren"] }),
+      ),
     ).rejects.toThrow("redirect to /");
 
     expect(await db.select().from(personEvents)).toHaveLength(1);

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import {
   events,
   fetchRuns,
@@ -113,7 +114,7 @@ describe("runFetchJob", () => {
     const id = await createPerson(
       db,
       "u1",
-      { name: "Liv", giftDate: null, freeText: "" },
+      { name: "Liv", giftDate: null, ...PERSON_TEMPLATE },
       now(),
     );
     await db.update(people).set({ follows }).where(eq(people.id, id));

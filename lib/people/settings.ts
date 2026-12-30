@@ -14,7 +14,6 @@ import { type NewPerson, parseNewPerson } from "./people";
 
 /** What the watch settings ("Bevakning") screen edits. */
 export interface PersonSettings extends NewPerson {
-  follows: string[];
   types: EventType[];
 }
 
@@ -24,12 +23,9 @@ export type ParsedSettings =
   | { ok: true; settings: PersonSettings }
   | { ok: false; errors: SettingsErrors };
 
-const MAX_FOLLOW = 100;
-
 /**
- * Checks the settings form: the same fields as a new person, plus the
- * follows (trimmed, each once, whatever the case) and the types (only known
- * ones, each once, in the app's own order).
+ * Checks the settings form: the same fields as a new person, plus the types
+ * (only known ones, each once, in the app's own order).
  */
 export function parsePersonSettings(
   fields: {
@@ -45,22 +41,11 @@ export function parsePersonSettings(
   const person = parseNewPerson(fields, now);
   const errors: SettingsErrors = person.ok ? {} : { ...person.errors };
 
-  const follows: string[] = [];
-  const seen = new Set<string>();
-  for (const value of fields.follows) {
-    const name = typeof value === "string" ? value.trim() : "";
-    const key = name.toLocaleLowerCase("sv");
-    if (name === "" || seen.has(key)) continue;
-    if (name.length > MAX_FOLLOW)
-      errors.follows = `Högst ${MAX_FOLLOW} tecken per namn.`;
-    seen.add(key);
-    follows.push(name);
-  }
   const types = EVENT_TYPES.filter((type) => fields.types.includes(type));
 
   if (!person.ok || Object.keys(errors).length > 0)
     return { ok: false, errors };
-  return { ok: true, settings: { ...person.person, follows, types } };
+  return { ok: true, settings: { ...person.person, types } };
 }
 
 /** The settings, and how the saved free text was read. */

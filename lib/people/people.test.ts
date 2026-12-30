@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { people, users } from "@/lib/db/schema";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { EVENT_TYPES } from "@/lib/events/types";
 import { setupTestDb } from "@/test/db";
 import { fakeModel, JAZZ_ANSWER } from "@/test/fake-model";
@@ -26,8 +27,31 @@ describe("parseNewPerson", () => {
         name: "Mormor",
         giftDate: null,
         freeText: "Opera, gärna matiné.",
+        follows: [],
       },
     });
+  });
+
+  it("takes the follows trimmed and each once, whatever the case, and limits their length", () => {
+    expect(
+      parseNewPerson(
+        {
+          name: "Mormor",
+          freeText: "",
+          follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
+        },
+        now,
+      ),
+    ).toMatchObject({
+      ok: true,
+      person: { follows: ["Cirkus Cirkör", "Nils Landgren"] },
+    });
+    expect(
+      parseNewPerson(
+        { name: "Mormor", freeText: "", follows: ["x".repeat(101)] },
+        now,
+      ),
+    ).toEqual({ ok: false, errors: { follows: "Högst 100 tecken per namn." } });
   });
 
   it("keeps the gift date only when gift mode is on", () => {
@@ -76,12 +100,17 @@ describe("parseNewPerson", () => {
 });
 
 describe("createPerson and listPeople", () => {
-  it("starts a new person from the default profile when the free text is empty", async () => {
+  it("saves the follows it is given, and no interests for empty text, with every type", async () => {
     await addUser("u1");
     await createPerson(
       db,
       "u1",
-      { name: "Mormor", giftDate: "2027-03-14", freeText: "" },
+      {
+        name: "Mormor",
+        giftDate: "2027-03-14",
+        freeText: "",
+        follows: ["Cirkus Cirkör"],
+      },
       now,
     );
 
@@ -91,9 +120,10 @@ describe("createPerson and listPeople", () => {
         name: "Mormor",
         giftDate: "2027-03-14",
         freeText: "",
-        follows: ["Nils Landgren"],
-        interests: ["barnteater", "balett"],
-        types: ["theatre", "dance"],
+        follows: ["Cirkus Cirkör"],
+        interests: [],
+        // No interests to limit yet: those written later are not turned off.
+        types: [...EVENT_TYPES],
         newEvents: 0,
       },
     ]);
@@ -104,12 +134,17 @@ describe("createPerson and listPeople", () => {
     await createPerson(
       db,
       "u1",
-      { name: "Jag", giftDate: null, freeText: "jazz, stora band" },
+      {
+        name: "Jag",
+        giftDate: null,
+        freeText: "jazz, stora band",
+        follows: [],
+      },
       now,
     );
 
     const [person] = await listPeople(db, "u1");
-    expect(person?.follows).toEqual(["Nils Landgren"]);
+    expect(person?.follows).toEqual([]);
     expect(person?.interests).toEqual(["jazz", "stora band"]);
     expect(person?.types).toEqual([...EVENT_TYPES]);
     const [row] = await db.select().from(people);
@@ -126,6 +161,7 @@ describe("createPerson and listPeople", () => {
         name: "Jag",
         giftDate: null,
         freeText: "Storband och jazz, gärna helger. Inget läskigt.",
+        follows: [],
       },
       now,
       model,
@@ -145,7 +181,7 @@ describe("createPerson and listPeople", () => {
   it("lists only the signed-in user's people, oldest first", async () => {
     await addUser("u1");
     await addUser("u2");
-    const person = { giftDate: null, freeText: "" };
+    const person = { giftDate: null, ...PERSON_TEMPLATE };
     await createPerson(db, "u1", { ...person, name: "Jag" }, now);
     await createPerson(db, "u2", { ...person, name: "Någon annans" }, now);
     await createPerson(

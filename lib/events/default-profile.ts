@@ -10,3 +10,13 @@ export const DEFAULT_INTERESTS: Interest[] = [
   { label: "barnteater", types: ["theatre"], words: ["barn", "familj"] },
   { label: "balett", types: ["dance"], words: ["balett"] },
 ];
+
+/**
+ * What the "Ny person" form starts with, in plain sight: the default
+ * profile's follows, and its interests as free text. Everything can be
+ * changed before saving.
+ */
+export const PERSON_TEMPLATE = {
+  follows: DEFAULT_FOLLOWS,
+  freeText: DEFAULT_INTERESTS.map((interest) => interest.label).join(", "),
+};

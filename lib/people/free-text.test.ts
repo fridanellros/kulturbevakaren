@@ -1,4 +1,3 @@
-import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { EVENT_TYPES } from "@/lib/events/types";
 import { fakeModel } from "@/test/fake-model";
 import { interestsFromFreeText, readFreeText } from "./free-text";
@@ -95,21 +94,21 @@ describe("readFreeText", () => {
     ]);
   });
 
-  it("keeps the default interests when the text only says what to avoid", async () => {
+  it("gives no interests when the text only says what to avoid, and keeps the avoids", async () => {
     const { model } = fakeModel({ ...answer, interests: [] });
 
     expect(await readFreeText("Inget läskigt", model)).toEqual({
-      interests: DEFAULT_INTERESTS,
+      interests: [],
       reading: { by: "model", avoid: ["skräck"], age: "", when: "helger" },
     });
   });
 
-  it("gives the default interests for empty text, without asking the model", async () => {
+  it("gives no interests for empty text, without asking the model", async () => {
     const { model, prompts } = fakeModel(answer);
 
     expect(await readFreeText("  ", model)).toEqual({
-      interests: DEFAULT_INTERESTS,
-      reading: { by: "default", avoid: [], age: "", when: "" },
+      interests: [],
+      reading: { by: "empty", avoid: [], age: "", when: "" },
     });
     expect(prompts).toEqual([]);
   });

@@ -14,7 +14,8 @@ import { interestsFor } from "@/lib/people/free-text";
 import { genitive } from "@/lib/people/names";
 import type { SavedSettings } from "@/lib/people/settings";
 import { personTone } from "@/lib/people/colors";
-import { BackIcon, CloseIcon } from "../../../icons";
+import { BackIcon } from "../../../icons";
+import { FollowsField } from "../../follows-field";
 import type { SettingsState } from "./actions";
 
 interface Props {
@@ -57,12 +58,6 @@ export function SettingsForm({
   );
   const { errors = {}, values } = state;
 
-  const follow = () => {
-    const name = draft.trim();
-    if (name && !follows.some((f) => f.toLowerCase() === name.toLowerCase()))
-      setFollows([...follows, name]);
-    setDraft("");
-  };
   const toggleType = (type: EventType) =>
     setTypes(
       types.includes(type) ? types.filter((t) => t !== type) : [...types, type],
@@ -127,54 +122,13 @@ export function SettingsForm({
           {error("name")}
         </div>
 
-        <section aria-labelledby="follows-heading" className="settings-section">
-          <h2 id="follows-heading">Följer</h2>
-          <ul className="chips">
-            {follows.map((name) => (
-              <li key={name}>
-                <input type="hidden" name="follows" value={name} />
-                <button
-                  type="button"
-                  className="chip chip-on"
-                  aria-label={`Sluta följa ${name}`}
-                  onClick={() => setFollows(follows.filter((f) => f !== name))}
-                >
-                  {name}
-                  <CloseIcon />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <label htmlFor="follow-draft" className="hint">
-            Artist, grupp eller person
-          </label>
-          <div className="follow-add">
-            {/* Named like the list, so a name typed but not added is sent too. */}
-            <input
-              className="input"
-              id="follow-draft"
-              name="follows"
-              value={draft}
-              maxLength={100}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  follow();
-                }
-              }}
-              {...invalid("follows")}
-            />
-            <button
-              type="button"
-              className="button button-small"
-              onClick={follow}
-            >
-              Följ
-            </button>
-          </div>
-          {error("follows")}
-        </section>
+        <FollowsField
+          follows={follows}
+          onChange={setFollows}
+          draft={draft}
+          onDraftChange={setDraft}
+          error={error("follows")}
+        />
 
         <section
           aria-labelledby="interests-heading"
@@ -331,7 +285,9 @@ function Interests({
   interests: Interest[];
   types: EventType[];
 }) {
-  return (
+  return interests.length === 0 ? (
+    <p className="muted">Inga intressen ännu.</p>
+  ) : (
     <ul className="chips">
       {interests.map((interest) => (
         <li key={interest.label}>

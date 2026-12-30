@@ -1,5 +1,9 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
+import {
+  DEFAULT_INTERESTS,
+  PERSON_TEMPLATE,
+} from "@/lib/events/default-profile";
 import { events, people, personEvents, users } from "@/lib/db/schema";
 import { upsertEvents } from "@/lib/events/store";
 import { setupTestDb } from "@/test/db";
@@ -23,7 +27,7 @@ beforeEach(async () => {
   personId = await createPerson(
     db,
     "u1",
-    { name: "Liv", giftDate: null, freeText: "" },
+    { name: "Liv", giftDate: null, ...PERSON_TEMPLATE },
     now,
   );
   await upsertEvents(
@@ -109,6 +113,7 @@ describe("getPersonEvents", () => {
       .update(people)
       .set({
         types: ["dance"],
+        interests: DEFAULT_INTERESTS,
         reading: { by: "model", avoid: ["skräck"], age: "8–12 år", when: "" },
       })
       .where(eq(people.id, personId));

@@ -1,9 +1,9 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { people } from "@/lib/db/schema";
-import { defaultProfile, wantedTypes } from "@/lib/events/criteria";
+import { wantedTypes } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
-import type { EventType } from "@/lib/events/types";
+import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
 import { readFreeText } from "./free-text";
 
@@ -13,6 +13,8 @@ export interface NewPerson {
   /** ISO date, YYYY-MM-DD, or null when gift mode is off. */
   giftDate: string | null;
   freeText: string;
+  /** Artists, groups or people, each once. */
+  follows: string[];
 }
 
 export type ParsedPerson =
@@ -35,10 +37,12 @@ export interface PersonSummary {
 
 const MAX_NAME = 60;
 const MAX_FREE_TEXT = 2000;
+const MAX_FOLLOW = 100;
 
 /**
  * Checks the form's fields (strings from FormData; a checkbox is "on" when
- * ticked). The messages are shown next to each field.
+ * ticked; follows trimmed, each once, whatever the case). The messages are
+ * shown next to each field.
  */
 export function parseNewPerson(
   fields: {
@@ -46,6 +50,7 @@ export function parseNewPerson(
     gift?: unknown;
     giftDate?: unknown;
     freeText?: unknown;
+    follows?: unknown[];
   },
   now: Date,
 ): ParsedPerson {
@@ -67,9 +72,21 @@ export function parseNewPerson(
   if (freeText.length > MAX_FREE_TEXT)
     errors.freeText = `Högst ${MAX_FREE_TEXT} tecken.`;
 
+  const follows: string[] = [];
+  const seen = new Set<string>();
+  for (const value of fields.follows ?? []) {
+    const follow = text(value);
+    const key = follow.toLocaleLowerCase("sv");
+    if (follow === "" || seen.has(key)) continue;
+    if (follow.length > MAX_FOLLOW)
+      errors.follows = `Högst ${MAX_FOLLOW} tecken per namn.`;
+    seen.add(key);
+    follows.push(follow);
+  }
+
   return Object.keys(errors).length > 0
     ? { ok: false, errors }
-    : { ok: true, person: { name, giftDate, freeText } };
+    : { ok: true, person: { name, giftDate, freeText, follows } };
 }
 
 /** A real calendar day written YYYY-MM-DD (so not 2027-02-30). */
@@ -90,17 +107,19 @@ export async function createPerson(
   now: Date,
   model: LanguageModel | null = null,
 ): Promise<number> {
-  const profile = defaultProfile(now);
   const { interests, reading } = await readFreeText(person.freeText, model);
   const [row] = await db
     .insert(people)
     .values({
       userId,
       ...person,
-      follows: profile.follows,
       interests,
       reading,
-      types: wantedTypes({ ...profile, interests }),
+      // With no interests yet, every type: those written later are not turned off.
+      types:
+        interests.length > 0
+          ? wantedTypes({ follows: person.follows, interests, from: "" })
+          : [...EVENT_TYPES],
       createdAt: now,
       updatedAt: now,
     })

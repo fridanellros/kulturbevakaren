@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { BackIcon } from "../../icons";
+import { FollowsField } from "../follows-field";
 import type { NewPersonState } from "./actions";
 
 interface Props {
@@ -15,14 +16,23 @@ interface Props {
   languageModel?: boolean;
 }
 
-/** The "Ny person" screen: name, gift mode and free text. */
+/**
+ * The "Ny person" screen: name, gift mode, follows and free text, starting
+ * from the template (PERSON_TEMPLATE), which can all be changed.
+ */
 export function NewPersonForm({ createPerson, languageModel = false }: Props) {
   const [gift, setGift] = useState(false);
+  const [follows, setFollows] = useState(PERSON_TEMPLATE.follows);
+  const [draft, setDraft] = useState("");
   const [state, formAction, pending] = useActionState(
     async (previous: NewPersonState, formData: FormData) => {
       const next = await createPerson(previous, formData);
       // React empties the form after a submit; keep gift mode as it was sent.
-      if (next.values) setGift(next.values.gift === "on");
+      if (next.values) {
+        setGift(next.values.gift === "on");
+        setFollows(next.values.follows?.filter(Boolean) ?? []);
+        setDraft("");
+      }
       return next;
     },
     {},
@@ -97,6 +107,13 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
             </div>
           )}
         </div>
+        <FollowsField
+          follows={follows}
+          onChange={setFollows}
+          draft={draft}
+          onDraftChange={setDraft}
+          error={error("follows")}
+        />
         <div className="field">
           <label htmlFor="freeText">Vad tycker personen om?</label>
           <textarea
@@ -104,7 +121,7 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
             name="freeText"
             rows={4}
             maxLength={2000}
-            defaultValue={values.freeText}
+            defaultValue={values.freeText ?? PERSON_TEMPLATE.freeText}
             {...errorProps("freeText")}
             aria-describedby={
               errors.freeText ? "freeText-hint freeText-error" : "freeText-hint"
@@ -115,8 +132,7 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
             {languageModel
               ? "Skriv fritt, t.ex. Storband och jazz, gärna helger. Inget läskigt."
               : "Skriv ord eller fraser med kommatecken emellan, t.ex. jazz, barnteater."}{" "}
-            Tomt ger standardprofilen:{" "}
-            {DEFAULT_INTERESTS.map((interest) => interest.label).join(", ")}.
+            Tomt ger inga intressen, bara de du följer.
           </span>
           {error("freeText")}
         </div>

@@ -1,0 +1,40 @@
+# An outsider's view of the codebase, from Google's Gemini, posted as an
+# issue: a developer new to the project, not given CLAUDE.md or our decisions,
+# and not reading any Markdown either. Advisory only.
+# Started by hand: Actions → gemini-outsider-review-blind → Run workflow.
+# See .github/scripts/gemini-outsider-review.mjs.
+
+name: gemini-outsider-review-blind
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: gemini-outsider-review-blind
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json # reads "engines.node"
+
+      - name: Review the codebase with Gemini, as an outsider
+        run: node .github/scripts/gemini-outsider-review.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          WITH_README: "0"

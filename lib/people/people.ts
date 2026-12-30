@@ -1,7 +1,8 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { people } from "@/lib/db/schema";
 import { wantedTypes } from "@/lib/events/criteria";
+import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { stockholmToday } from "@/lib/events/dates";
 import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
@@ -33,6 +34,8 @@ export interface PersonSummary {
   types: EventType[];
   /** Matches that have not ended and came after the events were last viewed. */
   newEvents: number;
+  /** The user themselves ("Du"). */
+  isSelf: boolean;
 }
 
 const MAX_NAME = 60;
@@ -106,6 +109,7 @@ export async function createPerson(
   person: NewPerson,
   now: Date,
   model: LanguageModel | null = null,
+  { isSelf = false }: { isSelf?: boolean } = {},
 ): Promise<number> {
   const { interests, reading } = await readFreeText(person.freeText, model);
   const [row] = await db
@@ -122,13 +126,52 @@ export async function createPerson(
           : [...EVENT_TYPES],
       createdAt: now,
       updatedAt: now,
+      isSelf,
     })
     .returning({ id: people.id });
   if (!row) throw new Error("Adding the person returned no row");
   return row.id;
 }
 
-/** The user's people, oldest first. Never anyone else's. */
+/**
+ * Creates the user's own person ("Du") from the template, named by their
+ * first name, unless they have one. Returns the new person's id, or null
+ * when there was one already.
+ */
+export async function ensureSelf(
+  db: Db,
+  user: { id: string; name: string },
+  now: Date,
+  model: LanguageModel | null = null,
+): Promise<number | null> {
+  const [own] = await db
+    .select({ id: people.id })
+    .from(people)
+    .where(and(eq(people.userId, user.id), eq(people.isSelf, true)));
+  if (own) return null;
+  const name = user.name.trim().split(/\s+/)[0] || "Jag";
+  try {
+    return await createPerson(
+      db,
+      user.id,
+      { name, giftDate: null, ...PERSON_TEMPLATE },
+      now,
+      model,
+      { isSelf: true },
+    );
+  } catch (error) {
+    // Two requests at once: the unique index lets only one person through.
+    if (isUniqueViolation(error)) return null;
+    throw error;
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  const cause = error instanceof Error ? (error.cause ?? error) : error;
+  return (cause as { code?: string } | null)?.code === "23505";
+}
+
+/** The user's people: themselves first, then oldest first. Never anyone else's. */
 export async function listPeople(
   db: Db,
   userId: string,
@@ -146,7 +189,7 @@ export async function listPeople(
     .select({ person: people, newEvents })
     .from(people)
     .where(eq(people.userId, userId))
-    .orderBy(asc(people.createdAt), asc(people.id));
+    .orderBy(desc(people.isSelf), asc(people.createdAt), asc(people.id));
   return rows.map(({ person, newEvents }) => ({
     id: person.id,
     name: person.name,
@@ -156,5 +199,6 @@ export async function listPeople(
     interests: person.interests.map((interest) => interest.label),
     types: person.types,
     newEvents,
+    isSelf: person.isSelf,
   }));
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "people" ADD COLUMN "is_self" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "people_one_self_per_user" ON "people" USING btree ("user_id") WHERE "people"."is_self";

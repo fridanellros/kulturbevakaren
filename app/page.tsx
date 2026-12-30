@@ -3,7 +3,10 @@ import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { type FetchRunView, getLatestFetchRun } from "@/lib/jobs/fetch-runs";
-import { listPeople } from "@/lib/people/people";
+import { claudeFromConfig } from "@/lib/llm/claude";
+import { updateMatches } from "@/lib/people/matches";
+import { ensureSelf, listPeople } from "@/lib/people/people";
+import type { SignedInUser } from "@/lib/auth/session";
 import { Home } from "./home";
 
 // Typed by hand: the generated PageProps helper only exists after a build,
@@ -23,11 +26,27 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       signIn={loadConfig().signIn.enabled ? "on" : "off"}
       signInError={typeof error === "string" ? error : undefined}
       lastRun={user ? await readLastRun() : null}
-      people={
-        user ? await listPeople(getDb(loadConfig().databaseUrl), user.id) : []
-      }
+      people={user ? await readPeople(user) : []}
     />
   );
+}
+
+/**
+ * The user's people, after creating their own person ("Du") on their first
+ * visit, with its matches among the stored events. Once per user.
+ */
+async function readPeople(user: SignedInUser) {
+  const config = loadConfig();
+  const db = getDb(config.databaseUrl);
+  const now = new Date();
+  const created = await ensureSelf(
+    db,
+    user,
+    now,
+    claudeFromConfig(config.languageModel),
+  );
+  if (created !== null) await updateMatches(db, now, { personId: created });
+  return listPeople(db, user.id, now);
 }
 
 /** The latest fetch run, or "unavailable" so the page still renders if the database is down. */

@@ -565,3 +565,14 @@ legend {
   min-height: 60vh;
   justify-content: center;
 }
+
+/* "Du" next to the user's own name on the home page. */
+.you {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+  background: rgba(0, 0, 0, 0.08);
+}

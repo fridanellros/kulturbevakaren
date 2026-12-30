@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { Interest, MatchReason } from "@/lib/events/criteria";
@@ -205,6 +206,13 @@ export const people = pgTable(
     updatedAt: updated(),
     /** When the user last opened the person's events; newer matches are "new". */
     eventsViewedAt: timestamp({ withTimezone: true }),
+    /** The user themselves ("Du"): created for every user, at most one each. */
+    isSelf: boolean().notNull().default(false),
   },
-  (table) => [index().on(table.userId)],
+  (table) => [
+    index().on(table.userId),
+    uniqueIndex("people_one_self_per_user")
+      .on(table.userId)
+      .where(sql`${table.isSelf}`),
+  ],
 );

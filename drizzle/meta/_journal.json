@@ -64,6 +64,13 @@
       "when": 1798630565902,
       "tag": "0008_add_events_one_liner",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798635835115,
+      "tag": "0009_add_people_is_self",
+      "breakpoints": true
     }
   ]
 }

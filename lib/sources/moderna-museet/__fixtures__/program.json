@@ -1,0 +1,152 @@
+[
+  {
+    "id": 87056,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/remedios-varo/",
+    "title": {
+      "rendered": "Remedios Varo"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [792],
+    "date_range": "21.2–9.5 2027"
+  },
+  {
+    "id": 85316,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/aage-gaup/",
+    "title": {
+      "rendered": "Aage Gaup"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [792],
+    "date_range": "18.11 2026–24.1 2027"
+  },
+  {
+    "id": 86961,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/monir-shahroudy-farmanfarmaian-guidad-visning/filmvisning-monir/",
+    "title": {
+      "rendered": "Filmvisning: Monir"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [3352],
+    "date_range": "27.11 2026–26.2 2027"
+  },
+  {
+    "id": 86799,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/poesikvall-med-niko-erfani-och-athena-farrokhzad/",
+    "title": {
+      "rendered": "Poesikväll med Niko Erfani och Athena Farrokhzad"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": "<p>Exempeltext: en kväll med dikter på svenska och persiska.</p>\n"
+    },
+    "moderna_calendar_filter": [3379],
+    "date_range": "26.1 2027"
+  },
+  {
+    "id": 87357,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/shaykh-ivan-agueli/",
+    "title": {
+      "rendered": "Shaykh Ivan Aguéli"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [3417],
+    "date_range": ""
+  },
+  {
+    "id": 87184,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/fredrik-liew-om-arets-nyforvarv/",
+    "title": {
+      "rendered": "Fredrik Liew om årets nyförvärv"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [2944],
+    "date_range": "15.12 2026"
+  },
+  {
+    "id": 87143,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/studio-social-7/",
+    "title": {
+      "rendered": "Studio Social"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [3301],
+    "date_range": "23.1 2027"
+  },
+  {
+    "id": 87793,
+    "link": "https://www.modernamuseet.se/en/stockholm/events/remedios-varo/",
+    "title": {
+      "rendered": "Remedios Varo"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [523],
+    "date_range": "21.2–9.5 2027"
+  },
+  {
+    "id": 87724,
+    "link": "https://www.modernamuseet.se/sv/malmo/program/curatorvisning-av-anna-casparsson-lycksalighetens-o/",
+    "title": {
+      "rendered": "Curatorvisning av Anna Casparsson – Lycksalighetens ö"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "moderna_calendar_filter": [792],
+    "date_range": "21.1 2027"
+  },
+  {
+    "id": 31381,
+    "link": "https://www.modernamuseet.se/sv/stockholm/program/fria-fredagar/",
+    "title": {
+      "rendered": "Fri fredag"
+    },
+    "moderna_calendar_filter": [],
+    "date_range": "21.8 2026–18.6 2027",
+    "excerpt": {
+      "rendered": ""
+    },
+    "content": {
+      "rendered": ""
+    }
+  }
+]

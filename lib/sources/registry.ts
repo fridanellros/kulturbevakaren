@@ -5,6 +5,7 @@ import { fetchBonniersKonsthallEvents } from "./bonniers-konsthall/fetch";
 import { fetchDramatenEvents } from "./dramaten/fetch";
 import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchFolkoperanEvents } from "./folkoperan/fetch";
+import { fetchFotografiskaEvents } from "./fotografiska/fetch";
 import { fetchLiljevalchsEvents } from "./liljevalchs/fetch";
 import { fetchModernaMuseetEvents } from "./moderna-museet/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
@@ -82,6 +83,12 @@ export const SOURCES: Source[] = [
     requiredSettings: [],
     fetchEvents: (_settings, criteria) =>
       fetchBonniersKonsthallEvents(criteria),
+  },
+  {
+    id: "fotografiska",
+    name: "Fotografiska",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) => fetchFotografiskaEvents(criteria),
   },
 ];
 

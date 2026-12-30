@@ -13,6 +13,7 @@ Mobile-friendly web app that watches for cultural events on behalf of a family: 
 | Liljevalchs        | The Events Calendar's API (WordPress)                                | No                     |
 | Moderna Museet     | WordPress API (exhibitions and program)                              | No                     |
 | Bonniers Konsthall | The exhibitions page and the calendar pages (HTML)                   | No                     |
+| Fotografiska       | Each page's schema.org event (JSON-LD), linked from two lists        | No                     |
 
 Each source lives in `lib/sources/<id>/` with saved sample responses in `__fixtures__/`, and is registered in `lib/sources/registry.ts`. Venues without API terms give facts only: title, dates, stage and a link. The job gathers what matches the search criteria (until people exist: the default profile in `lib/events/criteria.ts`) on Mondays and Thursdays at 04:00; see `deploy/README.md`.
 

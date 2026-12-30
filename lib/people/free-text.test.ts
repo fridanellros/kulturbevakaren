@@ -1,5 +1,7 @@
+import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { EVENT_TYPES } from "@/lib/events/types";
-import { interestsFromFreeText } from "./free-text";
+import { fakeModel } from "@/test/fake-model";
+import { interestsFromFreeText, readFreeText } from "./free-text";
 
 describe("interestsFromFreeText", () => {
   it("makes an interest of each phrase between commas or lines, of any type", () => {
@@ -18,5 +20,96 @@ describe("interestsFromFreeText", () => {
 
   it("gives nothing for empty text", () => {
     expect(interestsFromFreeText("  \n ")).toEqual([]);
+  });
+});
+
+const answer = {
+  interests: [
+    {
+      label: " storband och jazz ",
+      types: ["concert"],
+      words: ["storband", " Big Band ", "big band", "jz", ""],
+    },
+  ],
+  avoid: [" skräck ", "x"],
+  age: " ",
+  when: " helger ",
+};
+
+describe("readFreeText", () => {
+  it("asks the model and keeps its interests, avoids, age and when, tidied", async () => {
+    const { model, prompts } = fakeModel(answer);
+
+    expect(
+      await readFreeText(
+        "Storband och jazz, gärna helger. Inget läskigt.",
+        model,
+      ),
+    ).toEqual({
+      interests: [
+        {
+          label: "storband och jazz",
+          types: ["concert"],
+          words: ["storband", "Big Band"],
+        },
+      ],
+      reading: { by: "model", avoid: ["skräck"], age: "", when: "helger" },
+    });
+    expect(prompts).toEqual([
+      "Storband och jazz, gärna helger. Inget läskigt.",
+    ]);
+  });
+
+  it("drops interests without a label or a type", async () => {
+    const { model } = fakeModel({
+      ...answer,
+      interests: [
+        ...answer.interests,
+        { label: " ", types: ["concert"], words: ["jazz"] },
+        { label: "något", types: [], words: ["något"] },
+      ],
+    });
+
+    const { interests } = await readFreeText("jazz", model);
+
+    expect(interests.map((interest) => interest.label)).toEqual([
+      "storband och jazz",
+    ]);
+  });
+
+  it("keeps the default interests when the text only says what to avoid", async () => {
+    const { model } = fakeModel({ ...answer, interests: [] });
+
+    expect(await readFreeText("Inget läskigt", model)).toEqual({
+      interests: DEFAULT_INTERESTS,
+      reading: { by: "model", avoid: ["skräck"], age: "", when: "helger" },
+    });
+  });
+
+  it("gives the default interests for empty text, without asking the model", async () => {
+    const { model, prompts } = fakeModel(answer);
+
+    expect(await readFreeText("  ", model)).toEqual({
+      interests: DEFAULT_INTERESTS,
+      reading: { by: "default", avoid: [], age: "", when: "" },
+    });
+    expect(prompts).toEqual([]);
+  });
+
+  it("reads the text by its commas when the model fails", async () => {
+    const { model } = fakeModel(new Error("timed out"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    expect(await readFreeText("jazz, opera", model)).toEqual({
+      interests: interestsFromFreeText("jazz, opera"),
+      reading: { by: "rules", avoid: [], age: "", when: "" },
+    });
+  });
+
+  it("reads the text by its commas when there is no model", async () => {
+    expect(await readFreeText("jazz", null)).toEqual({
+      interests: interestsFromFreeText("jazz"),
+      reading: { by: "rules", avoid: [], age: "", when: "" },
+    });
   });
 });

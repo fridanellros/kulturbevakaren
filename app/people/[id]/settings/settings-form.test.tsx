@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import type { SettingsState } from "./actions";
 import { SettingsForm } from "./settings-form";
 
@@ -11,11 +12,34 @@ const person = {
   freeText: "",
   follows: ["Nils Landgren"],
   types: ["theatre" as const, "dance" as const],
+  interests: DEFAULT_INTERESTS,
+  reading: { by: "default" as const, avoid: [], age: "", when: "" },
 };
 
 function show(save = never, remove = async () => {}) {
   return render(<SettingsForm person={person} save={save} remove={remove} />);
 }
+
+/** Liv as the language model read "Storband och jazz, gärna helger. Inget läskigt." */
+const readByModel = {
+  ...person,
+  freeText: "Storband och jazz, gärna helger. Inget läskigt.",
+  types: ["concert" as const],
+  interests: [
+    {
+      label: "storband och jazz",
+      types: ["concert" as const],
+      words: ["storband", "jazz"],
+    },
+    { label: "teater", types: ["theatre" as const], words: [] },
+  ],
+  reading: {
+    by: "model" as const,
+    avoid: ["skräck", "spöken"],
+    age: "",
+    when: "helger",
+  },
+};
 
 /** What the form would send, as the browser builds it. */
 function sent(): FormData {
@@ -89,6 +113,53 @@ describe("SettingsForm", () => {
     expect(reading).toHaveTextContent("jazz");
     expect(reading).toHaveTextContent("stora band");
     expect(reading).not.toHaveTextContent("barnteater");
+  });
+
+  it("shows the language model's saved reading: what the person looks for, when, and what they avoid", () => {
+    render(
+      <SettingsForm
+        person={readByModel}
+        save={never}
+        remove={async () => {}}
+        languageModel
+      />,
+    );
+    const reading = screen.getByRole("region", {
+      name: "Så här tolkar appen det",
+    });
+
+    expect(reading).toHaveTextContent("Letar efter");
+    expect(reading).toHaveTextContent("storband och jazz");
+    expect(reading).toHaveTextContent("teater (ingen av dess typer är vald)");
+    expect(reading).toHaveTextContent("När helger");
+    expect(reading).toHaveTextContent("Undviker skräck, spöken");
+    expect(reading).not.toHaveTextContent("Ålder");
+    expect(reading).not.toHaveTextContent("Tolkas på nytt");
+
+    fireEvent.change(screen.getByLabelText("Vad tycker personen om?"), {
+      target: { value: "Opera" },
+    });
+    expect(reading).toHaveTextContent("Tolkas på nytt när du sparar.");
+    expect(reading).toHaveTextContent("storband och jazz");
+  });
+
+  it("says when the saved text was read without the language model", () => {
+    render(
+      <SettingsForm
+        person={{
+          ...person,
+          freeText: "jazz",
+          reading: { ...person.reading, by: "rules" },
+        }}
+        save={never}
+        remove={async () => {}}
+        languageModel
+      />,
+    );
+
+    expect(
+      screen.getByRole("region", { name: "Så här tolkar appen det" }),
+    ).toHaveTextContent("Tolkat utan språkmodell");
   });
 
   it("shows the errors and keeps what was sent", async () => {

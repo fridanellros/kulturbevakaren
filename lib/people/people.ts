@@ -4,7 +4,8 @@ import { people } from "@/lib/db/schema";
 import { defaultProfile, wantedTypes } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
 import type { EventType } from "@/lib/events/types";
-import { interestsFor } from "./free-text";
+import type { LanguageModel } from "@/lib/llm/tasks";
+import { readFreeText } from "./free-text";
 
 /** What the "Ny person" form asks for. */
 export interface NewPerson {
@@ -79,16 +80,18 @@ function isIsoDate(value: string): boolean {
 
 /**
  * Adds a person for the user, starting from the default profile. The free
- * text's phrases replace the default interests; empty text keeps them.
+ * text, read by the language model when there is one, replaces the default
+ * interests; empty text keeps them. The types are the interests' types.
  */
 export async function createPerson(
   db: Db,
   userId: string,
   person: NewPerson,
   now: Date,
+  model: LanguageModel | null = null,
 ): Promise<number> {
   const profile = defaultProfile(now);
-  const interests = interestsFor(person.freeText);
+  const { interests, reading } = await readFreeText(person.freeText, model);
   const [row] = await db
     .insert(people)
     .values({
@@ -96,6 +99,7 @@ export async function createPerson(
       ...person,
       follows: profile.follows,
       interests,
+      reading,
       types: wantedTypes({ ...profile, interests }),
       createdAt: now,
       updatedAt: now,

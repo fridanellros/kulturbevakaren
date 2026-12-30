@@ -1,7 +1,7 @@
 // @vitest-environment node
 import Anthropic from "@anthropic-ai/sdk";
 import answer from "./__fixtures__/claude-interpret.json";
-import { createClaudeModel } from "./claude";
+import { claudeFromConfig, createClaudeModel } from "./claude";
 import { interpretTask, oneLinerTask } from "./tasks";
 
 /** A client whose requests are answered with a saved response, never sent. */
@@ -86,5 +86,19 @@ describe("createClaudeModel", () => {
     await expect(createClaudeModel(client).ask(task)).rejects.toThrow(
       "claude-haiku-5-5 declined the task interpret",
     );
+  });
+});
+
+describe("claudeFromConfig", () => {
+  it("gives no model when the language model is off", () => {
+    expect(
+      claudeFromConfig({ enabled: false, reason: "ANTHROPIC_API_KEY missing" }),
+    ).toBeNull();
+  });
+
+  it("gives Claude Haiku when there is a key", () => {
+    expect(
+      claudeFromConfig({ enabled: true, apiKey: "sk-ant-test" })?.name,
+    ).toBe("claude-haiku-5-5");
   });
 });

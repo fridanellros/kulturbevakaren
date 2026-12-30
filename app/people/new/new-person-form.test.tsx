@@ -34,6 +34,16 @@ describe("NewPersonForm", () => {
     );
   });
 
+  it("suggests writing freely when the language model reads the text", () => {
+    render(<NewPersonForm createPerson={never} languageModel />);
+
+    expect(
+      screen.getByLabelText("Vad tycker personen om?"),
+    ).toHaveAccessibleDescription(
+      "Skriv fritt, t.ex. Storband och jazz, gärna helger. Inget läskigt. Tomt ger standardprofilen: barnteater, balett.",
+    );
+  });
+
   it("asks for the gift date only in gift mode", () => {
     render(<NewPersonForm createPerson={never} />);
     expect(screen.queryByLabelText("Ges bort den")).not.toBeInTheDocument();

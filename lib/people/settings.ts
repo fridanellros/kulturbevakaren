@@ -1,8 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { people } from "@/lib/db/schema";
+import type { Interest } from "@/lib/events/criteria";
 import { EVENT_TYPES, type EventType } from "@/lib/events/types";
-import { interestsFor } from "./free-text";
+import type { LanguageModel } from "@/lib/llm/tasks";
+import {
+  type FreeTextReading,
+  type Reading,
+  readFreeText,
+  readWithoutModel,
+} from "./free-text";
 import { type NewPerson, parseNewPerson } from "./people";
 
 /** What the watch settings ("Bevakning") screen edits. */
@@ -56,12 +63,19 @@ export function parsePersonSettings(
   return { ok: true, settings: { ...person.person, follows, types } };
 }
 
+/** The settings, and how the saved free text was read. */
+export type SavedSettings = PersonSettings & {
+  id: number;
+  interests: Interest[];
+  reading: Reading;
+};
+
 /** The person's settings, or null when they are not the user's. */
 export async function getPersonSettings(
   db: Db,
   userId: string,
   personId: number,
-): Promise<(PersonSettings & { id: number }) | null> {
+): Promise<SavedSettings | null> {
   const [row] = await db
     .select({
       id: people.id,
@@ -70,15 +84,24 @@ export async function getPersonSettings(
       freeText: people.freeText,
       follows: people.follows,
       types: people.types,
+      interests: people.interests,
+      reading: people.reading,
     })
     .from(people)
     .where(and(eq(people.id, personId), eq(people.userId, userId)));
-  return row ?? null;
+  if (!row) return null;
+  // People saved before step 14 were read without the model.
+  return {
+    ...row,
+    reading: row.reading ?? readWithoutModel(row.freeText).reading,
+  };
 }
 
 /**
- * Saves the settings of the user's own person; the interests are read from
- * the free text. False when the person is not the user's.
+ * Saves the settings of the user's own person. The free text is read again
+ * (by the language model when there is one) when it has changed, or when it
+ * was last read without the model; otherwise its reading is kept. False when
+ * the person is not the user's.
  */
 export async function updatePersonSettings(
   db: Db,
@@ -86,12 +109,22 @@ export async function updatePersonSettings(
   personId: number,
   settings: PersonSettings,
   now: Date,
+  model: LanguageModel | null = null,
 ): Promise<boolean> {
+  const saved = await getPersonSettings(db, userId, personId);
+  if (!saved) return false;
+  const keep =
+    saved.freeText === settings.freeText &&
+    (saved.reading.by !== "rules" || !model);
+  const { interests, reading }: FreeTextReading = keep
+    ? saved
+    : await readFreeText(settings.freeText, model);
   const updated = await db
     .update(people)
     .set({
       ...settings,
-      interests: interestsFor(settings.freeText),
+      interests,
+      reading,
       updatedAt: now,
     })
     .where(and(eq(people.id, personId), eq(people.userId, userId)))

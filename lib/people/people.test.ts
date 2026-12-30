@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { users } from "@/lib/db/schema";
+import { people, users } from "@/lib/db/schema";
 import { EVENT_TYPES } from "@/lib/events/types";
 import { setupTestDb } from "@/test/db";
+import { fakeModel, JAZZ_ANSWER } from "@/test/fake-model";
 import { createPerson, listPeople, parseNewPerson } from "./people";
 
 const db = setupTestDb();
@@ -98,7 +99,7 @@ describe("createPerson and listPeople", () => {
     ]);
   });
 
-  it("reads the free text as interests of any type, until step 14", async () => {
+  it("reads the free text as interests of any type without the language model", async () => {
     await addUser("u1");
     await createPerson(
       db,
@@ -111,6 +112,34 @@ describe("createPerson and listPeople", () => {
     expect(person?.follows).toEqual(["Nils Landgren"]);
     expect(person?.interests).toEqual(["jazz", "stora band"]);
     expect(person?.types).toEqual([...EVENT_TYPES]);
+    const [row] = await db.select().from(people);
+    expect(row?.reading).toEqual({ by: "rules", avoid: [], age: "", when: "" });
+  });
+
+  it("reads the free text with the language model when there is one", async () => {
+    await addUser("u1");
+    const { model } = fakeModel(JAZZ_ANSWER);
+    await createPerson(
+      db,
+      "u1",
+      {
+        name: "Jag",
+        giftDate: null,
+        freeText: "Storband och jazz, gärna helger. Inget läskigt.",
+      },
+      now,
+      model,
+    );
+
+    const [row] = await db.select().from(people);
+    expect(row?.interests).toEqual(JAZZ_ANSWER.interests);
+    expect(row?.types).toEqual(["concert"]);
+    expect(row?.reading).toEqual({
+      by: "model",
+      avoid: ["skräck"],
+      age: "",
+      when: "helger",
+    });
   });
 
   it("lists only the signed-in user's people, oldest first", async () => {

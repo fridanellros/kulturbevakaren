@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import type { Interest, MatchReason } from "@/lib/events/criteria";
 import type { EventType } from "@/lib/events/types";
 import type { SourceRunResult } from "@/lib/jobs/fetch-job";
+import type { Reading } from "@/lib/people/free-text";
 
 /** Events from all sources. Column names become snake_case in the database. */
 export const events = pgTable(
@@ -189,6 +190,8 @@ export const people = pgTable(
     freeText: text().notNull().default(""),
     follows: text().array().notNull(),
     interests: jsonb().$type<Interest[]>().notNull(),
+    /** How the free text was read (step 14); null for people saved before. */
+    reading: jsonb().$type<Reading>(),
     /** Limits the interest matches; follows match whatever the type. */
     types: text().array().notNull().$type<EventType[]>(),
     createdAt: created(),

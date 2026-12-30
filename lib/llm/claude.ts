@@ -1,4 +1,5 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
+import type { LanguageModelConfig } from "@/lib/config";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { Answer, LanguageModel, Task } from "./tasks";
 
@@ -35,4 +36,18 @@ export function createClaudeModel(
       };
     },
   };
+}
+
+/**
+ * Claude for the app, or null when the language model is off. A save waits
+ * for the answer, so it gets 15 seconds and no retry; after that the free
+ * text is read without the model.
+ */
+export function claudeFromConfig(
+  config: LanguageModelConfig,
+): LanguageModel | null {
+  if (!config.enabled) return null;
+  return createClaudeModel(
+    new Anthropic({ apiKey: config.apiKey, timeout: 15_000, maxRetries: 0 }),
+  );
 }

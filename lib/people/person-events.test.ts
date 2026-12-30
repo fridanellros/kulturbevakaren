@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { personEvents, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { people, personEvents, users } from "@/lib/db/schema";
 import { upsertEvents } from "@/lib/events/store";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
@@ -67,6 +68,12 @@ describe("getPersonEvents", () => {
   it("groups the person's events by why they match, soonest first", async () => {
     expect(await getPersonEvents(db, "u1", personId, now)).toEqual({
       person: { id: personId, name: "Liv" },
+      search: {
+        lookingFor: ["barnteater", "balett"],
+        age: "",
+        when: "",
+        avoid: [],
+      },
       follows: [
         {
           eventId: 1,
@@ -92,6 +99,23 @@ describe("getPersonEvents", () => {
           why: "balett",
         }),
       ],
+    });
+  });
+
+  it("says what the search is based on: the interests the types allow, and the reading", async () => {
+    await db
+      .update(people)
+      .set({
+        types: ["dance"],
+        reading: { by: "model", avoid: ["skräck"], age: "8–12 år", when: "" },
+      })
+      .where(eq(people.id, personId));
+
+    expect((await getPersonEvents(db, "u1", personId, now))?.search).toEqual({
+      lookingFor: ["balett"],
+      age: "8–12 år",
+      when: "",
+      avoid: ["skräck"],
     });
   });
 

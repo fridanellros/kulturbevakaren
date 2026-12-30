@@ -5,6 +5,7 @@ import { makeEvent } from "@/test/factories";
 import { updateMatches } from "./matches";
 import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { setupTestDb } from "@/test/db";
+import { fakeModel, JAZZ_ANSWER } from "@/test/fake-model";
 import { createPerson } from "./people";
 import {
   deletePerson,
@@ -87,6 +88,8 @@ describe("getPersonSettings and updatePersonSettings", () => {
       freeText: "",
       follows: ["Nils Landgren"],
       types: ["theatre", "dance"],
+      interests: DEFAULT_INTERESTS,
+      reading: { by: "default", avoid: [], age: "", when: "" },
     });
     expect(await getPersonSettings(db, "u2", personId)).toBeNull();
   });
@@ -120,6 +123,73 @@ describe("getPersonSettings and updatePersonSettings", () => {
       "jazz",
       "stora band",
     ]);
+  });
+
+  it("reads a changed free text with the language model", async () => {
+    const { model, prompts } = fakeModel(JAZZ_ANSWER);
+    const settings = {
+      ...valid,
+      giftDate: null,
+      types: ["concert" as const],
+      freeText: "Storband och jazz, gärna helger. Inget läskigt.",
+    };
+
+    await updatePersonSettings(db, "u1", personId, settings, now, model);
+
+    const [row] = await db.select().from(people);
+    expect(prompts).toEqual([settings.freeText]);
+    expect(row?.interests).toEqual(JAZZ_ANSWER.interests);
+    expect(row?.reading).toMatchObject({ by: "model", avoid: ["skräck"] });
+  });
+
+  it("keeps the model's reading when the free text is the same, without asking again", async () => {
+    const settings = {
+      ...valid,
+      giftDate: null,
+      types: ["concert" as const],
+      freeText: "Storband och jazz",
+    };
+    await updatePersonSettings(
+      db,
+      "u1",
+      personId,
+      settings,
+      now,
+      fakeModel(JAZZ_ANSWER).model,
+    );
+    const again = fakeModel(new Error("should not be asked"));
+
+    await updatePersonSettings(
+      db,
+      "u1",
+      personId,
+      { ...settings, follows: [] },
+      now,
+      again.model,
+    );
+
+    const [row] = await db.select().from(people);
+    expect(again.prompts).toEqual([]);
+    expect(row?.follows).toEqual([]);
+    expect(row?.interests).toEqual(JAZZ_ANSWER.interests);
+    expect(row?.reading?.by).toBe("model");
+  });
+
+  it("asks the model again when the text was last read without it", async () => {
+    const settings = {
+      ...valid,
+      giftDate: null,
+      types: ["concert" as const],
+      freeText: "Storband och jazz",
+    };
+    await updatePersonSettings(db, "u1", personId, settings, now);
+    const { model, prompts } = fakeModel(JAZZ_ANSWER);
+
+    await updatePersonSettings(db, "u1", personId, settings, now, model);
+
+    const [row] = await db.select().from(people);
+    expect(prompts).toEqual(["Storband och jazz"]);
+    expect(row?.reading?.by).toBe("model");
   });
 
   it("goes back to the default interests when the free text is emptied", async () => {

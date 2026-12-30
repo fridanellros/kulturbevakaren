@@ -25,6 +25,8 @@ export interface SearchCriteria {
   interests: Interest[];
   /** ISO date, YYYY-MM-DD: only events that have not ended before this day. */
   from: string;
+  /** Words that stop an interest match ("Undviker"); follows still match. */
+  avoid?: string[];
 }
 
 /**
@@ -87,6 +89,9 @@ export function matchReasons(
 
   const title = lower(event.title);
   const text = `${title} ${lower(event.description)}`;
+  const avoided = (criteria.avoid ?? []).some((word) =>
+    text.includes(lower(word)),
+  );
   return [
     ...criteria.follows
       .filter((name) => title.includes(lower(name)))
@@ -94,6 +99,7 @@ export function matchReasons(
     ...criteria.interests
       .filter(
         (interest) =>
+          !avoided &&
           event.types.some((type) => interest.types.includes(type)) &&
           (interest.words.length === 0 ||
             interest.words.some((word) => text.includes(lower(word)))),

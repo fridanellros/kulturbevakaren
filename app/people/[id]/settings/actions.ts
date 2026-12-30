@@ -6,6 +6,7 @@ import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { runFetchJob } from "@/lib/jobs/fetch-job";
+import { claudeFromConfig } from "@/lib/llm/claude";
 import { updateMatches } from "@/lib/people/matches";
 import {
   deletePerson,
@@ -31,7 +32,8 @@ export interface SettingsState {
 }
 
 /**
- * Saves the watch settings ("Bevakning") of the user's own person, updates
+ * Saves the watch settings ("Bevakning") of the user's own person (a changed
+ * free text read by the language model when it is on), updates
  * their matches among the stored events at once, and goes to their events.
  * Then, after the response, fetches from the sources for the new search; a
  * run that is already going makes it skip, and the timed runs catch up.
@@ -67,7 +69,14 @@ export async function savePersonSettingsAction(
   const config = loadConfig();
   const db = getDb(config.databaseUrl);
   if (
-    !(await updatePersonSettings(db, user.id, personId, parsed.settings, now))
+    !(await updatePersonSettings(
+      db,
+      user.id,
+      personId,
+      parsed.settings,
+      now,
+      claudeFromConfig(config.languageModel),
+    ))
   )
     return { status: "notFound" };
   await updateMatches(db, now, { personId });

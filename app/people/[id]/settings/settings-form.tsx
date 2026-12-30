@@ -7,26 +7,34 @@ import {
   useState,
   useTransition,
 } from "react";
+import type { Interest } from "@/lib/events/criteria";
 import { TYPE_LABELS } from "@/lib/events/type-labels";
 import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import { interestsFor } from "@/lib/people/free-text";
 import { genitive } from "@/lib/people/names";
-import type { PersonSettings } from "@/lib/people/settings";
+import type { SavedSettings } from "@/lib/people/settings";
 import { personTone } from "@/lib/people/colors";
 import { BackIcon, CloseIcon } from "../../../icons";
 import type { SettingsState } from "./actions";
 
 interface Props {
-  person: PersonSettings & { id: number };
+  person: SavedSettings;
   save: (previous: SettingsState, formData: FormData) => Promise<SettingsState>;
   remove: (personId: number) => Promise<void>;
+  /** Whether the language model reads the free text when it is saved. */
+  languageModel?: boolean;
 }
 
 const isType = (value: string): value is EventType =>
   (EVENT_TYPES as readonly string[]).includes(value);
 
 /** "Bevakning": what a person follows, likes and wants to see. */
-export function SettingsForm({ person, save, remove }: Props) {
+export function SettingsForm({
+  person,
+  save,
+  remove,
+  languageModel = false,
+}: Props) {
   const [follows, setFollows] = useState(person.follows);
   const [draft, setDraft] = useState("");
   const [types, setTypes] = useState<EventType[]>(person.types);
@@ -184,7 +192,15 @@ export function SettingsForm({ person, save, remove }: Props) {
             {...invalid("freeText")}
           />
           {error("freeText")}
-          <Reading freeText={freeText} types={types} />
+          {languageModel ? (
+            <SavedReading
+              person={person}
+              changed={freeText.trim() !== person.freeText}
+              types={types}
+            />
+          ) : (
+            <Reading freeText={freeText} types={types} />
+          )}
         </section>
 
         <fieldset>
@@ -246,8 +262,8 @@ export function SettingsForm({ person, save, remove }: Props) {
 }
 
 /**
- * How the app reads the free text, as it is typed (see interestsFor), and
- * which interests the types turn off.
+ * How the app reads the free text without the language model, as it is
+ * typed (see interestsFor), and which interests the types turn off.
  */
 function Reading({
   freeText,
@@ -259,17 +275,73 @@ function Reading({
   return (
     <section aria-labelledby="reading-heading" className="panel">
       <h3 id="reading-heading">Så här tolkar appen det</h3>
-      <ul className="chips">
-        {interestsFor(freeText).map((interest) => (
-          <li key={interest.label}>
-            {interest.label}
-            {!interest.types.some((type) => types.includes(type)) && (
-              <span className="muted"> (ingen av dess typer är vald)</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <Interests interests={interestsFor(freeText)} types={types} />
     </section>
+  );
+}
+
+/**
+ * How the free text was read when it was last saved. The language model
+ * reads it only on saving, so a changed text is shown as such.
+ */
+function SavedReading({
+  person: { interests, reading },
+  changed,
+  types,
+}: {
+  person: SavedSettings;
+  changed: boolean;
+  types: EventType[];
+}) {
+  const rows = [
+    ["Ålder", reading.age],
+    ["När", reading.when],
+    ["Undviker", reading.avoid.join(", ")],
+  ].filter(([, value]) => value);
+  return (
+    <section aria-labelledby="reading-heading" className="panel">
+      <h3 id="reading-heading">Så här tolkar appen det</h3>
+      {changed && <p className="hint">Tolkas på nytt när du sparar.</p>}
+      {reading.by === "rules" && (
+        <p className="hint">
+          Tolkat utan språkmodell: varje fras mellan kommatecken blir ett
+          intresse.
+        </p>
+      )}
+      <dl className="reading">
+        <dt>Letar efter</dt>
+        <dd>
+          <Interests interests={interests} types={types} />
+        </dd>
+        {rows.map(([term, value]) => (
+          <div key={term}>
+            <dt>{term}</dt> <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The interests' labels, marking those the types turn off. */
+function Interests({
+  interests,
+  types,
+}: {
+  interests: Interest[];
+  types: EventType[];
+}) {
+  return (
+    <ul className="chips">
+      {interests.map((interest) => (
+        <li key={interest.label}>
+          {interest.label}
+          {!interest.types.some((type) => types.includes(type)) && (
+            <span className="muted"> (ingen av dess typer är vald)</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -4,11 +4,11 @@
 
 Update or remove this section when the items are done.
 
-**We work in the dev container for as long as possible** (the user's choice, 2026-12-30): steps 11, 12, 14 and 16 are built and tested here; steps 7 and 10 (the Pi, HTTPS) wait until the app is worth deploying. Step 13 is dropped (2026-12-30): the server is not the user's, so releases are copied to it by hand with scp, and HTTPS waits for the server's owner.
+**Deployed** (2026-12-30): the app runs on the server over HTTPS (the owner's nginx, Let's Encrypt), released by hand as in `deploy/README.md` (first installation done; every release after that is an update). Step 13 is dropped: the server is not the user's. The hostname is never written in checked-in files.
 
 **For you:**
 
-1. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10), which the server's owner sets up.
+1. Release by hand after merges, as in `deploy/README.md` (Update). Claude can then read `/api/health` on the server from the session.
 
 **Step 14, the language model, is done** (three PRs, approved 2026-12-30). 14a (#35) compared Claude Haiku 5.5 and Gemini 3.5 Flash-Lite on our two tasks (`lib/llm/`); the user chose **Claude Haiku 5.5**. 14b-1: Gemini removed, `ANTHROPIC_API_KEY` a feature setting, `npm run try:model` tries the instructions on real data. 14b-2: the free text read by the model into interests, avoids (which stop a match), age and when (shown only), stored in `people.reading`; shown in the settings and as a line at the top of the events screen (the user's choice); the comma reading is the fallback (no key, or no answer within 15 s). 14c: a one-liner per matched event, written by the job after matching (`lib/events/one-liners.ts`). The user allows passing the facts-only venues' descriptions to the model for the one-liner, as long as only the one-liner is stored. The key (`ANTHROPIC_API_KEY`) is a feature setting: without it the feature is off. **Next:** choose between step 15, step 16 and the open questions below; ask the user.
 
@@ -66,7 +66,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Next.js + TypeScript, as a PWA
 - Postgres in its own container
 - Google sign-in through an existing library, with a list of allowed email addresses
-- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy, set up by the server's owner (roadmap step 10)
+- Docker Compose on the server, served over HTTPS by the server's existing nginx reverse proxy, set up by the server's owner
 - Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
 - A job twice a week (Monday and Thursday at 04:00) that gathers events by search criteria, stores the matches and removes ended ones; a button starts it at any time
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
@@ -85,7 +85,7 @@ Sign-in: Better Auth (`lib/auth/`), Google only, users and sessions in our Postg
 ## Server
 
 - Raspberry Pi, arm64 (aarch64), Raspberry Pi OS. Docker and Docker Compose installed; container stacks are run by systemd.
-- The app listens on port 8082 and is only reached from the home network until HTTPS is in place.
+- The app listens on port 8082; the owner's nginx serves it over HTTPS with our own domain.
 - The server is not ours. Nothing on it changes by itself: a release is copied to it by hand (`deploy/README.md`), and its owner decides about everything outside our folder, HTTPS included.
 - An nginx reverse proxy already runs on the server. HTTPS is set up there, not in the app's own stack. The app must then work behind a proxy (forwarded host and protocol headers).
 - Images must be built for `linux/arm64`.
@@ -179,10 +179,10 @@ Tick off here when a step is done.
 - [x] 4. Minimal Next.js app with a first test
 - [x] 5. CI on pull requests and protection of `main`
 - [x] 6. Fetch and parse events from Visit Stockholm, test-driven (no database yet)
-- [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback (built; waiting for the install on the Pi)
+- [x] 7. Deploy to the server: arm64 image to GHCR, health check route, manual updates and rollback (installed 2026-12-30)
 - [x] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
 - [x] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week, reading only what is new where a source can; Fasching, Folkoperan and Dramaten (the rest moved to step 16)
-- [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS). Waits for the server's owner.
+- [x] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS). Set up by the server's owner, 2026-12-30.
 - [x] 11. Google sign-in. The fetch button requires sign-in.
 - [x] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - ~~13. Automatic updates on the server, with health check and rollback~~ Dropped (2026-12-30): the server is not ours, so releases stay manual (scp, `deploy/README.md`).

@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * 200 when the core works: valid configuration and a reachable database.
- * Sources that are switched off are listed but do not make the check fail.
+ * Sources that are switched off, and sign-in when it is off, are listed with
+ * the reason but do not make the check fail. No setting's value is shown.
  */
 export async function GET(): Promise<Response> {
   const version = process.env.APP_VERSION ?? "dev";
@@ -31,12 +32,22 @@ export async function GET(): Promise<Response> {
     ]),
   );
 
+  const signIn = config.signIn.enabled
+    ? "enabled"
+    : `disabled: ${config.signIn.reason}`;
+
   try {
     await getDb(config.databaseUrl).execute(sql`SELECT 1`);
-    return Response.json({ status: "ok", version, database: "ok", sources });
+    return Response.json({
+      status: "ok",
+      version,
+      database: "ok",
+      sources,
+      signIn,
+    });
   } catch {
     return Response.json(
-      { status: "error", version, database: "unreachable", sources },
+      { status: "error", version, database: "unreachable", sources, signIn },
       { status: 503 },
     );
   }

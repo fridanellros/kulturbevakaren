@@ -30,6 +30,7 @@ for _ in $(seq 1 30); do
     test "$(jq -r .status <<<"$body")" = ok
     test "$(jq -r .database <<<"$body")" = ok
     test "$(jq -r .version <<<"$body")" = "$expected_version"
+    jq -r .signIn <<<"$body" | grep -q "^disabled: GOOGLE_CLIENT_ID"
     curl -sf http://127.0.0.1:3999/ | grep -q '<h1>Kulturbevakaren</h1>'
     # The migration ran at start; the tables exist.
     docker exec "$run-db" psql -U smoke -d smoke -Atc "SELECT count(*) FROM fetch_runs" >/dev/null

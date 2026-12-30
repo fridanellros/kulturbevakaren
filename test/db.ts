@@ -7,7 +7,9 @@ export function setupTestDb() {
   const { db, pool } = createDb(inject("testDatabaseUrl"));
 
   beforeEach(async () => {
-    await db.execute(sql`TRUNCATE events, fetch_runs RESTART IDENTITY`);
+    await db.execute(
+      sql`TRUNCATE events, fetch_runs, users, sessions, accounts, verifications RESTART IDENTITY CASCADE`,
+    );
   });
 
   afterAll(async () => {

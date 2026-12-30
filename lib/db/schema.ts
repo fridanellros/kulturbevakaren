@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   index,
   integer,
@@ -61,3 +62,83 @@ export const fetchRuns = pgTable("fetch_runs", {
   /** What happened with each source in the run. */
   sources: jsonb().$type<SourceRunResult[]>(),
 });
+
+// Sign-in (Better Auth). The fields are Better Auth's own; a test compares
+// them with what the installed version expects. Ids are Better Auth's strings.
+
+const created = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const updated = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+/** Everyone who has signed in. */
+export const users = pgTable("users", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Who is signed in where: one row per session cookie. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text().primaryKey(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    token: text().notNull().unique(),
+    createdAt: created(),
+    updatedAt: updated(),
+    ipAddress: text(),
+    userAgent: text(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (table) => [index().on(table.userId)],
+);
+
+/** The Google account behind each user. */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (table) => [index().on(table.userId)],
+);
+
+/** Short-lived values during sign-in, such as the OAuth state. */
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (table) => [index().on(table.identifier)],
+);
+
+/** The tables by Better Auth's model names, for its Drizzle adapter. */
+export const authSchema = {
+  user: users,
+  session: sessions,
+  account: accounts,
+  verification: verifications,
+};

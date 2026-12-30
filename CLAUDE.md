@@ -1,16 +1,17 @@
 # Kulturbevakaren
 
-## Pick up here (updated 2026-12-29, evening)
+## Pick up here (updated 2026-12-30)
 
 Update or remove this section when the items are done.
 
+**We work in the dev container for as long as possible** (the user's choice, 2026-12-30): steps 11, 12, 14 and 16 are built and tested here; steps 7, 10 and 13 (the Pi, HTTPS, automatic updates) wait until the app is worth deploying.
+
 **For you:**
 
-1. Merge #25 (Folkoperan) and then #26 (Dramaten). #26 is built on #25, so merge them in that order.
-2. Whenever you like (nothing waits for it): install on the Pi as described in `deploy/README.md` and paste the output of `curl http://localhost:8082/api/health` on the Pi to Claude. `"database":"ok"` means step 7 can be ticked off. The stack can also be tried on the laptop first (same guide).
-3. For sign-in (step 11): create an OAuth client in Google Cloud Console when Claude asks for it. Claude will say exactly which redirect addresses to enter.
+1. Test sign-in in the dev container (step 11), as described in the sign-in PR: create an OAuth client in Google Cloud Console, put its settings in `.env`, run `npm run dev` and sign in at http://localhost:3000. Tick step 11 off when it works.
+2. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10).
 
-**Next: sign-in and people.** Step 9 is done, apart from sources moved to step 16. Google allows `http://localhost` as a redirect address, so step 11 can be built and tested in the dev container before HTTPS is in place on the server (step 10). Start by suggesting an auth library (read the Next.js 16 auth guide in `node_modules/next/dist/docs/` first), with a plan, and wait for approval. Then step 12: people, with the default profile as each new person's starting point.
+**Next: step 12, people.** Plan it from the mockup and wait for approval. Each person belongs to a signed-in user and starts from the default profile in `lib/events/criteria.ts`.
 
 **Sources now:** Visit Stockholm, Fasching, Folkoperan and Dramaten, all facts only, except Visit Stockholm's CC BY texts. Kulturhuset Stadsteatern waits until step 16, so its many pages are not all read at once on the first runs. Ticketmaster, Tickster and Operan also wait for step 16.
 
@@ -18,7 +19,7 @@ Update or remove this section when the items are done.
 
 **Context for Claude:**
 
-- Step 8 is done (#13–#15, #20). Step 9: search criteria (#21), default profile with interests and removal of unmatched events (#22), Fasching (#23), reading only what is new (#24), Folkoperan (#25), Dramaten (#26). The fetch button's Server Action (`app/actions.ts`) has no sign-in check yet; step 11 adds it.
+- Step 8 is done (#13–#15, #20). Step 9: search criteria (#21), default profile with interests and removal of unmatched events (#22), Fasching (#23), reading only what is new (#24), Folkoperan (#25), Dramaten (#26). Step 11: sign-in with Better Auth; the fetch button's Server Action refuses without a signed-in user.
 - Hand-written interests match words, so they can be wrong: "familj" also matches Dramaten's _Familjen Bra_, which is probably not for children. Step 14's language model is meant to fix that.
 - A whole job run (four sources) takes about 15 seconds; Dramaten is most of it (one page per production, with a half-second pause between them).
 - The default profile in `lib/events/criteria.ts` (follows Nils Landgren, who plays Fasching every year; interests barnteater and balett, written as types plus words) is a neutral example, deliberately in code: the job uses it until people exist, and a new person starts from it in step 12. Interests are interpreted by hand until step 14.
@@ -70,7 +71,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 
 Formatting: Prettier. Linting: ESLint with `eslint-config-next` (step 5). ORM: Drizzle with the `pg` driver, migrations in `drizzle/` (step 8).
 
-Not chosen yet: auth library, how the server is reached from outside. Suggest and briefly justify when the choice is needed.
+Sign-in: Better Auth (`lib/auth/`), Google only, users and sessions in our Postgres (tables `users`, `sessions`, `accounts`, `verifications`). The allow-list is checked when a user or session is created and on every session check (`getSignedInUser`, the data access layer); call it in pages and Server Actions, not in layouts. Not chosen yet: how the server is reached from outside. Suggest and briefly justify when the choice is needed.
 
 ## Development environment
 

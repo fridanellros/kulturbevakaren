@@ -4,6 +4,14 @@ import { CONFIG_KEYS, ConfigError, loadConfig } from "./config";
 
 const valid = { DATABASE_URL: "postgres://user:secret@db:5432/app" };
 
+const signIn = {
+  GOOGLE_CLIENT_ID: "client-id.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "client-secret",
+  BETTER_AUTH_SECRET: "a".repeat(32),
+  BETTER_AUTH_URL: "http://localhost:3000",
+  ALLOWED_EMAILS: " Anna@Example.com, bo@example.com ,",
+};
+
 describe("loadConfig", () => {
   it("reads the settings from the environment", () => {
     expect(
@@ -11,6 +19,11 @@ describe("loadConfig", () => {
     ).toEqual({
       databaseUrl: "postgres://user:secret@db:5432/app",
       disabledSources: ["tickster", "ticketmaster"],
+      signIn: {
+        enabled: false,
+        reason:
+          "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",
+      },
     });
   });
 
@@ -32,6 +45,59 @@ describe("loadConfig", () => {
 
     expect(run).toThrow(/DATABASE_URL/);
     expect(run).not.toThrow(/secret/);
+  });
+});
+
+describe("loadConfig: sign-in", () => {
+  it("switches sign-in on when every setting is there, with the addresses in lower case", () => {
+    expect(loadConfig({ ...valid, ...signIn }).signIn).toEqual({
+      enabled: true,
+      googleClientId: "client-id.apps.googleusercontent.com",
+      googleClientSecret: "client-secret",
+      secret: "a".repeat(32),
+      baseUrl: "http://localhost:3000",
+      allowedEmails: ["anna@example.com", "bo@example.com"],
+    });
+  });
+
+  it("keeps the app running but sign-in off when a setting is missing, and says which", () => {
+    expect(
+      loadConfig({ ...valid, ...signIn, GOOGLE_CLIENT_SECRET: undefined })
+        .signIn,
+    ).toEqual({
+      enabled: false,
+      reason: "GOOGLE_CLIENT_SECRET missing",
+    });
+  });
+
+  it("switches sign-in off when nobody is allowed", () => {
+    expect(
+      loadConfig({ ...valid, ...signIn, ALLOWED_EMAILS: " , " }).signIn,
+    ).toEqual({ enabled: false, reason: "ALLOWED_EMAILS missing" });
+  });
+
+  it("switches sign-in off for a short secret, without showing it", () => {
+    const config = loadConfig({
+      ...valid,
+      ...signIn,
+      BETTER_AUTH_SECRET: "short-secret",
+    });
+
+    expect(config.signIn).toEqual({
+      enabled: false,
+      reason: "BETTER_AUTH_SECRET must be at least 32 characters",
+    });
+    expect(JSON.stringify(config)).not.toContain("short-secret");
+  });
+
+  it("switches sign-in off for a BETTER_AUTH_URL that is not an http address", () => {
+    expect(
+      loadConfig({ ...valid, ...signIn, BETTER_AUTH_URL: "localhost:3000" })
+        .signIn,
+    ).toEqual({
+      enabled: false,
+      reason: "BETTER_AUTH_URL must start with http:// or https://",
+    });
   });
 });
 

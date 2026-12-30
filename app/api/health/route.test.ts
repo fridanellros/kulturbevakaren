@@ -5,6 +5,15 @@ import { GET } from "./route";
 describe("GET /api/health", () => {
   beforeEach(() => {
     vi.stubEnv("DATABASE_URL", inject("testDatabaseUrl"));
+    for (const key of [
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "BETTER_AUTH_SECRET",
+      "BETTER_AUTH_URL",
+      "ALLOWED_EMAILS",
+    ]) {
+      vi.stubEnv(key, undefined);
+    }
   });
 
   afterEach(() => {
@@ -27,7 +36,22 @@ describe("GET /api/health", () => {
         folkoperan: "enabled",
         dramaten: "enabled",
       },
+      signIn:
+        "disabled: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",
     });
+  });
+
+  it("says when sign-in is on, without showing its settings", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
+    vi.stubEnv("BETTER_AUTH_SECRET", "s".repeat(32));
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+    vi.stubEnv("ALLOWED_EMAILS", "anna@example.com");
+
+    const body = await (await GET()).text();
+
+    expect(JSON.parse(body)).toMatchObject({ signIn: "enabled" });
+    expect(body).not.toMatch(/client-secret|anna@example\.com|sss/);
   });
 
   it("reports version dev when no version is set", async () => {

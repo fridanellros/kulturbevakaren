@@ -1,13 +1,29 @@
 import { connection } from "next/server";
+import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { type FetchRunView, getLatestFetchRun } from "@/lib/jobs/fetch-runs";
 import { Home } from "./home";
 
-export default async function HomePage() {
+// Typed by hand: the generated PageProps helper only exists after a build,
+// and CI type-checks before building.
+interface HomePageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   // Render per request, with the database as it is now (not at build time).
   await connection();
-  return <Home lastRun={await readLastRun()} />;
+  const user = await getSignedInUser();
+  const { error } = await searchParams;
+  return (
+    <Home
+      user={user}
+      signIn={loadConfig().signIn.enabled ? "on" : "off"}
+      signInError={typeof error === "string" ? error : undefined}
+      lastRun={user ? await readLastRun() : null}
+    />
+  );
 }
 
 /** The latest fetch run, or "unavailable" so the page still renders if the database is down. */

@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import type { NewPersonState } from "./actions";
+
+interface Props {
+  createPerson: (
+    previous: NewPersonState,
+    formData: FormData,
+  ) => Promise<NewPersonState>;
+}
+
+/** The "Ny person" screen: name, gift mode and free text. */
+export function NewPersonForm({ createPerson }: Props) {
+  const [gift, setGift] = useState(false);
+  const [state, formAction, pending] = useActionState(
+    async (previous: NewPersonState, formData: FormData) => {
+      const next = await createPerson(previous, formData);
+      // React empties the form after a submit; keep gift mode as it was sent.
+      if (next.values) setGift(next.values.gift === "on");
+      return next;
+    },
+    {},
+  );
+  const { errors = {}, values = {} } = state;
+
+  const errorProps = (field: keyof typeof errors) =>
+    errors[field]
+      ? { "aria-invalid": true, "aria-describedby": `${field}-error` }
+      : {};
+  const error = (field: keyof typeof errors) =>
+    errors[field] && <p id={`${field}-error`}>{errors[field]}</p>;
+
+  return (
+    <main>
+      <Link href="/">Tillbaka</Link>
+      <h1>Vem vill du bevaka åt?</h1>
+      {state.status === "unauthorized" && (
+        <p role="alert">Du behöver logga in igen.</p>
+      )}
+      <form action={formAction}>
+        <p>
+          <label htmlFor="name">Namn</label>
+          <input
+            id="name"
+            name="name"
+            required
+            maxLength={60}
+            defaultValue={values.name}
+            {...errorProps("name")}
+          />
+          {error("name")}
+        </p>
+        <p>
+          <label>
+            Jag letar efter en present
+            <input
+              type="checkbox"
+              name="gift"
+              checked={gift}
+              onChange={(event) => setGift(event.target.checked)}
+            />
+          </label>
+        </p>
+        {gift && (
+          <p>
+            <label htmlFor="giftDate">Ges bort den</label>
+            <input
+              id="giftDate"
+              name="giftDate"
+              type="date"
+              required
+              defaultValue={values.giftDate}
+              {...errorProps("giftDate")}
+            />
+            {error("giftDate") ?? (
+              <span>Vi visar bara evenemang efter det datumet.</span>
+            )}
+          </p>
+        )}
+        <p>
+          <label htmlFor="freeText">Vad tycker personen om?</label>
+          <textarea
+            id="freeText"
+            name="freeText"
+            rows={4}
+            maxLength={2000}
+            defaultValue={values.freeText}
+            {...errorProps("freeText")}
+          />
+          {error("freeText")}
+        </p>
+        <p>Bara du ser den här personen och dess evenemang.</p>
+        <button type="submit" disabled={pending}>
+          Skapa bevakning
+        </button>
+      </form>
+    </main>
+  );
+}

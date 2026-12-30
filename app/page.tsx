@@ -3,6 +3,7 @@ import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { type FetchRunView, getLatestFetchRun } from "@/lib/jobs/fetch-runs";
+import { listPeople } from "@/lib/people/people";
 import { Home } from "./home";
 
 // Typed by hand: the generated PageProps helper only exists after a build,
@@ -22,6 +23,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       signIn={loadConfig().signIn.enabled ? "on" : "off"}
       signInError={typeof error === "string" ? error : undefined}
       lastRun={user ? await readLastRun() : null}
+      people={
+        user ? await listPeople(getDb(loadConfig().databaseUrl), user.id) : []
+      }
     />
   );
 }

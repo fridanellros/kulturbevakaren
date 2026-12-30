@@ -8,7 +8,7 @@ export function setupTestDb() {
 
   beforeEach(async () => {
     await db.execute(
-      sql`TRUNCATE events, fetch_runs, users, sessions, accounts, verifications RESTART IDENTITY CASCADE`,
+      sql`TRUNCATE events, fetch_runs, people, users, sessions, accounts, verifications RESTART IDENTITY CASCADE`,
     );
   });
 

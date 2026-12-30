@@ -1,0 +1,120 @@
+import { asc, eq } from "drizzle-orm";
+import type { Db } from "@/lib/db/client";
+import { people } from "@/lib/db/schema";
+import { defaultProfile, wantedTypes } from "@/lib/events/criteria";
+import { stockholmToday } from "@/lib/events/dates";
+import type { EventType } from "@/lib/events/types";
+
+/** What the "Ny person" form asks for. */
+export interface NewPerson {
+  name: string;
+  /** ISO date, YYYY-MM-DD, or null when gift mode is off. */
+  giftDate: string | null;
+  freeText: string;
+}
+
+export type ParsedPerson =
+  | { ok: true; person: NewPerson }
+  | { ok: false; errors: Partial<Record<keyof NewPerson, string>> };
+
+/** A person as the home page shows them. */
+export interface PersonSummary {
+  id: number;
+  name: string;
+  giftDate: string | null;
+  freeText: string;
+  follows: string[];
+  /** The interests' labels. */
+  interests: string[];
+  types: EventType[];
+}
+
+const MAX_NAME = 60;
+const MAX_FREE_TEXT = 2000;
+
+/**
+ * Checks the form's fields (strings from FormData; a checkbox is "on" when
+ * ticked). The messages are shown next to each field.
+ */
+export function parseNewPerson(
+  fields: {
+    name?: unknown;
+    gift?: unknown;
+    giftDate?: unknown;
+    freeText?: unknown;
+  },
+  now: Date,
+): ParsedPerson {
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.trim() : "";
+  const name = text(fields.name);
+  const freeText = text(fields.freeText);
+  const gift = fields.gift === "on";
+  const giftDate = gift ? text(fields.giftDate) : null;
+
+  const errors: Partial<Record<keyof NewPerson, string>> = {};
+  if (name === "") errors.name = "Skriv ett namn.";
+  else if (name.length > MAX_NAME) errors.name = `Högst ${MAX_NAME} tecken.`;
+  if (giftDate !== null) {
+    if (!isIsoDate(giftDate)) errors.giftDate = "Välj ett datum.";
+    else if (giftDate < stockholmToday(now))
+      errors.giftDate = "Datumet har redan varit.";
+  }
+  if (freeText.length > MAX_FREE_TEXT)
+    errors.freeText = `Högst ${MAX_FREE_TEXT} tecken.`;
+
+  return Object.keys(errors).length > 0
+    ? { ok: false, errors }
+    : { ok: true, person: { name, giftDate, freeText } };
+}
+
+/** A real calendar day written YYYY-MM-DD (so not 2027-02-30). */
+function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+}
+
+/** Adds a person for the user, starting from the default profile. */
+export async function createPerson(
+  db: Db,
+  userId: string,
+  person: NewPerson,
+  now: Date,
+): Promise<number> {
+  const profile = defaultProfile(now);
+  const [row] = await db
+    .insert(people)
+    .values({
+      userId,
+      ...person,
+      follows: profile.follows,
+      interests: profile.interests,
+      types: wantedTypes(profile),
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning({ id: people.id });
+  if (!row) throw new Error("Adding the person returned no row");
+  return row.id;
+}
+
+/** The user's people, oldest first. Never anyone else's. */
+export async function listPeople(
+  db: Db,
+  userId: string,
+): Promise<PersonSummary[]> {
+  const rows = await db
+    .select()
+    .from(people)
+    .where(eq(people.userId, userId))
+    .orderBy(asc(people.createdAt), asc(people.id));
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    giftDate: row.giftDate,
+    freeText: row.freeText,
+    follows: row.follows,
+    interests: row.interests.map((interest) => interest.label),
+    types: row.types,
+  }));
+}

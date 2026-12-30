@@ -10,6 +10,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { Interest } from "@/lib/events/criteria";
 import type { EventType } from "@/lib/events/types";
 import type { SourceRunResult } from "@/lib/jobs/fetch-job";
 
@@ -142,3 +143,29 @@ export const authSchema = {
   account: accounts,
   verification: verifications,
 };
+
+/**
+ * Someone a user watches events for ("Person" in the mockup). Only that user
+ * sees them. Follows, interests and types start from the default profile.
+ */
+export const people = pgTable(
+  "people",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    /** Gift mode ("Presentläge"): only events after this day. Null when off. */
+    giftDate: date({ mode: "string" }),
+    /** "Vad tycker personen om?" Stored and shown; interpreted from step 14. */
+    freeText: text().notNull().default(""),
+    follows: text().array().notNull(),
+    interests: jsonb().$type<Interest[]>().notNull(),
+    /** Limits the interest matches; follows match whatever the type. */
+    types: text().array().notNull().$type<EventType[]>(),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (table) => [index().on(table.userId)],
+);

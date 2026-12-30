@@ -1,0 +1,120 @@
+// @vitest-environment node
+import { users } from "@/lib/db/schema";
+import { setupTestDb } from "@/test/db";
+import { createPerson, listPeople, parseNewPerson } from "./people";
+
+const db = setupTestDb();
+
+const now = new Date("2026-12-30T09:00:00Z");
+
+async function addUser(id: string) {
+  await db.insert(users).values({ id, name: id, email: `${id}@example.com` });
+}
+
+describe("parseNewPerson", () => {
+  it("accepts a name and free text, trimmed, without a gift date", () => {
+    expect(
+      parseNewPerson(
+        { name: "  Mormor ", freeText: " Opera, gärna matiné. " },
+        now,
+      ),
+    ).toEqual({
+      ok: true,
+      person: {
+        name: "Mormor",
+        giftDate: null,
+        freeText: "Opera, gärna matiné.",
+      },
+    });
+  });
+
+  it("keeps the gift date only when gift mode is on", () => {
+    const fields = { name: "Mormor", giftDate: "2027-03-14", freeText: "" };
+    expect(parseNewPerson(fields, now)).toMatchObject({
+      person: { giftDate: null },
+    });
+    expect(parseNewPerson({ ...fields, gift: "on" }, now)).toMatchObject({
+      person: { giftDate: "2027-03-14" },
+    });
+  });
+
+  it("names every field that is wrong", () => {
+    expect(
+      parseNewPerson(
+        { name: " ", gift: "on", giftDate: "", freeText: "x".repeat(2001) },
+        now,
+      ),
+    ).toEqual({
+      ok: false,
+      errors: {
+        name: "Skriv ett namn.",
+        giftDate: "Välj ett datum.",
+        freeText: "Högst 2000 tecken.",
+      },
+    });
+    expect(parseNewPerson({ name: "x".repeat(61) }, now)).toEqual({
+      ok: false,
+      errors: { name: "Högst 60 tecken." },
+    });
+  });
+
+  it("refuses a gift date that has passed, but allows today", () => {
+    const gift = (giftDate: string) =>
+      parseNewPerson({ name: "Mormor", gift: "on", giftDate }, now);
+    expect(gift("2026-12-29")).toEqual({
+      ok: false,
+      errors: { giftDate: "Datumet har redan varit." },
+    });
+    expect(gift("2026-12-30")).toMatchObject({ ok: true });
+    expect(gift("2027-02-30")).toEqual({
+      ok: false,
+      errors: { giftDate: "Välj ett datum." },
+    });
+  });
+});
+
+describe("createPerson and listPeople", () => {
+  it("starts a new person from the default profile", async () => {
+    await addUser("u1");
+    await createPerson(
+      db,
+      "u1",
+      { name: "Mormor", giftDate: "2027-03-14", freeText: "Opera" },
+      now,
+    );
+
+    expect(await listPeople(db, "u1")).toEqual([
+      {
+        id: expect.any(Number),
+        name: "Mormor",
+        giftDate: "2027-03-14",
+        freeText: "Opera",
+        follows: ["Nils Landgren"],
+        interests: ["barnteater", "balett"],
+        types: ["theatre", "dance"],
+      },
+    ]);
+  });
+
+  it("lists only the signed-in user's people, oldest first", async () => {
+    await addUser("u1");
+    await addUser("u2");
+    const person = { giftDate: null, freeText: "" };
+    await createPerson(db, "u1", { ...person, name: "Jag" }, now);
+    await createPerson(db, "u2", { ...person, name: "Någon annans" }, now);
+    await createPerson(
+      db,
+      "u1",
+      { ...person, name: "Liv" },
+      new Date("2026-12-30T10:00:00Z"),
+    );
+
+    expect((await listPeople(db, "u1")).map((p) => p.name)).toEqual([
+      "Jag",
+      "Liv",
+    ]);
+    expect((await listPeople(db, "u2")).map((p) => p.name)).toEqual([
+      "Någon annans",
+    ]);
+  });
+});

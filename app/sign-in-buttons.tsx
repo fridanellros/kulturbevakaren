@@ -10,6 +10,7 @@ export function SignInButton() {
   return (
     <button
       type="button"
+      className="button"
       disabled={pending}
       onClick={async () => {
         setPending(true);
@@ -30,6 +31,7 @@ export function SignOutButton() {
   return (
     <button
       type="button"
+      className="button button-outline button-small"
       onClick={async () => {
         await authClient.signOut();
         router.refresh();

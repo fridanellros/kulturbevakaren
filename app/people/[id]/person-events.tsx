@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { genitive } from "@/lib/people/names";
 import type { EventCard, PersonEventsView } from "@/lib/people/person-events";
+import { personTone } from "@/lib/people/colors";
+import { BackIcon, GearIcon, StarIcon } from "../../icons";
 import { MarkViewed } from "./mark-viewed";
 
 interface Props {
@@ -32,25 +34,37 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
   return (
     <main>
       <MarkViewed personId={person.id} markViewed={markViewed} />
-      <Link href="/">Tillbaka</Link>
-      <Link
-        href={`${base}/settings`}
-        aria-label={`Ändra bevakning för ${person.name}`}
-      >
-        ⚙
-      </Link>
-      <h1>Evenemang för {person.name}</h1>
-      <nav aria-label="Visa">
-        <Link href={base} aria-current={tab === "alla" ? "page" : undefined}>
-          Alla
-        </Link>{" "}
-        <Link
-          href={`${base}?visa=sparade`}
-          aria-current={tab === "sparade" ? "page" : undefined}
-        >
-          Sparade
-        </Link>
-      </nav>
+      <header className={`page-header ${personTone(person.id)}`}>
+        <div className="page-header-bar">
+          <Link className="icon-button" href="/" aria-label="Tillbaka">
+            <BackIcon />
+          </Link>
+          <Link
+            className="icon-button"
+            href={`${base}/settings`}
+            aria-label={`Ändra bevakning för ${person.name}`}
+          >
+            <GearIcon />
+          </Link>
+        </div>
+        <h1>Evenemang för {person.name}</h1>
+        <nav aria-label="Visa" className="chips">
+          <Link
+            className="chip"
+            href={base}
+            aria-current={tab === "alla" ? "page" : undefined}
+          >
+            Alla
+          </Link>
+          <Link
+            className="chip"
+            href={`${base}?visa=sparade`}
+            aria-current={tab === "sparade" ? "page" : undefined}
+          >
+            Sparade
+          </Link>
+        </nav>
+      </header>
       {groups.length === 0 && (
         <p>
           {tab === "sparade"
@@ -59,25 +73,32 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
         </p>
       )}
       {groups.map((group) => (
-        <section key={group.id} aria-labelledby={`${group.id}-heading`}>
+        <section
+          key={group.id}
+          aria-labelledby={`${group.id}-heading`}
+          className="event-group"
+        >
           <h2 id={`${group.id}-heading`}>{group.title}</h2>
           {group.cards.map((card) => (
-            <article key={card.eventId}>
-              <p>
-                <span>{Number(card.date.slice(8, 10))}</span>
+            <article key={card.eventId} className="event-card">
+              <p className="event-date">
+                <span className="day">{Number(card.date.slice(8, 10))}</span>
                 <span>{MONTHS[Number(card.date.slice(5, 7)) - 1]}</span>
               </p>
-              <h3>
-                {card.url ? <a href={card.url}>{card.title}</a> : card.title}
-              </h3>
-              {card.venueName && <p>{card.venueName}</p>}
-              <p>{card.why}</p>
+              <div className="event-body">
+                <h3>
+                  {card.url ? <a href={card.url}>{card.title}</a> : card.title}
+                </h3>
+                {card.venueName && <p className="muted">{card.venueName}</p>}
+                <p className="event-why">{card.why}</p>
+              </div>
               <form action={toggleSaved}>
                 <input type="hidden" name="personId" value={person.id} />
                 <input type="hidden" name="eventId" value={card.eventId} />
                 <input type="hidden" name="saved" value={String(!card.saved)} />
                 <button
                   type="submit"
+                  className="icon-button"
                   aria-pressed={card.saved}
                   aria-label={
                     card.saved
@@ -85,7 +106,7 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
                       : `Spara ${card.title}`
                   }
                 >
-                  {card.saved ? "★" : "☆"}
+                  <StarIcon filled={card.saved} />
                 </button>
               </form>
             </article>

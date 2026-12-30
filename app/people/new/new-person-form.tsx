@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
+import { BackIcon } from "../../icons";
 import type { NewPersonState } from "./actions";
 
 interface Props {
@@ -31,17 +32,29 @@ export function NewPersonForm({ createPerson }: Props) {
       ? { "aria-invalid": true, "aria-describedby": `${field}-error` }
       : {};
   const error = (field: keyof typeof errors) =>
-    errors[field] && <p id={`${field}-error`}>{errors[field]}</p>;
+    errors[field] && (
+      <p id={`${field}-error`} className="error">
+        {errors[field]}
+      </p>
+    );
 
   return (
     <main>
-      <Link href="/">Tillbaka</Link>
-      <h1>Vem vill du bevaka åt?</h1>
+      <header className="page-header">
+        <div className="page-header-bar">
+          <Link className="icon-button" href="/" aria-label="Tillbaka">
+            <BackIcon />
+          </Link>
+        </div>
+        <h1>Vem vill du bevaka åt?</h1>
+      </header>
       {state.status === "unauthorized" && (
-        <p role="alert">Du behöver logga in igen.</p>
+        <p role="alert" className="alert">
+          Du behöver logga in igen.
+        </p>
       )}
-      <form action={formAction}>
-        <p>
+      <form action={formAction} className="form">
+        <div className="field">
           <label htmlFor="name">Namn</label>
           <input
             id="name"
@@ -52,9 +65,9 @@ export function NewPersonForm({ createPerson }: Props) {
             {...errorProps("name")}
           />
           {error("name")}
-        </p>
-        <p>
-          <label>
+        </div>
+        <div className="panel">
+          <label className="switch-row">
             Jag letar efter en present
             <input
               type="checkbox"
@@ -63,24 +76,26 @@ export function NewPersonForm({ createPerson }: Props) {
               onChange={(event) => setGift(event.target.checked)}
             />
           </label>
-        </p>
-        {gift && (
-          <p>
-            <label htmlFor="giftDate">Ges bort den</label>
-            <input
-              id="giftDate"
-              name="giftDate"
-              type="date"
-              required
-              defaultValue={values.giftDate}
-              {...errorProps("giftDate")}
-            />
-            {error("giftDate") ?? (
-              <span>Vi visar bara evenemang efter det datumet.</span>
-            )}
-          </p>
-        )}
-        <p>
+          {gift && (
+            <div className="field">
+              <label htmlFor="giftDate">Ges bort den</label>
+              <input
+                id="giftDate"
+                name="giftDate"
+                type="date"
+                required
+                defaultValue={values.giftDate}
+                {...errorProps("giftDate")}
+              />
+              {error("giftDate") ?? (
+                <span className="hint">
+                  Vi visar bara evenemang efter det datumet.
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="field">
           <label htmlFor="freeText">Vad tycker personen om?</label>
           <textarea
             id="freeText"
@@ -94,15 +109,15 @@ export function NewPersonForm({ createPerson }: Props) {
             }
           />
           {/* Until step 14: see interestsFromFreeText. */}
-          <span id="freeText-hint">
+          <span id="freeText-hint" className="hint">
             Skriv ord eller fraser med kommatecken emellan, t.ex. jazz,
             barnteater. Tomt ger standardprofilen:{" "}
             {DEFAULT_INTERESTS.map((interest) => interest.label).join(", ")}.
           </span>
           {error("freeText")}
-        </p>
-        <p>Bara du ser den här personen och dess evenemang.</p>
-        <button type="submit" disabled={pending}>
+        </div>
+        <p className="hint">Bara du ser den här personen och dess evenemang.</p>
+        <button type="submit" className="button" disabled={pending}>
           Skapa bevakning
         </button>
       </form>

@@ -12,6 +12,8 @@ import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import { interestsFor } from "@/lib/people/free-text";
 import { genitive } from "@/lib/people/names";
 import type { PersonSettings } from "@/lib/people/settings";
+import { personTone } from "@/lib/people/colors";
+import { BackIcon, CloseIcon } from "../../../icons";
 import type { SettingsState } from "./actions";
 
 interface Props {
@@ -58,7 +60,11 @@ export function SettingsForm({ person, save, remove }: Props) {
       types.includes(type) ? types.filter((t) => t !== type) : [...types, type],
     );
   const error = (field: keyof typeof errors) =>
-    errors[field] && <p id={`${field}-error`}>{errors[field]}</p>;
+    errors[field] && (
+      <p id={`${field}-error`} className="error">
+        {errors[field]}
+      </p>
+    );
   const invalid = (field: keyof typeof errors) =>
     errors[field]
       ? { "aria-invalid": true, "aria-describedby": `${field}-error` }
@@ -66,10 +72,20 @@ export function SettingsForm({ person, save, remove }: Props) {
 
   return (
     <main>
-      <Link href={`/people/${person.id}`}>Tillbaka</Link>
-      <h1>{genitive(person.name)} bevakning</h1>
+      <header className={`page-header ${personTone(person.id)}`}>
+        <div className="page-header-bar">
+          <Link
+            className="icon-button"
+            href={`/people/${person.id}`}
+            aria-label="Tillbaka"
+          >
+            <BackIcon />
+          </Link>
+        </div>
+        <h1>{genitive(person.name)} bevakning</h1>
+      </header>
       {state.status && (
-        <p role="alert">
+        <p role="alert" className="alert">
           {state.status === "unauthorized"
             ? "Du behöver logga in igen."
             : "Personen finns inte längre."}
@@ -81,6 +97,7 @@ export function SettingsForm({ person, save, remove }: Props) {
         The form needs JavaScript anyway, for the follows.
       */}
       <form
+        className="form"
         onSubmit={(event) => {
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
@@ -89,7 +106,7 @@ export function SettingsForm({ person, save, remove }: Props) {
       >
         <input type="hidden" name="personId" value={person.id} />
 
-        <p>
+        <div className="field">
           <label htmlFor="name">Namn</label>
           <input
             id="name"
@@ -100,47 +117,61 @@ export function SettingsForm({ person, save, remove }: Props) {
             {...invalid("name")}
           />
           {error("name")}
-        </p>
+        </div>
 
-        <section aria-labelledby="follows-heading">
+        <section aria-labelledby="follows-heading" className="settings-section">
           <h2 id="follows-heading">Följer</h2>
-          <ul>
+          <ul className="chips">
             {follows.map((name) => (
               <li key={name}>
                 <input type="hidden" name="follows" value={name} />
                 <button
                   type="button"
+                  className="chip chip-on"
                   aria-label={`Sluta följa ${name}`}
                   onClick={() => setFollows(follows.filter((f) => f !== name))}
                 >
-                  {name} ×
+                  {name}
+                  <CloseIcon />
                 </button>
               </li>
             ))}
           </ul>
-          <label htmlFor="follow-draft">Artist, grupp eller person</label>
-          {/* Named like the list, so a name typed but not added is sent too. */}
-          <input
-            id="follow-draft"
-            name="follows"
-            value={draft}
-            maxLength={100}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                follow();
-              }
-            }}
-            {...invalid("follows")}
-          />
-          <button type="button" onClick={follow}>
-            Följ
-          </button>
+          <label htmlFor="follow-draft" className="hint">
+            Artist, grupp eller person
+          </label>
+          <div className="follow-add">
+            {/* Named like the list, so a name typed but not added is sent too. */}
+            <input
+              className="input"
+              id="follow-draft"
+              name="follows"
+              value={draft}
+              maxLength={100}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  follow();
+                }
+              }}
+              {...invalid("follows")}
+            />
+            <button
+              type="button"
+              className="button button-small"
+              onClick={follow}
+            >
+              Följ
+            </button>
+          </div>
           {error("follows")}
         </section>
 
-        <section aria-labelledby="interests-heading">
+        <section
+          aria-labelledby="interests-heading"
+          className="settings-section field"
+        >
           <h2 id="interests-heading">Intressen</h2>
           <label htmlFor="freeText">Vad tycker personen om?</label>
           <textarea
@@ -158,22 +189,24 @@ export function SettingsForm({ person, save, remove }: Props) {
 
         <fieldset>
           <legend>Typer</legend>
-          {EVENT_TYPES.map((type) => (
-            <label key={type}>
-              <input
-                type="checkbox"
-                name="types"
-                value={type}
-                checked={types.includes(type)}
-                onChange={() => toggleType(type)}
-              />
-              {TYPE_LABELS[type]}
-            </label>
-          ))}
+          <div className="chips">
+            {EVENT_TYPES.map((type) => (
+              <label key={type} className="chip">
+                <input
+                  type="checkbox"
+                  name="types"
+                  value={type}
+                  checked={types.includes(type)}
+                  onChange={() => toggleType(type)}
+                />
+                {TYPE_LABELS[type]}
+              </label>
+            ))}
+          </div>
         </fieldset>
 
-        <p>
-          <label>
+        <div className="panel">
+          <label className="switch-row">
             Jag letar efter en present
             <input
               type="checkbox"
@@ -182,26 +215,28 @@ export function SettingsForm({ person, save, remove }: Props) {
               onChange={(event) => setGift(event.target.checked)}
             />
           </label>
-        </p>
-        {gift && (
-          <p>
-            <label htmlFor="giftDate">Ges bort den</label>
-            <input
-              id="giftDate"
-              name="giftDate"
-              type="date"
-              required
-              defaultValue={values?.giftDate ?? person.giftDate ?? undefined}
-              {...invalid("giftDate")}
-            />
-            {error("giftDate") ?? (
-              <span>Vi visar bara evenemang efter det datumet.</span>
-            )}
-          </p>
-        )}
+          {gift && (
+            <div className="field">
+              <label htmlFor="giftDate">Ges bort den</label>
+              <input
+                id="giftDate"
+                name="giftDate"
+                type="date"
+                required
+                defaultValue={values?.giftDate ?? person.giftDate ?? undefined}
+                {...invalid("giftDate")}
+              />
+              {error("giftDate") ?? (
+                <span className="hint">
+                  Vi visar bara evenemang efter det datumet.
+                </span>
+              )}
+            </div>
+          )}
+        </div>
 
-        <p>Sparar och hämtar nya evenemang i bakgrunden.</p>
-        <button type="submit" disabled={pending}>
+        <p className="hint">Sparar och hämtar nya evenemang i bakgrunden.</p>
+        <button type="submit" className="button" disabled={pending}>
           Spara
         </button>
       </form>
@@ -222,14 +257,15 @@ function Reading({
   types: EventType[];
 }) {
   return (
-    <section aria-labelledby="reading-heading">
+    <section aria-labelledby="reading-heading" className="panel">
       <h3 id="reading-heading">Så här tolkar appen det</h3>
-      <ul>
+      <ul className="chips">
         {interestsFor(freeText).map((interest) => (
           <li key={interest.label}>
             {interest.label}
-            {!interest.types.some((type) => types.includes(type)) &&
-              " (ingen av dess typer är vald)"}
+            {!interest.types.some((type) => types.includes(type)) && (
+              <span className="muted"> (ingen av dess typer är vald)</span>
+            )}
           </li>
         ))}
       </ul>
@@ -249,25 +285,40 @@ function DeletePerson({
   const [pending, startRemoving] = useTransition();
   if (!asking)
     return (
-      <p>
-        <button type="button" onClick={() => setAsking(true)}>
+      <div className="danger-zone">
+        <button
+          type="button"
+          className="button button-outline button-small"
+          onClick={() => setAsking(true)}
+        >
           Ta bort {person.name}
         </button>
-      </p>
+      </div>
     );
   return (
-    <div role="group" aria-label={`Ta bort ${person.name}?`}>
+    <div
+      role="group"
+      aria-label={`Ta bort ${person.name}?`}
+      className="danger-zone"
+    >
       <p>{person.name} och alla sparade evenemang försvinner.</p>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => startRemoving(() => remove(person.id))}
-      >
-        Ja, ta bort
-      </button>
-      <button type="button" onClick={() => setAsking(false)}>
-        Avbryt
-      </button>
+      <div className="row">
+        <button
+          type="button"
+          className="button button-small button-danger"
+          disabled={pending}
+          onClick={() => startRemoving(() => remove(person.id))}
+        >
+          Ja, ta bort
+        </button>
+        <button
+          type="button"
+          className="button button-outline button-small"
+          onClick={() => setAsking(false)}
+        >
+          Avbryt
+        </button>
+      </div>
     </div>
   );
 }

@@ -31,49 +31,100 @@ Copy from the laptop's checkout of the repo (a terminal on the laptop, not the d
 
 ## First installation
 
-Done once. (It is also the way from the first, app-only version, which had no database.)
+Done once. (It is also the way from the first, app-only version, which had no database.) Three places are involved: the **laptop** (a terminal there, not the dev container: it copies the files), the **server** (logged in with ssh: it runs them), and a **browser** (for Google and Claude's consoles). `<server>` below is the server's ssh name, `<you>` your user there, and `<BETTER_AUTH_URL>` the app's `https://` address.
 
-1. **Settings.** Fill in `deploy/.env` on the laptop from `deploy/.env.example`:
-   - `BETTER_AUTH_URL`: the app's `https://` address.
-   - `BETTER_AUTH_SECRET`: a new random secret for the server (not the dev one): `openssl rand -base64 32`.
-   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: preferably an OAuth client of its own for the server ("Web application" in Google Cloud Console), with `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorised redirect URI.
-   - `ANTHROPIC_API_KEY`: a key of its own for the server, with a monthly spend limit on its workspace in the Claude Console.
-2. **Copy the files**, on the laptop, from the repo folder:
+### 1. Find the folder on the server
 
-   ```sh
-   scp deploy/.env <you>@<server>:/opt/kulturbevakaren/.env
-   scp deploy/compose.yaml deploy/systemd/kulturbevakaren-fetch.service deploy/systemd/kulturbevakaren-fetch.timer <you>@<server>:/opt/kulturbevakaren/
-   ```
+On the server:
 
-3. **Start the stack**, on the server (or let the server's systemd unit for the stack do it):
+```sh
+docker compose ls
+```
 
-   ```sh
-   cd /opt/kulturbevakaren
-   chmod 600 .env
-   docker compose pull
-   docker compose up -d
-   docker compose ps                       # app and db should become "healthy" within a minute
-   curl http://localhost:8082/api/health
-   # {"status":"ok","version":"1a2b3c4","database":"ok","sources":{...},"signIn":"enabled","languageModel":"enabled"}
-   ```
+This lists the running stacks with the path to their `compose.yaml`. Use that folder; the steps below say `/opt/kulturbevakaren`. On a server without the app yet, create it: `sudo mkdir -p /opt/kulturbevakaren && sudo chown <you> /opt/kulturbevakaren`.
 
-4. **Fetch once by hand** (about half a minute):
+### 2. Create the Google sign-in client
 
-   ```sh
-   docker compose run --rm fetch-events
-   # {"status":"succeeded","inserted":279,"updated":0,"deleted":0,"sources":[...]}
-   ```
+In a browser:
 
-5. **Install the timer.** If the folder is not `/opt/kulturbevakaren`, change `WorkingDirectory` in the `.service` file first.
+1. Open https://console.cloud.google.com/auth/clients (the older page https://console.cloud.google.com/apis/credentials, under "OAuth 2.0 Client IDs", lists the same clients). In the menu: ☰ → "APIs & Services" or "Google Auth Platform" → "Clients" (older menu: "Credentials").
+2. Check the project in the picker at the top left, next to the Google Cloud logo: the project of the dev client. An empty list usually means the wrong project.
+3. Create a client for the server: "+ Create client" → application type "Web application", a name such as "Kulturbevakaren server". (Reusing the dev client also works, but then the dev container and the server share its secret.)
+4. Under "Authorised redirect URIs", "+ Add URI": `<BETTER_AUTH_URL>/api/auth/callback/google`, exactly, with `https` and no `/` at the end. (On the dev client, keep `http://localhost:3000/api/auth/callback/google`.)
+5. Save, and copy the client ID and secret into `deploy/.env` (next step). It can take a few minutes before Google uses a change.
+6. While the app is in "Testing" mode (under "Audience" in the same menu), only its test users can sign in: add the Google accounts that should be allowed there too.
 
-   ```sh
-   sudo cp kulturbevakaren-fetch.service kulturbevakaren-fetch.timer /etc/systemd/system/
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now kulturbevakaren-fetch.timer
-   systemctl list-timers 'kulturbevakaren*'                       # shows the next run
-   ```
+### 3. Fill in the settings on the laptop
 
-6. **Sign in** at the `https://` address with an allowed Google account.
+In `deploy/.env` (copy `deploy/.env.example` if there is none). It is ignored by git and never committed:
+
+- `POSTGRES_*` and `DATABASE_URL`: a database password of its own (`openssl rand -base64 24`, letters and digits only is easiest in a URL).
+- `BETTER_AUTH_URL`: the app's `https://` address.
+- `BETTER_AUTH_SECRET`: a new random secret for the server, not the dev one: run `openssl rand -base64 32` and paste the output. It signs the sign-in sessions; changing it later only signs everyone out.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: from step 2.
+- `ALLOWED_EMAILS`: the Google accounts that may sign in, comma-separated.
+- `ANTHROPIC_API_KEY`: a key of its own for the server, created in the Claude Console (https://platform.claude.com → API keys), with a monthly spend limit on its workspace. Without it the app runs without the language model.
+
+### 4. Copy the files
+
+On the laptop, in the repo folder, on `main` after `git pull`:
+
+```sh
+scp deploy/.env <you>@<server>:/opt/kulturbevakaren/.env
+scp deploy/compose.yaml deploy/systemd/kulturbevakaren-fetch.service deploy/systemd/kulturbevakaren-fetch.timer <you>@<server>:/opt/kulturbevakaren/
+```
+
+If the folder is owned by root and scp is refused, copy to your home folder instead (`<you>@<server>:~/`) and move the files on the server: `sudo mv ~/.env ~/compose.yaml ~/kulturbevakaren-fetch.* /opt/kulturbevakaren/`.
+
+### 5. Start the stack
+
+On the server (or let the server's systemd unit for the stack do the `up`):
+
+```sh
+cd /opt/kulturbevakaren
+chmod 600 .env                          # only its owner may read the secrets
+docker compose pull                     # the app image and Postgres
+docker compose up -d                    # starts the database and the app; the app migrates the database
+docker compose ps                       # app and db should become "healthy" within a minute
+curl http://localhost:8082/api/health
+# {"status":"ok","version":"1a2b3c4","database":"ok","sources":{...},"signIn":"enabled","languageModel":"enabled"}
+```
+
+Check that `database` is `ok`, `signIn` and `languageModel` are `enabled`, and every source is `enabled`. If not, the answer says what is missing: see [Settings and missing secrets](#settings-and-missing-secrets). `docker compose logs app` shows why an app does not become healthy.
+
+### 6. Fetch once by hand
+
+On the server (about half a minute):
+
+```sh
+docker compose run --rm fetch-events
+# {"status":"succeeded","inserted":279,"updated":0,"deleted":0,"sources":[...]}
+```
+
+`partial` means a source failed: its `error` is in the line. Until people are added, the job fetches for the default profile.
+
+### 7. Install the timer
+
+On the server, in the folder. If the folder is not `/opt/kulturbevakaren`, first change `WorkingDirectory` in `kulturbevakaren-fetch.service`.
+
+```sh
+sudo cp kulturbevakaren-fetch.service kulturbevakaren-fetch.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now kulturbevakaren-fetch.timer
+systemctl list-timers 'kulturbevakaren*'          # NEXT should be the coming Monday or Thursday at 04:00
+```
+
+This is done once: the timer stays enabled, also across reboots.
+
+### 8. Sign in
+
+In a browser, open `<BETTER_AUTH_URL>` and sign in with an allowed Google account. If Google answers:
+
+- `redirect_uri_mismatch`: the redirect URI in step 2 is missing or differs from `<BETTER_AUTH_URL>/api/auth/callback/google`.
+- "Access blocked" or "app not verified": add the account as a test user (step 2.6).
+- If Google lets you in but you land on the sign-in page again: the account is not in `ALLOWED_EMAILS`. Add it (case does not matter), copy `.env` again and run `docker compose up -d`.
+
+Then add a person. Saving starts a fetch for them; the one-liners appear within a minute or two.
 
 ## Update (every release)
 
@@ -83,7 +134,7 @@ The database, the timer and the files already on the server stay. Only copy what
 2. **Copy what changed**, on the laptop, from the repo folder after `git pull`:
    - a new or changed setting: add it to `deploy/.env` first, then `scp deploy/.env <you>@<server>:/opt/kulturbevakaren/.env`
    - `deploy/compose.yaml`: `scp deploy/compose.yaml <you>@<server>:/opt/kulturbevakaren/`
-   - `deploy/systemd/`: copy both files, then on the server `sudo cp` them to `/etc/systemd/system/` and `sudo systemctl daemon-reload` (as in step 5 above; `enable` is not needed again)
+   - `deploy/systemd/`: copy both files, then on the server `sudo cp` them to `/etc/systemd/system/` and `sudo systemctl daemon-reload` (as in step 7 of the first installation; `enable` is not needed again)
    - nothing changed in `deploy/`: copy nothing
 3. **Start the new version**, on the server:
 

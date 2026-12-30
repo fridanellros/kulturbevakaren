@@ -48,6 +48,8 @@ export const events = pgTable(
     oneLiner: text(),
     /** A hash of the text the one-liner was written from (never the text itself). */
     oneLinerOf: text(),
+    /** The lowest age allowed in, read from the venue's text with the one-liner. */
+    minAge: integer(),
   },
   (table) => [
     unique("events_source_external_id_unique").on(
@@ -206,6 +208,8 @@ export const people = pgTable(
     updatedAt: updated(),
     /** When the user last opened the person's events; newer matches are "new". */
     eventsViewedAt: timestamp({ withTimezone: true }),
+    /** For age limits: compared with an event's minimum age in its year. */
+    birthYear: integer(),
     /** The user themselves ("Du"): created for every user, at most one each. */
     isSelf: boolean().notNull().default(false),
   },

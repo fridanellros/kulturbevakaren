@@ -28,6 +28,7 @@ describe("parseNewPerson", () => {
         giftDate: null,
         freeText: "Opera, gärna matiné.",
         follows: [],
+        birthYear: null,
       },
     });
   });
@@ -39,6 +40,7 @@ describe("parseNewPerson", () => {
           name: "Mormor",
           freeText: "",
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
+          birthYear: null,
         },
         now,
       ),
@@ -52,6 +54,21 @@ describe("parseNewPerson", () => {
         now,
       ),
     ).toEqual({ ok: false, errors: { follows: "Högst 100 tecken per namn." } });
+  });
+
+  it("takes an optional birth year, and refuses one that is not a past year", () => {
+    const fields = { name: "Liv", freeText: "" };
+    expect(parseNewPerson(fields, now)).toMatchObject({
+      person: { birthYear: null },
+    });
+    expect(
+      parseNewPerson({ ...fields, birthYear: " 2016 " }, now),
+    ).toMatchObject({ person: { birthYear: 2016 } });
+    for (const birthYear of ["16", "2099", "år"])
+      expect(parseNewPerson({ ...fields, birthYear }, now)).toEqual({
+        ok: false,
+        errors: { birthYear: "Skriv ett år, t.ex. 2016." },
+      });
   });
 
   it("keeps the gift date only when gift mode is on", () => {
@@ -110,6 +127,7 @@ describe("createPerson and listPeople", () => {
         giftDate: "2027-03-14",
         freeText: "",
         follows: ["Cirkus Cirkör"],
+        birthYear: null,
       },
       now,
     );
@@ -140,6 +158,7 @@ describe("createPerson and listPeople", () => {
         giftDate: null,
         freeText: "jazz, stora band",
         follows: [],
+        birthYear: null,
       },
       now,
     );
@@ -163,6 +182,7 @@ describe("createPerson and listPeople", () => {
         giftDate: null,
         freeText: "Storband och jazz, gärna helger. Inget läskigt.",
         follows: [],
+        birthYear: null,
       },
       now,
       model,

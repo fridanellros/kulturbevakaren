@@ -27,6 +27,11 @@ export interface SearchCriteria {
   from: string;
   /** Words that stop an interest match ("Undviker"); follows still match. */
   avoid?: string[];
+  /**
+   * For age limits: someone younger than an event's minimum age gets no
+   * interest match, and a follow match marked with the limit.
+   */
+  birthYear?: number | null;
 }
 
 /**
@@ -70,6 +75,8 @@ const lower = (text: string) => text.toLocaleLowerCase("sv");
 export interface MatchReason {
   kind: "follows" | "interest";
   label: string;
+  /** The event's minimum age, when the person is younger (follows only). */
+  ageLimit?: number;
 }
 
 /** Whether an event is something the criteria want. */
@@ -82,10 +89,22 @@ export function matchesCriteria(
 
 /** Every followed name and interest that the event matches; none if it has ended. */
 export function matchReasons(
-  event: Pick<CulturalEvent, "title" | "description" | "types" | "endDate">,
+  event: Pick<
+    CulturalEvent,
+    "title" | "description" | "types" | "endDate" | "startDate" | "minAge"
+  >,
   criteria: SearchCriteria,
 ): MatchReason[] {
   if (event.endDate < criteria.from) return [];
+
+  // Age in the year of the event, or of the first day searched when it is
+  // already running: by birth year only, so it can be a year too high.
+  const day = event.startDate > criteria.from ? event.startDate : criteria.from;
+  const tooYoung =
+    criteria.birthYear != null &&
+    event.minAge != null &&
+    Number(day.slice(0, 4)) - criteria.birthYear < event.minAge;
+  const ageLimit = tooYoung ? { ageLimit: event.minAge ?? undefined } : {};
 
   const title = lower(event.title);
   const text = `${title} ${lower(event.description)}`;
@@ -95,11 +114,12 @@ export function matchReasons(
   return [
     ...criteria.follows
       .filter((name) => title.includes(lower(name)))
-      .map((label) => ({ kind: "follows" as const, label })),
+      .map((label) => ({ kind: "follows" as const, label, ...ageLimit })),
     ...criteria.interests
       .filter(
         (interest) =>
           !avoided &&
+          !tooYoung &&
           event.types.some((type) => interest.types.includes(type)) &&
           (interest.words.length === 0 ||
             interest.words.some((word) => text.includes(lower(word)))),

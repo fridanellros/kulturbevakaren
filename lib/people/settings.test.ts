@@ -25,6 +25,7 @@ const valid = {
   name: "Liv",
   freeText: "jazz",
   follows: ["Nils Landgren"],
+  birthYear: null,
   types: ["concert"],
 };
 
@@ -35,6 +36,7 @@ describe("parsePersonSettings", () => {
         {
           ...valid,
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
+          birthYear: null,
           types: ["dance", "juggling", "concert", "dance"],
         },
         now,
@@ -46,6 +48,7 @@ describe("parsePersonSettings", () => {
         giftDate: null,
         freeText: "jazz",
         follows: ["Cirkus Cirkör", "Nils Landgren"],
+        birthYear: null,
         types: ["dance", "concert"],
       },
     });
@@ -109,6 +112,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
           giftDate: "2027-03-14",
           freeText: "jazz, stora band",
           follows: ["Cirkus Cirkör"],
+          birthYear: null,
           types: ["concert"],
         },
         later,
@@ -119,6 +123,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
     expect(row).toMatchObject({
       giftDate: "2027-03-14",
       follows: ["Cirkus Cirkör"],
+      birthYear: null,
       types: ["concert"],
       updatedAt: later,
     });

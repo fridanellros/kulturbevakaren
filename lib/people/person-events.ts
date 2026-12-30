@@ -151,7 +151,13 @@ function nextDate(
 function why(reasons: MatchReason[]): string {
   const follows = reasons.filter((reason) => reason.kind === "follows");
   const list = (items: MatchReason[]) =>
-    items.map((reason) => reason.label).join(", ");
+    items
+      .map((reason) =>
+        reason.ageLimit
+          ? `${reason.label} (från ${reason.ageLimit} år)`
+          : reason.label,
+      )
+      .join(", ");
   return follows.length > 0 ? `Följer ${list(follows)}` : list(reasons);
 }
 

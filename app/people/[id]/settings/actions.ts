@@ -26,6 +26,7 @@ export interface SettingsState {
     gift?: string;
     giftDate?: string;
     freeText?: string;
+    birthYear?: string;
     follows: string[];
     types: string[];
   };
@@ -57,7 +58,13 @@ export async function savePersonSettingsAction(
     follows: all("follows"),
     types: all("types"),
   };
-  for (const key of ["name", "gift", "giftDate", "freeText"] as const) {
+  for (const key of [
+    "name",
+    "gift",
+    "giftDate",
+    "freeText",
+    "birthYear",
+  ] as const) {
     const value = text(key);
     if (value !== undefined) values[key] = value;
   }

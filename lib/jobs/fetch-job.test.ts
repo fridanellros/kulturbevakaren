@@ -394,7 +394,10 @@ describe("runFetchJob writing one-liners", () => {
     );
 
   it("writes a one-liner for each matched event when there is a model, and reports how it went", async () => {
-    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+    const { model, prompts } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+    });
 
     const result = await runFetchJob(db, {
       criteria: anyTheatre,
@@ -413,7 +416,10 @@ describe("runFetchJob writing one-liners", () => {
   });
 
   it("does not ask for events that do not match", async () => {
-    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+    const { model, prompts } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+    });
 
     await runFetchJob(db, {
       criteria: { ...anyTheatre, interests: [] },

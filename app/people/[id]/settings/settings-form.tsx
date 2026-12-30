@@ -121,6 +121,26 @@ export function SettingsForm({
           />
           {error("name")}
         </div>
+        <div className="field">
+          <label htmlFor="birthYear">Födelseår (frivilligt)</label>
+          <input
+            id="birthYear"
+            name="birthYear"
+            inputMode="numeric"
+            pattern="[0-9]{4}"
+            maxLength={4}
+            defaultValue={
+              values?.birthYear ?? person.birthYear?.toString() ?? ""
+            }
+            {...invalid("birthYear")}
+          />
+          {error("birthYear") ?? (
+            <span className="hint">
+              Evenemang med högre åldersgräns visas bara för dem personen
+              följer, och märks då.
+            </span>
+          )}
+        </div>
 
         <FollowsField
           follows={follows}

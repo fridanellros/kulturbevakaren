@@ -168,11 +168,12 @@ async function run(
   // Ageing only depends on the date, so it runs even if sources failed.
   const deleted =
     unmatched + (await deleteEndedEvents(db, stockholmToday(now())));
-  await updateMatches(db, now());
-  // After the deletions, so only events that are still stored are asked for.
+  // After the deletions, so only events that are still stored are asked for,
+  // and before matching, which uses the age limits read with them.
   const oneLiners = model
     ? await writeOneLiners(db, model, matched)
     : undefined;
+  await updateMatches(db, now());
 
   const succeeded = results.filter((result) => result.status === "succeeded");
   const failed = results.filter((result) => result.status === "failed");

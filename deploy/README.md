@@ -7,7 +7,7 @@ Images are built by `.github/workflows/deploy.yml` after every merge to `main` a
 - `main`: always the latest version
 - `sha-<commit>`: one fixed tag per version, e.g. `sha-1a2b3c4`
 
-The app container migrates the database by itself when it starts. Updates are manual for now; automatic updates with rollback are a later roadmap step.
+The app container migrates the database by itself when it starts. The server is not ours, so releases are always by hand: copy what changed with scp, pull the new image, check the health. Nothing updates by itself.
 
 ## Files on the server
 
@@ -101,7 +101,13 @@ Run it right away, outside the timer: press **Hämta evenemang nu** on the app's
 sudo systemctl start kulturbevakaren-fetch.service
 ```
 
-## Update to the latest version
+## Update to the latest version (a release)
+
+1. Read the pull requests since the last release. Copy what they changed to the server, from the laptop's checkout of the repo:
+   - a new or changed setting: add it to `deploy/.env` first, then `scp deploy/.env <you>@<server>:/opt/kulturbevakaren/.env`
+   - `deploy/compose.yaml`: `scp deploy/compose.yaml <you>@<server>:/opt/kulturbevakaren/compose.yaml`
+   - `deploy/systemd/`: see [The fetch job](#the-fetch-job)
+2. On the server:
 
 ```sh
 curl http://localhost:8082/api/health   # note the current version, in case you need to roll back

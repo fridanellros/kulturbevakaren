@@ -210,7 +210,8 @@ export function SettingsForm({
           Spara
         </button>
       </form>
-      <DeletePerson person={person} remove={remove} />
+      {/* The user's own person would only come back: it cannot be deleted. */}
+      {!person.isSelf && <DeletePerson person={person} remove={remove} />}
     </main>
   );
 }

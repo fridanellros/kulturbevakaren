@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
+import { updateMatches } from "@/lib/people/matches";
 import {
   createPerson,
   type NewPerson,
@@ -21,8 +22,8 @@ export interface NewPersonState {
 }
 
 /**
- * Creates a person for the signed-in user from the "Ny person" form, then
- * goes home. Checks sign-in itself, as any Server Action can be called with
+ * Creates a person for the signed-in user from the "Ny person" form, finds
+ * their matches among the stored events, then goes home. Checks sign-in itself, as any Server Action can be called with
  * a plain POST.
  */
 export async function createPersonAction(
@@ -41,11 +42,9 @@ export async function createPersonAction(
   const parsed = parseNewPerson(values, now);
   if (!parsed.ok) return { errors: parsed.errors, values };
 
-  await createPerson(
-    getDb(loadConfig().databaseUrl),
-    user.id,
-    parsed.person,
-    now,
-  );
+  const db = getDb(loadConfig().databaseUrl);
+  const personId = await createPerson(db, user.id, parsed.person, now);
+  // From what is already stored; the next fetch adds what is new.
+  await updateMatches(db, now, { personId });
   redirect("/");
 }

@@ -2,7 +2,9 @@
 import { redirect } from "next/navigation";
 import { inject } from "vitest";
 import { getSignedInUser } from "@/lib/auth/session";
-import { people, users } from "@/lib/db/schema";
+import { people, personEvents, users } from "@/lib/db/schema";
+import { upsertEvents } from "@/lib/events/store";
+import { makeEvent } from "@/test/factories";
 import { setupTestDb } from "@/test/db";
 import { createPersonAction } from "./actions";
 
@@ -66,5 +68,24 @@ describe("createPersonAction", () => {
         name,
       })),
     ).toEqual([{ userId: "u1", name: "Mormor" }]);
+  });
+
+  it("gives the new person their matches among the stored events at once", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          title: "Nils Landgren Funk Unit",
+          endDate: "2099-01-01",
+        }),
+      ],
+      new Date(),
+    );
+
+    await expect(
+      createPersonAction({}, form({ name: "Mormor" })),
+    ).rejects.toThrow("redirect to /");
+
+    expect(await db.select().from(personEvents)).toHaveLength(1);
   });
 });

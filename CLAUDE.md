@@ -16,6 +16,7 @@ Update or remove this section when the items are done.
 **Next, with the user** (a larger change: plan first):
 
 - **Newsletters as a source**, the user's idea: a mailbox only the app reads (for example a new Gmail account with an app password, read over IMAP in each job run, its login a feature setting in `deploy/.env`), subscribed to the general "new concerts" newsletters of Ticketmaster and Live Nation. Facts only (artist, date, city, venue, link), the region from the city, matched against everyone's follows, for the "Visa även utanför Stor-Stockholm" switch. Fragile HTML: the source fails clearly when a newsletter gives no events. The user sets up the mailbox.
+- Kungliga Musikhögskolan (KMH) as a source (step 16), the user's suggestion.
 - Then Tickster once there is a key, step 15, or the open questions.
 
 **Decided 2026-12-30:**
@@ -211,4 +212,5 @@ Tick off here when a step is done.
 - ~~13. Automatic updates on the server, with health check and rollback~~ Dropped (2026-12-30): the server is not ours, so releases stay manual (scp, `deploy/README.md`).
 - [x] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest
-- [ ] 16. Every other source we can find. Done (PRs #52–#58, to merge): Liljevalchs, Moderna Museet, Bonniers Konsthall, Fotografiska, Millesgården, Kulturhuset i Ytterjärna, Kulturhuset Stadsteatern (a general schema.org reader; its first full read spread over several runs, then only pages the sitemap says have changed), and regions with follows from elsewhere (#60). Left: newsletters for Ticketmaster and Live Nation (no API key for us), Tickster (key requested), Operan (ask for a feed), Gothenburg (no open API) and more
+- [ ] 16. Every other source we can find. Done (PRs #52–#58, to merge): Liljevalchs, Moderna Museet, Bonniers Konsthall, Fotografiska, Millesgården, Kulturhuset i Ytterjärna, Kulturhuset Stadsteatern (a general schema.org reader; its first full read spread over several runs, then only pages the sitemap says have changed), and regions with follows from elsewhere (#60). Left: Kungliga Musikhögskolan (KMH, `kmh.se`: its concerts, many free; not looked at yet, the user's suggestion 2026-12-30), newsletters for Ticketmaster and Live Nation (no API key for us), Tickster (key requested), Operan (ask for a feed), Gothenburg (no open API) and more
+- [ ] 17. Look for more sources now and then: venues, schools, festivals and ticket services in Stockholm (and Gothenburg) that the family would want, each checked for an API, terms and `robots.txt` before it is added as in step 16

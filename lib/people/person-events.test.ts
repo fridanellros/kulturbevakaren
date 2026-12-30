@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
-import { people, personEvents, users } from "@/lib/db/schema";
+import { events, people, personEvents, users } from "@/lib/db/schema";
 import { upsertEvents } from "@/lib/events/store";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
@@ -82,6 +82,8 @@ describe("getPersonEvents", () => {
           url: "https://example.com/landgren",
           date: "2027-01-20",
           why: "Följer Nils Landgren",
+          oneLiner: null,
+          textBy: null,
           saved: false,
         },
       ],
@@ -117,6 +119,33 @@ describe("getPersonEvents", () => {
       when: "",
       avoid: ["skräck"],
     });
+  });
+
+  it("shows the one-liner, and whose text it was adapted from when their licence asks for credit", async () => {
+    await db
+      .update(events)
+      .set({ source: "fasching", oneLiner: "Funk med trombon." })
+      .where(eq(events.externalId, "landgren"));
+    await db
+      .update(events)
+      .set({ oneLiner: "Dans för barn." })
+      .where(eq(events.externalId, "balett"));
+
+    const view = await getPersonEvents(db, "u1", personId, now);
+
+    expect(view?.follows[0]).toMatchObject({
+      oneLiner: "Funk med trombon.",
+      textBy: null,
+    });
+    expect(
+      view?.interests.find((card) => card.title === "Barnens balett"),
+    ).toMatchObject({
+      oneLiner: "Dans för barn.",
+      textBy: "Stockholm Business Region AB (Visit Stockholm)",
+    });
+    expect(
+      view?.interests.find((card) => card.title === "Barnteater i stan"),
+    ).toMatchObject({ oneLiner: null, textBy: null });
   });
 
   it("shows nothing of another user's person", async () => {

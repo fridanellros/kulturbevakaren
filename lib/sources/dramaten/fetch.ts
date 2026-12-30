@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type SearchCriteria, wantedTypes } from "@/lib/events/criteria";
 import { stockholmDateTime } from "@/lib/events/dates";
 import type { CulturalEvent } from "@/lib/events/types";
+import { htmlToText } from "../html";
 import { type Fetch, getText, type HttpOptions } from "../http";
 
 const SITE = "https://www.dramaten.se";
@@ -24,6 +25,8 @@ const listSchema = z.object({
 });
 
 const productionSchema = z.object({
+  /** Read for the one-liner only, never stored. */
+  description: z.string().nullish(),
   performances: z
     .array(
       z.object({
@@ -61,6 +64,7 @@ async function pageContent<T>(
  * lists the productions, and each production's page has its performances, so
  * a read is one request per production, made one at a time with a pause.
  * Facts only; the categories (such as "Barn & unga") become the description.
+ * The page's own description is passed on as `sourceText`, for the one-liner.
  * School performances are left out.
  */
 export async function fetchDramatenEvents(
@@ -106,6 +110,7 @@ export async function fetchDramatenEvents(
     if (!first || !last) continue;
 
     const stage = production.location || first.stage;
+    const text = htmlToText(page.description ?? "");
     events.push({
       source: "dramaten",
       externalId: String(production.id),
@@ -118,6 +123,7 @@ export async function fetchDramatenEvents(
       url,
       types: ["theatre"],
       performances: [...new Set(performances.map((p) => p.at))],
+      ...(text && { sourceText: text }),
     });
   }
 

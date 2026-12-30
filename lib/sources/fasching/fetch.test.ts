@@ -7,7 +7,7 @@ import { fetchFaschingEvents } from "./fetch";
 
 const BASE = "https://www.fasching.se/wp-json/wp/v2/posts";
 const QUERY =
-  "lang=sv&per_page=3&after=2025-06-30T00:00:00&_fields=id,link,title,meta.dates";
+  "lang=sv&per_page=3&after=2025-06-30T00:00:00&_fields=id,link,title,excerpt,content,meta.dates";
 
 const responses: Record<string, unknown> = {
   [`${BASE}?${QUERY}&offset=0`]: page1,
@@ -68,6 +68,16 @@ describe("fetchFaschingEvents", () => {
         "2026-12-05T20:00:00+01:00",
       ],
     });
+  });
+
+  it("reads the post's excerpt and text for the one-liner, as plain text", async () => {
+    const events = await fetchFrom("2026-11-30");
+
+    expect(
+      events.find((event) => event.externalId === "17963")?.sourceText,
+    ).toBe(
+      "Exempeltext: storband med ”swing”. Exempeltext om konserten, två set med paus. Gästsolist.",
+    );
   });
 
   it("leaves out performances before the from date, and concerts that have all been", async () => {

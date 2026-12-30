@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { stockholmDateTime } from "@/lib/events/dates";
 import type { CulturalEvent } from "@/lib/events/types";
-import { decodeHtml } from "../html";
+import { decodeHtml, htmlToText } from "../html";
 
 /**
  * The parts of a Fasching post that we use. A post that is not a concert has
@@ -12,6 +12,9 @@ const postsSchema = z.array(
     id: z.number().int(),
     link: z.string(),
     title: z.object({ rendered: z.string() }),
+    // Read for the one-liner only, never stored.
+    excerpt: z.object({ rendered: z.string() }).nullish(),
+    content: z.object({ rendered: z.string() }).nullish(),
     meta: z.object({
       dates: z
         .array(
@@ -27,7 +30,8 @@ const postsSchema = z.array(
 
 /**
  * Turns a page of Fasching posts into concerts, one per post with each
- * performance from `from` (YYYY-MM-DD) on. Facts only: no description.
+ * performance from `from` (YYYY-MM-DD) on. Facts only: no description. The
+ * post's own text is passed on as `sourceText`, for the one-liner.
  */
 export function parsePosts(json: unknown, from: string): CulturalEvent[] {
   const result = postsSchema.safeParse(json);
@@ -49,6 +53,9 @@ export function parsePosts(json: unknown, from: string): CulturalEvent[] {
     const first = performances[0];
     const last = performances.at(-1);
     if (!first || !last) return [];
+    const text = htmlToText(
+      `${post.excerpt?.rendered ?? ""} ${post.content?.rendered ?? ""}`,
+    );
 
     return [
       {
@@ -63,6 +70,7 @@ export function parsePosts(json: unknown, from: string): CulturalEvent[] {
         url: post.link,
         types: ["concert"],
         performances: performances.map((date) => date.at),
+        ...(text && { sourceText: text }),
       },
     ];
   });

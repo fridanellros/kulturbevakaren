@@ -12,6 +12,9 @@ import {
   deleteEventsNotIn,
   upsertEvents,
 } from "@/lib/events/store";
+import { type OneLinerResult, writeOneLiners } from "@/lib/events/one-liners";
+import type { CulturalEvent } from "@/lib/events/types";
+import type { LanguageModel } from "@/lib/llm/tasks";
 import { criteriaForEveryone, updateMatches } from "@/lib/people/matches";
 import type { ResolvedSource } from "@/lib/sources/registry";
 
@@ -49,6 +52,8 @@ export type FetchJobResult =
       updated: number;
       deleted: number;
       sources: SourceRunResult[];
+      /** Only when there is a language model. */
+      oneLiners?: OneLinerResult;
     }
   | { status: "skipped" };
 
@@ -56,6 +61,8 @@ export interface FetchJobOptions {
   sources: ResolvedSource[];
   /** What to gather. Normally left out: what all people want (see criteriaForEveryone). */
   criteria?: SearchCriteria;
+  /** Writes a one-liner for each new matched event; none without it. */
+  model?: LanguageModel | null;
   now?: () => Date;
 }
 
@@ -68,7 +75,7 @@ export interface FetchJobOptions {
  */
 export async function runFetchJob(
   db: Db,
-  { sources, criteria, now = () => new Date() }: FetchJobOptions,
+  { sources, criteria, model = null, now = () => new Date() }: FetchJobOptions,
 ): Promise<FetchJobResult> {
   // An advisory lock belongs to one connection, so hold one for the whole run.
   const lockConnection = await db.$client.connect();
@@ -84,6 +91,7 @@ export async function runFetchJob(
         db,
         sources,
         criteria ?? (await criteriaForEveryone(db, now())),
+        model,
         now,
       );
     } finally {
@@ -100,6 +108,7 @@ async function run(
   db: Db,
   sources: ResolvedSource[],
   criteria: SearchCriteria,
+  model: LanguageModel | null,
   now: () => Date,
 ): Promise<FetchJobResult> {
   const [created] = await db
@@ -111,6 +120,7 @@ async function run(
   const fingerprint = criteriaFingerprint(criteria);
   const earlier = await earlierRuns(db);
   const results: SourceRunResult[] = [];
+  const matched: CulturalEvent[] = [];
   let unmatched = 0;
   for (const source of sources) {
     if (source.status === "disabled") {
@@ -131,6 +141,7 @@ async function run(
         matchesCriteria(event, criteria),
       );
       const { inserted, updated } = await upsertEvents(db, matches, now());
+      matched.push(...matches);
       // Only after a successful full read: a source that is down keeps its
       // events, and a read of what is new cannot tell what has gone.
       if (mode === "full") {
@@ -158,6 +169,10 @@ async function run(
   const deleted =
     unmatched + (await deleteEndedEvents(db, stockholmToday(now())));
   await updateMatches(db, now());
+  // After the deletions, so only events that are still stored are asked for.
+  const oneLiners = model
+    ? await writeOneLiners(db, model, matched)
+    : undefined;
 
   const succeeded = results.filter((result) => result.status === "succeeded");
   const failed = results.filter((result) => result.status === "failed");
@@ -186,7 +201,14 @@ async function run(
       sources: results,
     })
     .where(eq(fetchRuns.id, created.id));
-  return { status, inserted, updated, deleted, sources: results };
+  return {
+    status,
+    inserted,
+    updated,
+    deleted,
+    sources: results,
+    ...(oneLiners && { oneLiners }),
+  };
 }
 
 type EarlierRun = { startedAt: Date; sources: SourceRunResult[] | null };

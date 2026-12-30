@@ -85,6 +85,17 @@ describe("fetchDramatenEvents", () => {
     expect(byTitle("Allt förutom en stoner")?.description).toBe("");
   });
 
+  it("reads the production's description for the one-liner, as plain text", async () => {
+    const events = await fetchFrom("2026-12-30");
+
+    expect(events.find((e) => e.title === "Amnesi")?.sourceText).toBe(
+      "Exempeltext om en föreställning för barn. Cirka 45 minuter.",
+    );
+    expect(events.find((e) => e.title === "Hamlet")).not.toHaveProperty(
+      "sourceText",
+    );
+  });
+
   it("asks nothing when nobody wants theatre or follows anyone", async () => {
     const asked: string[] = [];
     const concerts: SearchCriteria = {

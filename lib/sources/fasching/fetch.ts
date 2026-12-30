@@ -50,7 +50,7 @@ export async function fetchFaschingEvents(
 
   const after = monthsBefore(criteria.from, MONTHS_BACK);
   const changed = since ? `&modified_after=${since.toISOString()}` : "";
-  const query = `lang=sv&per_page=${pageSize}&after=${after}T00:00:00&_fields=id,link,title,meta.dates${changed}`;
+  const query = `lang=sv&per_page=${pageSize}&after=${after}T00:00:00&_fields=id,link,title,excerpt,content,meta.dates${changed}`;
   const events: CulturalEvent[] = [];
 
   for (let offset = 0; ; offset += pageSize) {

@@ -12,9 +12,9 @@ const listing = readFileSync(
 
 const responses: Record<string, () => Response> = {
   "https://folkoperan.se/kop-biljetter/": () => new Response(listing),
-  "https://folkoperan.se/wp-json/wp/v2/fo_production?per_page=100&_fields=title,link":
+  "https://folkoperan.se/wp-json/wp/v2/fo_production?per_page=100&_fields=title,link,content":
     () => Response.json(productions),
-  "https://folkoperan.se/wp-json/wp/v2/fo_production_show?per_page=100&_fields=title,link":
+  "https://folkoperan.se/wp-json/wp/v2/fo_production_show?per_page=100&_fields=title,link,content":
     () => Response.json(shows),
 };
 
@@ -62,6 +62,14 @@ describe("fetchFolkoperanEvents", () => {
         "2027-02-07T15:00:00+01:00",
       ],
     });
+  });
+
+  it("reads the production's text for the one-liner, as plain text", async () => {
+    const events = await fetchAll();
+
+    expect(events.find((e) => e.title === "Falstaff")?.sourceText).toBe(
+      "Exempelrubrik Exempeltext om en komisk opera. Rekommenderas från 12 år.",
+    );
   });
 
   it("lists each performance once, even when the page shows it twice", async () => {

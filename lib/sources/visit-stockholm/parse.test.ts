@@ -20,6 +20,8 @@ describe("parseEventsPage", () => {
       url: "https://www.dramaten.se/repertoar/faglarna",
       types: ["theatre"],
       performances: [],
+      // The same CC BY text, handed over for the one-liner.
+      sourceText: expect.stringMatching(/^Fåglarna är en nyskriven pjäs/),
     });
   });
 

@@ -17,6 +17,7 @@ import type { CulturalEvent } from "@/lib/events/types";
 import type { ResolvedSource } from "@/lib/sources/registry";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
+import { fakeModel } from "@/test/fake-model";
 import { runFetchJob } from "./fetch-job";
 
 const db = setupTestDb();
@@ -375,6 +376,82 @@ describe("runFetchJob", () => {
       ).status,
     ).toBe("succeeded");
     expect(await db.select().from(fetchRuns)).toHaveLength(2);
+  });
+});
+
+describe("runFetchJob writing one-liners", () => {
+  const withText = (id: string, ...externalIds: string[]) =>
+    source(id, async () =>
+      externalIds.map((externalId) =>
+        makeEvent({
+          source: id,
+          externalId,
+          description: "",
+          sourceText: `Exempeltext om ${externalId}.`,
+        }),
+      ),
+    );
+
+  it("writes a one-liner for each matched event when there is a model, and reports how it went", async () => {
+    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [withText("a", "one", "two")],
+      model,
+      now,
+    });
+
+    expect(result).toMatchObject({ oneLiners: { written: 2, failed: 0 } });
+    expect(prompts).toHaveLength(2);
+    expect(
+      (await db.select({ oneLiner: events.oneLiner }).from(events)).map(
+        (row) => row.oneLiner,
+      ),
+    ).toEqual(["En mening.", "En mening."]);
+  });
+
+  it("does not ask for events that do not match", async () => {
+    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+
+    await runFetchJob(db, {
+      criteria: { ...anyTheatre, interests: [] },
+      sources: [withText("a", "one")],
+      model,
+      now,
+    });
+
+    expect(prompts).toHaveLength(0);
+  });
+
+  it("still succeeds when the model fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { model } = fakeModel(new Error("overloaded"));
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [withText("a", "one")],
+      model,
+      now,
+    });
+
+    expect(result).toMatchObject({
+      status: "succeeded",
+      inserted: 1,
+      oneLiners: { written: 0, failed: 1 },
+    });
+    vi.restoreAllMocks();
+  });
+
+  it("writes none without a model", async () => {
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [withText("a", "one")],
+      now,
+    });
+
+    expect(result).not.toHaveProperty("oneLiners");
+    expect((await db.select().from(events))[0]?.oneLiner).toBeNull();
   });
 });
 

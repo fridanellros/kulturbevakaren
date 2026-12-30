@@ -34,4 +34,10 @@ export interface CulturalEvent {
    * (2027-01-14T19:00:00+01:00), in order. Empty when the source gives only a date range.
    */
   performances: string[];
+  /**
+   * The venue's own text, read while fetching so the language model can write
+   * a one-liner from it (step 14), and never stored. Left out when the
+   * source has no text. Visit Stockholm hands over its description (CC BY).
+   */
+  sourceText?: string;
 }

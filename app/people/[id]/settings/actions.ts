@@ -83,7 +83,10 @@ export async function savePersonSettingsAction(
 
   after(async () => {
     try {
-      await runFetchJob(db, { sources: resolveSources(config) });
+      await runFetchJob(db, {
+        sources: resolveSources(config),
+        model: claudeFromConfig(config.languageModel),
+      });
     } catch (error) {
       console.error("The fetch after saving settings failed:", error);
     }

@@ -18,6 +18,8 @@ export interface PersonSearch {
   /** How the free text was read; null for people saved before step 14. */
   reading?: Reading | null;
   birthYear?: number | null;
+  region?: string;
+  followsElsewhere?: boolean;
 }
 
 /**
@@ -42,6 +44,8 @@ export function personCriteria(
     from: person.giftDate && person.giftDate > today ? person.giftDate : today,
     avoid: person.reading?.avoid ?? [],
     birthYear: person.birthYear,
+    region: person.region,
+    elsewhere: person.followsElsewhere,
   };
 }
 
@@ -103,6 +107,8 @@ export async function updateMatches(
       startDate: events.startDate,
       endDate: events.endDate,
       minAge: events.minAge,
+      city: events.city,
+      region: events.region,
     })
     .from(events);
 

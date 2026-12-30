@@ -23,6 +23,11 @@ export interface CulturalEvent {
   description: string;
   venueName: string | null;
   city: string | null;
+  /**
+   * Where the event is ("stockholm", "sverige", "norden"). A local source
+   * leaves it out: the job puts its events in the source's region.
+   */
+  region?: string | null;
   /** ISO date, YYYY-MM-DD. */
   startDate: string;
   /** ISO date, YYYY-MM-DD. */

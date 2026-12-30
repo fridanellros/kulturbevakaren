@@ -140,9 +140,13 @@ async function run(
       const fetched = await source.fetchEvents(criteria, since, {
         pages: dbPageCache(db, source.id, now()),
       });
-      const matches = fetched.filter((event) =>
-        matchesCriteria(event, criteria),
-      );
+      const matches = fetched
+        .map((event) =>
+          event.region === undefined && source.region
+            ? { ...event, region: source.region }
+            : event,
+        )
+        .filter((event) => matchesCriteria(event, criteria));
       const { inserted, updated } = await upsertEvents(db, matches, now());
       matched.push(...matches);
       // Only after a successful full read: a source that is down keeps its

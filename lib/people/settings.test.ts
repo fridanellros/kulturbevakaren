@@ -25,6 +25,7 @@ const valid = {
   freeText: "jazz",
   follows: ["Nils Landgren"],
   birthYear: null,
+  followsElsewhere: false,
 };
 
 describe("parsePersonSettings", () => {
@@ -35,6 +36,7 @@ describe("parsePersonSettings", () => {
           ...valid,
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
           birthYear: null,
+          followsElsewhere: false,
         },
         now,
       ),
@@ -46,6 +48,7 @@ describe("parsePersonSettings", () => {
         freeText: "jazz",
         follows: ["Cirkus Cirkör", "Nils Landgren"],
         birthYear: null,
+        followsElsewhere: false,
       },
     });
   });
@@ -108,6 +111,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
           freeText: "jazz, stora band",
           follows: ["Cirkus Cirkör"],
           birthYear: null,
+          followsElsewhere: false,
         },
         later,
       ),
@@ -118,6 +122,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
       giftDate: "2027-03-14",
       follows: ["Cirkus Cirkör"],
       birthYear: null,
+      followsElsewhere: false,
       updatedAt: later,
     });
     expect(row?.interests.map((interest) => interest.label)).toEqual([

@@ -18,6 +18,8 @@ export interface NewPerson {
   follows: string[];
   /** For age limits; null when not given. */
   birthYear: number | null;
+  /** Also follows from outside the region (Sweden and the Nordics). */
+  followsElsewhere: boolean;
 }
 
 export type ParsedPerson =
@@ -57,6 +59,7 @@ export function parseNewPerson(
     freeText?: unknown;
     follows?: unknown[];
     birthYear?: unknown;
+    followsElsewhere?: unknown;
   },
   now: Date,
 ): ParsedPerson {
@@ -104,7 +107,17 @@ export function parseNewPerson(
 
   return Object.keys(errors).length > 0
     ? { ok: false, errors }
-    : { ok: true, person: { name, giftDate, freeText, follows, birthYear } };
+    : {
+        ok: true,
+        person: {
+          name,
+          giftDate,
+          freeText,
+          follows,
+          birthYear,
+          followsElsewhere: fields.followsElsewhere === "on",
+        },
+      };
 }
 
 /** A real calendar day written YYYY-MM-DD (so not 2027-02-30). */
@@ -177,6 +190,7 @@ export async function ensureSelf(
         follows: PERSON_TEMPLATE.follows,
         freeText: "",
         birthYear: null,
+        followsElsewhere: false,
       },
       now,
       model,

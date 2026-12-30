@@ -32,7 +32,7 @@ describe("NewPersonForm", () => {
     expect(year).toHaveAttribute("name", "birthYear");
     expect(
       screen.getByText(
-        "Evenemang med högre åldersgräns visas bara för dem personen följer, och märks då.",
+        "Evenemang med högre åldersgräns visas bara om personen följer artisten, och märks då.",
       ),
     ).toBeInTheDocument();
   });

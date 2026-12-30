@@ -54,6 +54,8 @@ export interface PersonEventsView {
   follows: EventCard[];
   /** Matches only interests ("Passar intressen"). */
   interests: EventCard[];
+  /** Matches a follow outside the person's region, when they want those. */
+  elsewhere: EventCard[];
 }
 
 /** A person that belongs to the user, or nothing. */
@@ -136,14 +138,16 @@ export async function getPersonEvents(
           ongoing: until !== null && row.startDate <= today,
         },
         follows: row.reasons.some((reason) => reason.kind === "follows"),
+        elsewhere: row.reasons.some((reason) => reason.elsewhere),
       };
     })
     .sort((a, b) => order(a.card).localeCompare(order(b.card)));
   return {
     person: { id: person.id, name: person.name },
     search,
-    follows: cards.filter((c) => c.follows).map((c) => c.card),
+    follows: cards.filter((c) => c.follows && !c.elsewhere).map((c) => c.card),
     interests: cards.filter((c) => !c.follows).map((c) => c.card),
+    elsewhere: cards.filter((c) => c.elsewhere).map((c) => c.card),
   };
 }
 
@@ -178,7 +182,10 @@ function why(reasons: MatchReason[]): string {
           : reason.label,
       )
       .join(", ");
-  return follows.length > 0 ? `Följer ${list(follows)}` : list(reasons);
+  const where = follows.find((reason) => reason.elsewhere)?.elsewhere;
+  return follows.length > 0
+    ? `Följer ${list(follows)}${where ? `, i ${where}` : ""}`
+    : list(reasons);
 }
 
 /** Saves or unsaves an event (the star). False if it is not the user's match. */

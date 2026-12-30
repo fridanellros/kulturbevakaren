@@ -50,6 +50,11 @@ export const events = pgTable(
     oneLinerOf: text(),
     /** The lowest age allowed in, read from the venue's text with the one-liner. */
     minAge: integer(),
+    /**
+     * Where the event is ("stockholm", "sverige", "norden"): a local source's
+     * region, or what a national source says. Null when not known.
+     */
+    region: text(),
   },
   (table) => [
     unique("events_source_external_id_unique").on(
@@ -210,6 +215,10 @@ export const people = pgTable(
     eventsViewedAt: timestamp({ withTimezone: true }),
     /** For age limits: compared with an event's minimum age in its year. */
     birthYear: integer(),
+    /** The region whose events the person wants ("stockholm"). */
+    region: text().notNull().default("stockholm"),
+    /** Also follows from outside the region (Sweden and the Nordics). */
+    followsElsewhere: boolean().notNull().default(false),
     /** The user themselves ("Du"): created for every user, at most one each. */
     isSelf: boolean().notNull().default(false),
   },

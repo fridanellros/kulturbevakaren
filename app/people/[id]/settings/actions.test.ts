@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { after } from "next/server";
@@ -116,13 +117,18 @@ describe("savePersonSettingsAction", () => {
       new Date(),
     );
 
-    await expect(savePersonSettingsAction({}, form(valid))).rejects.toThrow(
-      `redirect to /people/${personId}`,
-    );
+    await expect(
+      savePersonSettingsAction({}, form({ ...valid, followsElsewhere: "on" })),
+    ).rejects.toThrow(`redirect to /people/${personId}`);
 
     expect(redirect).toHaveBeenCalledWith(`/people/${personId}`);
     expect(await follows()).toEqual(["Cirkus Cirkör"]);
     expect(await db.select().from(personEvents)).toHaveLength(1);
+    const [saved] = await db
+      .select({ followsElsewhere: people.followsElsewhere })
+      .from(people)
+      .where(eq(people.id, personId));
+    expect(saved?.followsElsewhere).toBe(true);
 
     // The fetch runs after the response: run what was handed to after().
     expect(after).toHaveBeenCalledTimes(1);

@@ -29,6 +29,7 @@ describe("parseNewPerson", () => {
         freeText: "Opera, gärna matiné.",
         follows: [],
         birthYear: null,
+        followsElsewhere: false,
       },
     });
   });
@@ -41,6 +42,7 @@ describe("parseNewPerson", () => {
           freeText: "",
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
           birthYear: null,
+          followsElsewhere: false,
         },
         now,
       ),
@@ -69,6 +71,16 @@ describe("parseNewPerson", () => {
         ok: false,
         errors: { birthYear: "Skriv ett år, t.ex. 2016." },
       });
+  });
+
+  it("wants follows from outside the region only when the box is ticked", () => {
+    const parsed = (followsElsewhere?: string) =>
+      parseNewPerson({ name: "Mormor", followsElsewhere }, now);
+
+    expect(parsed("on")).toMatchObject({
+      person: { followsElsewhere: true },
+    });
+    expect(parsed()).toMatchObject({ person: { followsElsewhere: false } });
   });
 
   it("keeps the gift date only when gift mode is on", () => {
@@ -128,6 +140,7 @@ describe("createPerson and listPeople", () => {
         freeText: "",
         follows: ["Cirkus Cirkör"],
         birthYear: null,
+        followsElsewhere: false,
       },
       now,
     );
@@ -159,6 +172,7 @@ describe("createPerson and listPeople", () => {
         freeText: "jazz, stora band",
         follows: [],
         birthYear: null,
+        followsElsewhere: false,
       },
       now,
     );
@@ -183,6 +197,7 @@ describe("createPerson and listPeople", () => {
         freeText: "Storband och jazz, gärna helger. Inget läskigt.",
         follows: [],
         birthYear: null,
+        followsElsewhere: false,
       },
       now,
       model,

@@ -87,6 +87,12 @@
           "additional_info": "Åldersgräns: Under 18 är välkomna i målsmans sällskap"
         }
       ]
+    },
+    "excerpt": {
+      "rendered": "<p>Exempeltext: storband med &#8221;swing&#8221;.</p>\n"
+    },
+    "content": {
+      "rendered": "<p>Exempeltext om konserten, <strong>två set</strong> med paus.</p>\n<p>Gästsolist.</p>\n"
     }
   },
   {

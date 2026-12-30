@@ -9,6 +9,8 @@ const card = (overrides: Partial<EventCard>): EventCard => ({
   url: "https://example.com/landgren",
   date: "2027-01-20",
   why: "Följer Nils Landgren",
+  oneLiner: null,
+  textBy: null,
   saved: false,
   ...overrides,
 });
@@ -118,6 +120,34 @@ describe("PersonEvents", () => {
     expect(
       screen.getByRole("button", { name: "Spara Barnens balett" }),
     ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows each event's one-liner, crediting a licensed text it was adapted from", () => {
+    show({
+      view: {
+        ...view,
+        follows: [card({ oneLiner: "Funk med trombon." })],
+        interests: [
+          card({
+            eventId: 2,
+            title: "Barnens balett",
+            oneLiner: "Dans för barn.",
+            textBy: "Stockholm Business Region AB (Visit Stockholm)",
+          }),
+        ],
+      },
+    });
+
+    const [follows, interests] = screen.getAllByRole("article");
+    expect(within(follows!).getByText("Funk med trombon.")).toBeVisible();
+    expect(within(follows!).queryByText(/CC BY/)).not.toBeInTheDocument();
+    expect(within(interests!).getByText("Dans för barn.")).toBeVisible();
+    expect(
+      within(interests!).getByRole("link", { name: "CC BY 4.0" }),
+    ).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+    expect(interests).toHaveTextContent(
+      "Text: Stockholm Business Region AB (Visit Stockholm), CC BY 4.0, sammanfattad",
+    );
   });
 
   it("shows only saved events on the Sparade tab", () => {

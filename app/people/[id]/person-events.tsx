@@ -91,7 +91,19 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
                   {card.url ? <a href={card.url}>{card.title}</a> : card.title}
                 </h3>
                 {card.venueName && <p className="muted">{card.venueName}</p>}
+                {card.oneLiner && (
+                  <p className="event-one-liner">{card.oneLiner}</p>
+                )}
                 <p className="event-why">{card.why}</p>
+                {card.oneLiner && card.textBy && (
+                  <p className="event-credit">
+                    Text: {card.textBy},{" "}
+                    <a href="https://creativecommons.org/licenses/by/4.0/">
+                      CC BY 4.0
+                    </a>
+                    , sammanfattad
+                  </p>
+                )}
               </div>
               <form action={toggleSaved}>
                 <input type="hidden" name="personId" value={person.id} />

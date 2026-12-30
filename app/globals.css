@@ -464,10 +464,21 @@ textarea {
   text-decoration: underline;
 }
 
+.event-one-liner {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
 .event-why {
   margin-top: 6px;
   font-size: 14px;
   font-weight: 500;
+}
+
+.event-credit {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .event-card form {

@@ -16,8 +16,20 @@ export interface EventCard {
   date: string;
   /** Why it matches, e.g. "Följer Nils Landgren" or "barnteater, balett". */
   why: string;
+  /** One sentence in our own words, or null when none is written. */
+  oneLiner: string | null;
+  /** Whose text the one-liner was adapted from, when their licence asks for credit. */
+  textBy: string | null;
   saved: boolean;
 }
+
+/**
+ * Sources whose texts are under CC BY 4.0, which asks for credit and a note
+ * that the text was changed. A one-liner from another venue's text is ours.
+ */
+const CREDITED_TEXTS: Record<string, string> = {
+  "visit-stockholm": "Stockholm Business Region AB (Visit Stockholm)",
+};
 
 /** What the person's search is based on, shown above their events. */
 export interface SearchLine {
@@ -84,6 +96,8 @@ export async function getPersonEvents(
       title: events.title,
       venueName: events.venueName,
       url: events.url,
+      source: events.source,
+      oneLiner: events.oneLiner,
       startDate: events.startDate,
       performances: events.performances,
       reasons: personEvents.reasons,
@@ -103,6 +117,8 @@ export async function getPersonEvents(
         url: row.url,
         date: nextDate(row.startDate, row.performances, today, now),
         why: why(row.reasons),
+        oneLiner: row.oneLiner,
+        textBy: row.oneLiner ? (CREDITED_TEXTS[row.source] ?? null) : null,
         saved: row.saved,
       },
       follows: row.reasons.some((reason) => reason.kind === "follows"),

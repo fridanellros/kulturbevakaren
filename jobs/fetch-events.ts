@@ -4,11 +4,15 @@
 import { loadConfig } from "@/lib/config";
 import { createDb } from "@/lib/db/client";
 import { runFetchJob } from "@/lib/jobs/fetch-job";
+import { claudeFromConfig } from "@/lib/llm/claude";
 import { resolveSources } from "@/lib/sources/registry";
 
 const config = loadConfig();
 const { db, pool } = createDb(config.databaseUrl);
-const result = await runFetchJob(db, { sources: resolveSources(config) });
+const result = await runFetchJob(db, {
+  sources: resolveSources(config),
+  model: claudeFromConfig(config.languageModel),
+});
 await pool.end();
 
 console.log(JSON.stringify(result));

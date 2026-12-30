@@ -3,16 +3,19 @@ import { type SearchCriteria, wantedTypes } from "@/lib/events/criteria";
 import { stockholmDateTime } from "@/lib/events/dates";
 import { mergePerformances } from "@/lib/events/productions";
 import type { CulturalEvent, EventType } from "@/lib/events/types";
-import { decodeHtml } from "../html";
+import { decodeHtml, htmlToText } from "../html";
 import { type Fetch, getJson, getText, type HttpOptions } from "../http";
 
 const SITE = "https://folkoperan.se";
 /** Lists every upcoming performance on one page. */
 const LISTING_URL = `${SITE}/kop-biljetter/`;
-/** Productions and single shows, for links to their own pages (newest 100 each). */
+/**
+ * Productions and single shows (newest 100 each), for links to their own
+ * pages and their text, which is read for the one-liner and never stored.
+ */
 const PAGE_LISTS = [
-  `${SITE}/wp-json/wp/v2/fo_production?per_page=100&_fields=title,link`,
-  `${SITE}/wp-json/wp/v2/fo_production_show?per_page=100&_fields=title,link`,
+  `${SITE}/wp-json/wp/v2/fo_production?per_page=100&_fields=title,link,content`,
+  `${SITE}/wp-json/wp/v2/fo_production_show?per_page=100&_fields=title,link,content`,
 ];
 
 const MONTHS = [
@@ -31,7 +34,11 @@ const MONTHS = [
 ];
 
 const pagesSchema = z.array(
-  z.object({ title: z.object({ rendered: z.string() }), link: z.string() }),
+  z.object({
+    title: z.object({ rendered: z.string() }),
+    link: z.string(),
+    content: z.object({ rendered: z.string() }).nullish(),
+  }),
 );
 
 const text = (html: string | undefined) =>
@@ -61,7 +68,8 @@ function performanceTime(date: string, time: string): string | null {
 /**
  * Fetches the productions of Folkoperan: the performance list on its ticket
  * page, merged into one entry per production, with links to each production's
- * page from its WordPress API. Facts only. Foajé shows are concerts; the rest
+ * page from its WordPress API. Facts only; the production's text is passed on
+ * as `sourceText`, for the one-liner. Foajé shows are concerts; the rest
  * is opera.
  */
 export async function fetchFolkoperanEvents(
@@ -80,7 +88,7 @@ export async function fetchFolkoperanEvents(
 
   const http = { ...options, fetchFn };
   const listing = await getText("Folkoperan", LISTING_URL, http);
-  const links = new Map<string, string>();
+  const links = new Map<string, { link: string; text: string }>();
   for (const url of PAGE_LISTS) {
     const pages = pagesSchema.safeParse(await getJson("Folkoperan", url, http));
     if (!pages.success) {
@@ -89,7 +97,11 @@ export async function fetchFolkoperanEvents(
     // Productions are read first: their page wins over a single show's.
     for (const page of pages.data) {
       const title = key(text(page.title.rendered));
-      if (!links.has(title)) links.set(title, page.link);
+      if (!links.has(title))
+        links.set(title, {
+          link: page.link,
+          text: htmlToText(page.content?.rendered ?? ""),
+        });
     }
   }
 
@@ -118,14 +130,17 @@ export async function fetchFolkoperanEvents(
             city: "Stockholm",
             startDate: at.slice(0, 10),
             endDate: at.slice(0, 10),
-            url: links.get(key(title)) ?? LISTING_URL,
+            url: links.get(key(title))?.link ?? LISTING_URL,
             types: folkoperanTypes(title),
             performances: [at],
           },
         ]
       : [],
   );
-  return mergePerformances(performances);
+  return mergePerformances(performances).map((event) => {
+    const text = links.get(key(event.title))?.text;
+    return text ? { ...event, sourceText: text } : event;
+  });
 }
 
 /** Shows in the foyer ("Folkoperan Foajé: …") are concerts, the rest opera. */

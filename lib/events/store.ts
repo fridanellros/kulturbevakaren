@@ -24,7 +24,9 @@ export async function upsertEvents(
   const rows = await db
     .insert(events)
     .values(
-      items.map((item) => ({
+      // The venue's text is taken out: it is never stored.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      items.map(({ sourceText, ...item }) => ({
         ...item,
         firstSeenAt: seenAt,
         lastSeenAt: seenAt,

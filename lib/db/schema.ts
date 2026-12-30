@@ -40,6 +40,13 @@ export const events = pgTable(
     firstSeenAt: timestamp({ withTimezone: true }).notNull(),
     /** When a fetch last returned the event. */
     lastSeenAt: timestamp({ withTimezone: true }).notNull(),
+    /**
+     * One sentence in our own words, written by the language model from the
+     * venue's text (step 14). Null until written, or when the text said too little.
+     */
+    oneLiner: text(),
+    /** A hash of the text the one-liner was written from (never the text itself). */
+    oneLinerOf: text(),
   },
   (table) => [
     unique("events_source_external_id_unique").on(

@@ -5,6 +5,7 @@ import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { runFetchJob } from "@/lib/jobs/fetch-job";
+import { claudeFromConfig } from "@/lib/llm/claude";
 import { resolveSources } from "@/lib/sources/registry";
 import type { FetchOutcome } from "./fetch-panel";
 
@@ -21,6 +22,7 @@ export async function fetchEventsNow(): Promise<FetchOutcome> {
     const config = loadConfig();
     const result = await runFetchJob(getDb(config.databaseUrl), {
       sources: resolveSources(config),
+      model: claudeFromConfig(config.languageModel),
     });
     refresh();
     return { status: result.status };

@@ -8,10 +8,15 @@ Update or remove this section when the items are done.
 
 **For you:**
 
-1. Test sign-in in the dev container (step 11), as described in the sign-in PR: create an OAuth client in Google Cloud Console, put its settings in `.env`, run `npm run dev` and sign in at http://localhost:3000. Tick step 11 off when it works.
-2. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10).
+1. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10).
 
-**Next: step 12, people.** Plan it from the mockup and wait for approval. Each person belongs to a signed-in user and starts from the default profile in `lib/events/criteria.ts`.
+**Now: step 12, people,** in three PRs (plan approved 2026-12-30):
+
+- 12a: the `people` table, home cards and the "Ny person" screen (name, gift mode, free text). A new person starts from the default profile in `lib/events/criteria.ts`.
+- 12b: the job searches with everyone's criteria together (the default profile while there are no people), stores per-person matches with reasons and when first seen (`person_events`), and adds the events screen with the star and the Alla/Sparade tabs, and the counts of new events on the cards.
+- 12c: watch settings: Follows (editable), interests (read-only until step 14), Types (limit interest matches; follows match whatever the type), gift date. Saving starts a fetch in the background with `after()`, skipped if a run is going.
+
+Until step 14 the free text is stored and shown but not read. Places and Sources wait for step 16.
 
 **Sources now:** Visit Stockholm, Fasching, Folkoperan and Dramaten, all facts only, except Visit Stockholm's CC BY texts. Kulturhuset Stadsteatern waits until step 16, so its many pages are not all read at once on the first runs. Ticketmaster, Tickster and Operan also wait for step 16.
 
@@ -179,7 +184,7 @@ Tick off here when a step is done.
 - [x] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
 - [x] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week, reading only what is new where a source can; Fasching, Folkoperan and Dramaten (the rest moved to step 16)
 - [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
-- [ ] 11. Google sign-in. The fetch button requires sign-in.
+- [x] 11. Google sign-in. The fetch button requires sign-in.
 - [ ] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - [ ] 13. Automatic updates on the server, with health check and rollback
 - [ ] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)

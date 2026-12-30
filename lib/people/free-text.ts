@@ -30,6 +30,34 @@ export interface FreeTextReading {
 const MIN_WORD = 3;
 
 /**
+ * Words that only name a type (or most events of one). As search words they
+ * add nothing the type does not, or match far too much ("bio" is in
+ * "biografi"): the interest then covers every event of its types.
+ */
+const TYPE_WORDS = new Set([
+  "film",
+  "filmer",
+  "bio",
+  "biograf",
+  "teater",
+  "föreställning",
+  "föreställningar",
+  "konsert",
+  "konserter",
+  "musik",
+  "show",
+  "opera",
+  "dans",
+  "utställning",
+  "utställningar",
+  "cirkus",
+  "musikal",
+  "musikaler",
+  "standup",
+  "stand-up",
+]);
+
+/**
  * Reads the free text with the language model, and without it when it is
  * off or fails: then each phrase between commas becomes an interest. Empty
  * text gives the default interests without asking the model; so does a text
@@ -72,9 +100,12 @@ function fromModel(answer: Interpretation): FreeTextReading {
   const interests = answer.interests.flatMap((interest) => {
     const label = interest.label.trim();
     const types = EVENT_TYPES.filter((type) => interest.types.includes(type));
-    const kept = words(interest.words);
+    const meant = interest.words.filter(
+      (word) => !TYPE_WORDS.has(word.trim().toLocaleLowerCase("sv")),
+    );
+    const kept = words(meant);
     // No words means every event of the types: only when none were meant.
-    const tooShort = interest.words.length > 0 && kept.length === 0;
+    const tooShort = meant.length > 0 && kept.length === 0;
     return label && types.length > 0 && !tooShort
       ? [{ label, types, words: kept }]
       : [];

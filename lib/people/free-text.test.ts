@@ -94,6 +94,27 @@ describe("readFreeText", () => {
     ]);
   });
 
+  it("drops words that only name a type, so the interest covers every event of it", async () => {
+    const { model } = fakeModel({
+      ...answer,
+      interests: [
+        { label: "film och bio", types: ["film"], words: ["film", "Bio"] },
+        {
+          label: "dansteater",
+          types: ["dance"],
+          words: ["dans", "dansteater"],
+        },
+      ],
+    });
+
+    const { interests } = await readFreeText("film och bio, dansteater", model);
+
+    expect(interests).toEqual([
+      { label: "film och bio", types: ["film"], words: [] },
+      { label: "dansteater", types: ["dance"], words: ["dansteater"] },
+    ]);
+  });
+
   it("gives no interests when the text only says what to avoid, and keeps the avoids", async () => {
     const { model } = fakeModel({ ...answer, interests: [] });
 

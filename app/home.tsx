@@ -43,6 +43,12 @@ export function Home({
               </h2>
               <p>{summary(person)}</p>
               <p>{news(person.newEvents)}</p>
+              <Link
+                href={`/people/${person.id}/settings`}
+                aria-label={`Ändra bevakning för ${person.name}`}
+              >
+                ⚙
+              </Link>
             </article>
           ))}
           <p>

@@ -1,4 +1,5 @@
 import type { Interest } from "@/lib/events/criteria";
+import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import { EVENT_TYPES } from "@/lib/events/types";
 
 /**
@@ -17,4 +18,10 @@ export function interestsFromFreeText(freeText: string): Interest[] {
     interests.push({ label: phrase, types: [...EVENT_TYPES], words: [phrase] });
   }
   return interests;
+}
+
+/** The interests a person gets: the free text's, or the default ones if it gives none. */
+export function interestsFor(freeText: string): Interest[] {
+  const fromText = interestsFromFreeText(freeText);
+  return fromText.length > 0 ? fromText : DEFAULT_INTERESTS;
 }

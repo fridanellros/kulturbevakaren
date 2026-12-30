@@ -10,13 +10,7 @@ Update or remove this section when the items are done.
 
 1. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10).
 
-**Now: step 12, people,** in three PRs (plan approved 2026-12-30):
-
-- 12a: the `people` table, home cards and the "Ny person" screen (name, gift mode, free text). A new person starts from the default profile in `lib/events/criteria.ts`.
-- 12b: the job searches with everyone's criteria together (the default profile while there are no people), stores per-person matches with reasons and when first seen (`person_events`), and adds the events screen with the star and the Alla/Sparade tabs, and the counts of new events on the cards.
-- 12c: watch settings: Follows (editable), interests (read-only until step 14), Types (limit interest matches; follows match whatever the type), gift date. Saving starts a fetch in the background with `after()`, skipped if a run is going.
-
-Until step 14 the free text is stored and shown but not read. Places and Sources wait for step 16.
+**Next: step 14, the language model.** Plan it and wait for approval. Compare a few providers on cost and quality for its two jobs (reading the free text into interests, and a one-liner per event); the user has a Google AI Pro subscription, so include Gemini and check whether its credits cover the Gemini API. Google's `gemini-skills` (`npx skills add google-gemini/gemini-skills --skill gemini-api-dev`) can be added then, pinned and in its own PR, if Gemini is chosen. The key is a feature setting: without it the feature is off. Other possible next steps: the mockup's look (the pages are unstyled HTML so far), deleting a person.
 
 **Sources now:** Visit Stockholm, Fasching, Folkoperan and Dramaten, all facts only, except Visit Stockholm's CC BY texts. Kulturhuset Stadsteatern waits until step 16, so its many pages are not all read at once on the first runs. Ticketmaster, Tickster and Operan also wait for step 16.
 
@@ -24,10 +18,12 @@ Until step 14 the free text is stored and shown but not read. Places and Sources
 
 **Context for Claude:**
 
-- Step 8 is done (#13–#15, #20). Step 9: search criteria (#21), default profile with interests and removal of unmatched events (#22), Fasching (#23), reading only what is new (#24), Folkoperan (#25), Dramaten (#26). Step 11: sign-in with Better Auth; the fetch button's Server Action refuses without a signed-in user.
+- Step 8 is done (#13–#15, #20). Step 9: search criteria (#21), default profile with interests and removal of unmatched events (#22), Fasching (#23), reading only what is new (#24), Folkoperan (#25), Dramaten (#26). Step 11: sign-in with Better Auth; the fetch button's Server Action refuses without a signed-in user. Step 12: people (#28), per-person matches and the events screen (#29), free text read as comma-separated interests (#30), watch settings (12c).
 - Hand-written interests match words, so they can be wrong: "familj" also matches Dramaten's _Familjen Bra_, which is probably not for children. Step 14's language model is meant to fix that.
 - A whole job run (four sources) takes about 15 seconds; Dramaten is most of it (one page per production, with a half-second pause between them).
-- The default profile in `lib/events/criteria.ts` (follows Nils Landgren, who plays Fasching every year; interests barnteater and balett, written as types plus words) is a neutral example, deliberately in code: the job uses it until people exist, and a new person starts from it in step 12. Interests are interpreted by hand until step 14.
+- The default profile (`lib/events/default-profile.ts`, used by `defaultProfile` in `criteria.ts`: follows Nils Landgren, who plays Fasching every year; interests barnteater and balett, written as types plus words) is a neutral example, deliberately in code: the job uses it while there are no people, and a new person starts from its follows.
+- Until step 14, the free text is read by `interestsFor` (`lib/people/free-text.ts`): each phrase between commas or lines is an interest of any type; empty text gives the default interests. A person's types limit their interests; follows match whatever the type; a gift date moves the start. The job searches once with everyone's criteria together (`criteriaForEveryone`) and updates `person_events` after each run; a saved match stays until its event ends.
+- Forms with Server Actions: React resets a form after its `action`, which puts controlled checkboxes back to their HTML defaults. The settings form is submitted by hand (`onSubmit` + `startTransition`) for that reason.
 - Vitest cannot render `async` Server Components, so `app/page.tsx` stays thin (reads data, renders `app/home.tsx`) and the tests render the synchronous view.
 - Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
 - `gh pr edit` fails on a GitHub CLI bug (Projects classic). Change a PR's title or body with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title=… -f body=…`.
@@ -185,7 +181,7 @@ Tick off here when a step is done.
 - [x] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week, reading only what is new where a source can; Fasching, Folkoperan and Dramaten (the rest moved to step 16)
 - [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
 - [x] 11. Google sign-in. The fetch button requires sign-in.
-- [ ] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
+- [x] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
 - [ ] 13. Automatic updates on the server, with health check and rollback
 - [ ] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest

@@ -1,0 +1,82 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { getSignedInUser } from "@/lib/auth/session";
+import { loadConfig } from "@/lib/config";
+import { getDb } from "@/lib/db/client";
+import { runFetchJob } from "@/lib/jobs/fetch-job";
+import { updateMatches } from "@/lib/people/matches";
+import {
+  parsePersonSettings,
+  type SettingsErrors,
+  updatePersonSettings,
+} from "@/lib/people/settings";
+import { resolveSources } from "@/lib/sources/registry";
+
+/** What the form shows after a submit that saved nothing. */
+export interface SettingsState {
+  status?: "unauthorized" | "notFound";
+  errors?: SettingsErrors;
+  /** What was sent, so the form keeps it. */
+  values?: {
+    name?: string;
+    gift?: string;
+    giftDate?: string;
+    freeText?: string;
+    follows: string[];
+    types: string[];
+  };
+}
+
+/**
+ * Saves the watch settings ("Bevakning") of the user's own person, updates
+ * their matches among the stored events at once, and goes to their events.
+ * Then, after the response, fetches from the sources for the new search; a
+ * run that is already going makes it skip, and the timed runs catch up.
+ */
+export async function savePersonSettingsAction(
+  _previous: SettingsState,
+  formData: FormData,
+): Promise<SettingsState> {
+  const user = await getSignedInUser();
+  if (!user) return { status: "unauthorized" };
+  const personId = Number(formData.get("personId"));
+  if (!Number.isInteger(personId)) return { status: "notFound" };
+
+  const text = (key: string) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value : undefined;
+  };
+  const all = (key: string) =>
+    formData.getAll(key).filter((value) => typeof value === "string");
+  const values: NonNullable<SettingsState["values"]> = {
+    follows: all("follows"),
+    types: all("types"),
+  };
+  for (const key of ["name", "gift", "giftDate", "freeText"] as const) {
+    const value = text(key);
+    if (value !== undefined) values[key] = value;
+  }
+
+  const now = new Date();
+  const parsed = parsePersonSettings(values, now);
+  if (!parsed.ok) return { errors: parsed.errors, values };
+
+  const config = loadConfig();
+  const db = getDb(config.databaseUrl);
+  if (
+    !(await updatePersonSettings(db, user.id, personId, parsed.settings, now))
+  )
+    return { status: "notFound" };
+  await updateMatches(db, now, { personId });
+
+  after(async () => {
+    try {
+      await runFetchJob(db, { sources: resolveSources(config) });
+    } catch (error) {
+      console.error("The fetch after saving settings failed:", error);
+    }
+  });
+  redirect(`/people/${personId}`);
+}

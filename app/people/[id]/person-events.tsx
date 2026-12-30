@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { genitive } from "@/lib/people/names";
 import type { EventCard, PersonEventsView } from "@/lib/people/person-events";
 import { MarkViewed } from "./mark-viewed";
 
@@ -32,6 +33,12 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
     <main>
       <MarkViewed personId={person.id} markViewed={markViewed} />
       <Link href="/">Tillbaka</Link>
+      <Link
+        href={`${base}/settings`}
+        aria-label={`Ändra bevakning för ${person.name}`}
+      >
+        ⚙
+      </Link>
       <h1>Evenemang för {person.name}</h1>
       <nav aria-label="Visa">
         <Link href={base} aria-current={tab === "alla" ? "page" : undefined}>
@@ -103,8 +110,3 @@ const MONTHS = [
   "nov",
   "dec",
 ];
-
-/** Swedish genitive: Livs, but Nils. */
-function genitive(name: string): string {
-  return /[sxz]$/i.test(name) ? name : `${name}s`;
-}

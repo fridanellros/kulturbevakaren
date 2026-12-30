@@ -92,6 +92,7 @@ describe("createPerson and listPeople", () => {
         follows: ["Nils Landgren"],
         interests: ["barnteater", "balett"],
         types: ["theatre", "dance"],
+        newEvents: 0,
       },
     ]);
   });

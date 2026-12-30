@@ -38,8 +38,11 @@ export function Home({
           )}
           {people.map((person) => (
             <article key={person.id}>
-              <h2>{person.name}</h2>
+              <h2>
+                <Link href={`/people/${person.id}`}>{person.name}</Link>
+              </h2>
               <p>{summary(person)}</p>
+              <p>{news(person.newEvents)}</p>
             </article>
           ))}
           <p>
@@ -77,4 +80,9 @@ function summary(person: PersonSummary): string {
   if (person.giftDate)
     return `Present till ${dayAndMonth.format(new Date(`${person.giftDate}T00:00:00Z`))}`;
   return [...person.follows, ...person.interests].join(", ");
+}
+
+function news(count: number): string {
+  if (count === 0) return "Inget nytt";
+  return count === 1 ? "1 nytt evenemang" : `${count} nya evenemang`;
 }

@@ -1,0 +1,129 @@
+import { render, screen, within } from "@testing-library/react";
+import type { EventCard, PersonEventsView } from "@/lib/people/person-events";
+import { PersonEvents } from "./person-events";
+
+const card = (overrides: Partial<EventCard>): EventCard => ({
+  eventId: 1,
+  title: "Nils Landgren Funk Unit",
+  venueName: "Fasching",
+  url: "https://example.com/landgren",
+  date: "2027-01-20",
+  why: "Följer Nils Landgren",
+  saved: false,
+  ...overrides,
+});
+
+const view: PersonEventsView = {
+  person: { id: 7, name: "Liv" },
+  follows: [card({ saved: true })],
+  interests: [
+    card({
+      eventId: 2,
+      title: "Barnens balett",
+      venueName: "Operan",
+      url: "https://example.com/balett",
+      date: "2027-02-06",
+      why: "balett",
+    }),
+  ],
+};
+
+const noop = async () => {};
+
+function show(props: Partial<Parameters<typeof PersonEvents>[0]> = {}) {
+  return render(
+    <PersonEvents
+      view={view}
+      tab="alla"
+      toggleSaved={noop}
+      markViewed={noop}
+      {...props}
+    />,
+  );
+}
+
+describe("PersonEvents", () => {
+  it("shows the person's events in two groups, with a way back", () => {
+    show();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Evenemang för Liv" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tillbaka" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    const follows = screen.getByRole("region", { name: "Liv följer" });
+    const interests = screen.getByRole("region", {
+      name: "Passar Livs intressen",
+    });
+    expect(within(follows).getAllByRole("article")).toHaveLength(1);
+    expect(within(interests).getByRole("article")).toHaveTextContent(
+      "6febBarnens balettOperanbalett",
+    );
+  });
+
+  it("links each event to the venue's own page, with a star", () => {
+    show();
+
+    expect(
+      screen.getByRole("link", { name: "Nils Landgren Funk Unit" }),
+    ).toHaveAttribute("href", "https://example.com/landgren");
+    expect(
+      screen.getByRole("button", {
+        name: "Ta bort Nils Landgren Funk Unit från sparade",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Spara Barnens balett" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows only saved events on the Sparade tab", () => {
+    show({ tab: "sparade" });
+
+    expect(screen.getByRole("link", { name: "Sparade" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Alla" })).toHaveAttribute(
+      "href",
+      "/people/7",
+    );
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(
+      screen.queryByRole("region", { name: "Passar Livs intressen" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says what to do when nothing is saved or found yet", () => {
+    const empty = { ...view, follows: [], interests: [] };
+    const { unmount } = show({ view: empty, tab: "sparade" });
+    expect(
+      screen.getByText(
+        "Inget sparat än. Tryck på stjärnan vid ett evenemang så hamnar det här.",
+      ),
+    ).toBeInTheDocument();
+    unmount();
+
+    show({ view: empty });
+    expect(
+      screen.getByText("Inga evenemang än. De dyker upp efter nästa hämtning."),
+    ).toBeInTheDocument();
+  });
+
+  it("uses the right genitive for a name ending in s", () => {
+    show({ view: { ...view, person: { id: 7, name: "Nils" } } });
+
+    expect(
+      screen.getByRole("region", { name: "Passar Nils intressen" }),
+    ).toBeInTheDocument();
+  });
+
+  it("notes that the events have been viewed", () => {
+    const markViewed = vi.fn(noop);
+    show({ markViewed });
+
+    expect(markViewed).toHaveBeenCalledWith(7);
+  });
+});

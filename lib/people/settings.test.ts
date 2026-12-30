@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { people, personEvents, users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { EVENT_TYPES } from "@/lib/events/types";
 import { interestsFor } from "./free-text";
 import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { upsertEvents } from "@/lib/events/store";
@@ -26,18 +25,16 @@ const valid = {
   freeText: "jazz",
   follows: ["Nils Landgren"],
   birthYear: null,
-  types: ["concert"],
 };
 
 describe("parsePersonSettings", () => {
-  it("cleans the follows and keeps only known types", () => {
+  it("cleans the follows", () => {
     expect(
       parsePersonSettings(
         {
           ...valid,
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
           birthYear: null,
-          types: ["dance", "juggling", "concert", "dance"],
         },
         now,
       ),
@@ -49,7 +46,6 @@ describe("parsePersonSettings", () => {
         freeText: "jazz",
         follows: ["Cirkus Cirkör", "Nils Landgren"],
         birthYear: null,
-        types: ["dance", "concert"],
       },
     });
   });
@@ -92,7 +88,6 @@ describe("getPersonSettings and updatePersonSettings", () => {
       name: "Liv",
       giftDate: null,
       ...PERSON_TEMPLATE,
-      types: [...EVENT_TYPES],
       interests: interestsFor(PERSON_TEMPLATE.freeText),
       reading: { by: "rules", avoid: [], age: "", when: "" },
       isSelf: false,
@@ -113,7 +108,6 @@ describe("getPersonSettings and updatePersonSettings", () => {
           freeText: "jazz, stora band",
           follows: ["Cirkus Cirkör"],
           birthYear: null,
-          types: ["concert"],
         },
         later,
       ),
@@ -124,7 +118,6 @@ describe("getPersonSettings and updatePersonSettings", () => {
       giftDate: "2027-03-14",
       follows: ["Cirkus Cirkör"],
       birthYear: null,
-      types: ["concert"],
       updatedAt: later,
     });
     expect(row?.interests.map((interest) => interest.label)).toEqual([
@@ -205,7 +198,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
       db,
       "u1",
       personId,
-      { ...valid, giftDate: null, freeText: "", types: ["dance"] },
+      { ...valid, giftDate: null, freeText: "" },
       now,
     );
 
@@ -219,7 +212,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
         db,
         "u2",
         personId,
-        { ...valid, giftDate: null, types: ["dance"] },
+        { ...valid, giftDate: null },
         now,
       ),
     ).toBe(false);

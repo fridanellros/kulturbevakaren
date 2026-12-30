@@ -8,14 +8,12 @@ import {
   type SearchCriteria,
 } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
-import type { EventType } from "@/lib/events/types";
 import type { Reading } from "./free-text";
 
 /** The parts of a person that decide what they see. */
 export interface PersonSearch {
   follows: string[];
   interests: Interest[];
-  types: EventType[];
   giftDate: string | null;
   /** How the free text was read; null for people saved before step 14. */
   reading?: Reading | null;
@@ -36,8 +34,8 @@ export function personCriteria(
   return {
     follows: person.follows,
     interests: person.interests.flatMap((interest) => {
-      const types = interest.types.filter((type) =>
-        person.types.includes(type),
+      const types = interest.types.filter(
+        (type) => !person.reading?.skipTypes?.includes(type),
       );
       return types.length > 0 ? [{ ...interest, types }] : [];
     }),

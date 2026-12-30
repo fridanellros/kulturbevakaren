@@ -28,7 +28,6 @@ export interface SettingsState {
     freeText?: string;
     birthYear?: string;
     follows: string[];
-    types: string[];
   };
 }
 
@@ -56,7 +55,6 @@ export async function savePersonSettingsAction(
     formData.getAll(key).filter((value) => typeof value === "string");
   const values: NonNullable<SettingsState["values"]> = {
     follows: all("follows"),
-    types: all("types"),
   };
   for (const key of [
     "name",

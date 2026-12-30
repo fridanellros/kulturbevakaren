@@ -31,6 +31,7 @@ const answer = {
     },
   ],
   avoid: [" skräck ", "x"],
+  skipTypes: [],
   age: " ",
   when: " helger ",
 };
@@ -52,7 +53,13 @@ describe("readFreeText", () => {
           words: ["storband", "Big Band"],
         },
       ],
-      reading: { by: "model", avoid: ["skräck"], age: "", when: "helger" },
+      reading: {
+        by: "model",
+        avoid: ["skräck"],
+        skipTypes: [],
+        age: "",
+        when: "helger",
+      },
     });
     expect(prompts).toEqual([
       "Storband och jazz, gärna helger. Inget läskigt.",
@@ -94,6 +101,25 @@ describe("readFreeText", () => {
     ]);
   });
 
+  it("leaves out the types the text says no to, and an interest left with none", async () => {
+    const { model } = fakeModel({
+      ...answer,
+      interests: [
+        { label: "scen", types: ["theatre", "dance"], words: [] },
+        { label: "pjäser", types: ["theatre"], words: ["pjäs"] },
+      ],
+      skipTypes: ["theatre"],
+    });
+
+    const { interests, reading } = await readFreeText(
+      "Gärna scen, men ingen teater",
+      model,
+    );
+
+    expect(interests).toEqual([{ label: "scen", types: ["dance"], words: [] }]);
+    expect(reading.skipTypes).toEqual(["theatre"]);
+  });
+
   it("drops words that only name a type, so the interest covers every event of it", async () => {
     const { model } = fakeModel({
       ...answer,
@@ -120,7 +146,13 @@ describe("readFreeText", () => {
 
     expect(await readFreeText("Inget läskigt", model)).toEqual({
       interests: [],
-      reading: { by: "model", avoid: ["skräck"], age: "", when: "helger" },
+      reading: {
+        by: "model",
+        avoid: ["skräck"],
+        skipTypes: [],
+        age: "",
+        when: "helger",
+      },
     });
   });
 

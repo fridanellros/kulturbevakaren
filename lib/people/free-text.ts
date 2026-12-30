@@ -1,5 +1,5 @@
 import type { Interest } from "@/lib/events/criteria";
-import { EVENT_TYPES } from "@/lib/events/types";
+import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import {
   type Interpretation,
   interpretTask,
@@ -16,6 +16,8 @@ export interface Reading {
   by: "model" | "rules" | "empty" | "default";
   /** Words that stop an interest match ("Undviker"). */
   avoid: string[];
+  /** Types the person does not want ("Inte"); absent in older readings. */
+  skipTypes?: EventType[];
   /** Shown only, in the person's own words; empty when the text does not say. */
   age: string;
   when: string;
@@ -97,9 +99,14 @@ const nothingElse = { avoid: [], age: "", when: "" };
  * interest whose words were all too short is dropped.
  */
 function fromModel(answer: Interpretation): FreeTextReading {
+  const skipTypes = EVENT_TYPES.filter((type) =>
+    answer.skipTypes.includes(type),
+  );
   const interests = answer.interests.flatMap((interest) => {
     const label = interest.label.trim();
-    const types = EVENT_TYPES.filter((type) => interest.types.includes(type));
+    const types = EVENT_TYPES.filter(
+      (type) => interest.types.includes(type) && !skipTypes.includes(type),
+    );
     const meant = interest.words.filter(
       (word) => !TYPE_WORDS.has(word.trim().toLocaleLowerCase("sv")),
     );
@@ -115,6 +122,7 @@ function fromModel(answer: Interpretation): FreeTextReading {
     reading: {
       by: "model",
       avoid: words(answer.avoid),
+      skipTypes,
       age: answer.age.trim(),
       when: answer.when.trim(),
     },

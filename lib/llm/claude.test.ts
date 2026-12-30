@@ -55,6 +55,7 @@ describe("createClaudeModel", () => {
           },
         ],
         avoid: ["skräck"],
+        skipTypes: [],
         age: "",
         when: "helger",
       },

@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { Interest } from "@/lib/events/criteria";
 import { TYPE_LABELS } from "@/lib/events/type-labels";
-import { EVENT_TYPES, type EventType } from "@/lib/events/types";
+import { EVENT_TYPES } from "@/lib/events/types";
 import { interestsFor } from "@/lib/people/free-text";
 import { genitive } from "@/lib/people/names";
 import type { SavedSettings } from "@/lib/people/settings";
@@ -26,9 +26,6 @@ interface Props {
   languageModel?: boolean;
 }
 
-const isType = (value: string): value is EventType =>
-  (EVENT_TYPES as readonly string[]).includes(value);
-
 /** "Bevakning": what a person follows, likes and wants to see. */
 export function SettingsForm({
   person,
@@ -38,7 +35,6 @@ export function SettingsForm({
 }: Props) {
   const [follows, setFollows] = useState(person.follows);
   const [draft, setDraft] = useState("");
-  const [types, setTypes] = useState<EventType[]>(person.types);
   const [freeText, setFreeText] = useState(person.freeText);
   const [gift, setGift] = useState(person.giftDate !== null);
 
@@ -48,7 +44,6 @@ export function SettingsForm({
       if (next.values) {
         setFollows(next.values.follows.filter(Boolean));
         setDraft("");
-        setTypes(next.values.types.filter(isType));
         setFreeText(next.values.freeText ?? "");
         setGift(next.values.gift === "on");
       }
@@ -58,10 +53,6 @@ export function SettingsForm({
   );
   const { errors = {}, values } = state;
 
-  const toggleType = (type: EventType) =>
-    setTypes(
-      types.includes(type) ? types.filter((t) => t !== type) : [...types, type],
-    );
   const error = (field: keyof typeof errors) =>
     errors[field] && (
       <p id={`${field}-error`} className="error">
@@ -170,30 +161,11 @@ export function SettingsForm({
             <SavedReading
               person={person}
               changed={freeText.trim() !== person.freeText}
-              types={types}
             />
           ) : (
-            <Reading freeText={freeText} types={types} />
+            <Reading freeText={freeText} />
           )}
         </section>
-
-        <fieldset>
-          <legend>Typer</legend>
-          <div className="chips">
-            {EVENT_TYPES.map((type) => (
-              <label key={type} className="chip">
-                <input
-                  type="checkbox"
-                  name="types"
-                  value={type}
-                  checked={types.includes(type)}
-                  onChange={() => toggleType(type)}
-                />
-                {TYPE_LABELS[type]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
 
         <div className="panel">
           <label className="switch-row">
@@ -238,19 +210,13 @@ export function SettingsForm({
 
 /**
  * How the app reads the free text without the language model, as it is
- * typed (see interestsFor), and which interests the types turn off.
+ * typed (see interestsFor).
  */
-function Reading({
-  freeText,
-  types,
-}: {
-  freeText: string;
-  types: EventType[];
-}) {
+function Reading({ freeText }: { freeText: string }) {
   return (
     <section aria-labelledby="reading-heading" className="panel">
       <h3 id="reading-heading">Så här tolkar appen det</h3>
-      <Interests interests={interestsFor(freeText)} types={types} />
+      <Interests interests={interestsFor(freeText)} />
     </section>
   );
 }
@@ -262,15 +228,14 @@ function Reading({
 function SavedReading({
   person: { interests, reading },
   changed,
-  types,
 }: {
   person: SavedSettings;
   changed: boolean;
-  types: EventType[];
 }) {
   const rows = [
     ["Ålder", reading.age],
     ["När", reading.when],
+    ["Inte", typeNames(reading.skipTypes ?? [])],
     ["Undviker", reading.avoid.join(", ")],
   ].filter(([, value]) => value);
   return (
@@ -286,7 +251,7 @@ function SavedReading({
       <dl className="reading">
         <dt>Letar efter</dt>
         <dd>
-          <Interests interests={interests} types={types} />
+          <Interests interests={interests} />
         </dd>
         {rows.map(([term, value]) => (
           <div key={term}>
@@ -298,14 +263,17 @@ function SavedReading({
   );
 }
 
-/** The interests' labels, marking those the types turn off. */
-function Interests({
-  interests,
-  types,
-}: {
-  interests: Interest[];
-  types: EventType[];
-}) {
+/** The types' names in lower case, as in a sentence. */
+const typeNames = (types: readonly string[]) =>
+  EVENT_TYPES.filter((type) => types.includes(type))
+    .map((type) => TYPE_LABELS[type].toLocaleLowerCase("sv"))
+    .join(", ");
+
+/**
+ * The interests' labels, each with its types unless it covers every type
+ * (as the reading without the language model does).
+ */
+function Interests({ interests }: { interests: Interest[] }) {
   return interests.length === 0 ? (
     <p className="muted">Inga intressen ännu.</p>
   ) : (
@@ -313,8 +281,8 @@ function Interests({
       {interests.map((interest) => (
         <li key={interest.label}>
           {interest.label}
-          {!interest.types.some((type) => types.includes(type)) && (
-            <span className="muted"> (ingen av dess typer är vald)</span>
+          {interest.types.length < EVENT_TYPES.length && (
+            <span className="muted"> ({typeNames(interest.types)})</span>
           )}
         </li>
       ))}

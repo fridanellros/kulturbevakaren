@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { people } from "@/lib/db/schema";
 import type { Interest } from "@/lib/events/criteria";
-import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
 import {
   type FreeTextReading,
@@ -13,9 +12,7 @@ import {
 import { type NewPerson, parseNewPerson } from "./people";
 
 /** What the watch settings ("Bevakning") screen edits. */
-export interface PersonSettings extends NewPerson {
-  types: EventType[];
-}
+export type PersonSettings = NewPerson;
 
 export type SettingsErrors = Partial<Record<keyof PersonSettings, string>>;
 
@@ -24,8 +21,8 @@ export type ParsedSettings =
   | { ok: false; errors: SettingsErrors };
 
 /**
- * Checks the settings form: the same fields as a new person, plus the types
- * (only known ones, each once, in the app's own order).
+ * Checks the settings form: the same fields as a new person. Types are not
+ * set by hand: the free text says what the person wants and does not.
  */
 export function parsePersonSettings(
   fields: {
@@ -34,7 +31,6 @@ export function parsePersonSettings(
     giftDate?: unknown;
     freeText?: unknown;
     follows: unknown[];
-    types: unknown[];
     birthYear?: unknown;
   },
   now: Date,
@@ -42,11 +38,9 @@ export function parsePersonSettings(
   const person = parseNewPerson(fields, now);
   const errors: SettingsErrors = person.ok ? {} : { ...person.errors };
 
-  const types = EVENT_TYPES.filter((type) => fields.types.includes(type));
-
   if (!person.ok || Object.keys(errors).length > 0)
     return { ok: false, errors };
-  return { ok: true, settings: { ...person.person, types } };
+  return { ok: true, settings: person.person };
 }
 
 /** The settings, and how the saved free text was read. */
@@ -72,7 +66,6 @@ export async function getPersonSettings(
       freeText: people.freeText,
       follows: people.follows,
       birthYear: people.birthYear,
-      types: people.types,
       interests: people.interests,
       reading: people.reading,
       isSelf: people.isSelf,

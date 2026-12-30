@@ -133,13 +133,18 @@ describe("getPersonEvents", () => {
     ]);
   });
 
-  it("says what the search is based on: the interests the types allow, and the reading", async () => {
+  it("says what the search is based on: the interests without the types said no to, and the reading", async () => {
     await db
       .update(people)
       .set({
-        types: ["dance"],
         interests: DEFAULT_INTERESTS,
-        reading: { by: "model", avoid: ["skräck"], age: "8–12 år", when: "" },
+        reading: {
+          by: "model",
+          avoid: ["skräck"],
+          skipTypes: ["theatre"],
+          age: "8–12 år",
+          when: "",
+        },
       })
       .where(eq(people.id, personId));
 

@@ -47,7 +47,6 @@ const valid = {
   name: "Liv",
   freeText: "jazz",
   follows: ["Cirkus Cirkör"],
-  types: ["concert"],
 };
 
 beforeEach(async () => {
@@ -104,7 +103,6 @@ describe("savePersonSettingsAction", () => {
         name: "",
         freeText: "jazz",
         follows: ["Cirkus Cirkör"],
-        types: ["concert"],
       },
     });
     expect(await follows()).toEqual(["Nils Landgren"]);

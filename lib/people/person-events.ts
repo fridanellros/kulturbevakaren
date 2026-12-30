@@ -70,7 +70,6 @@ export async function getPersonEvents(
       name: people.name,
       freeText: people.freeText,
       interests: people.interests,
-      types: people.types,
       reading: people.reading,
     })
     .from(people)
@@ -81,7 +80,7 @@ export async function getPersonEvents(
   const search: SearchLine = {
     lookingFor: person.interests
       .filter((interest) =>
-        interest.types.some((type) => person.types.includes(type)),
+        interest.types.some((type) => !reading.skipTypes?.includes(type)),
       )
       .map((interest) => interest.label),
     age: reading.age,

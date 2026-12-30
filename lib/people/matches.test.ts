@@ -26,13 +26,19 @@ const profile = {
     { label: "barnteater", types: ["theatre" as const], words: ["barn"] },
     { label: "balett", types: ["dance" as const], words: ["balett"] },
   ],
-  types: ["theatre" as const, "dance" as const],
   giftDate: null,
 };
 
 describe("personCriteria", () => {
-  it("keeps the interests whose types are on, and every follow", () => {
-    expect(personCriteria({ ...profile, types: ["dance"] }, now)).toEqual({
+  it("leaves out of the interests the types the person said no to, but keeps every follow", () => {
+    const reading = {
+      by: "model" as const,
+      avoid: [],
+      skipTypes: ["theatre" as const],
+      age: "",
+      when: "",
+    };
+    expect(personCriteria({ ...profile, reading }, now)).toEqual({
       follows: ["Nils Landgren"],
       interests: [{ label: "balett", types: ["dance"], words: ["balett"] }],
       from: "2027-01-05",
@@ -97,12 +103,7 @@ describe("combineCriteria", () => {
   it("gives people made from the default profile the default's search", () => {
     const { follows, interests } = defaultProfile(now);
     const combined = combineCriteria(
-      [
-        personCriteria(
-          { follows, interests, types: ["theatre", "dance"], giftDate: null },
-          now,
-        ),
-      ],
+      [personCriteria({ follows, interests, giftDate: null }, now)],
       now,
     );
     // So a source may still read only what is new after the first person.
@@ -202,10 +203,10 @@ describe("criteriaForEveryone and updateMatches", () => {
       .update(personEvents)
       .set({ saved: true })
       .where(eq(personEvents.eventId, 1));
-    // Nothing followed and every type off: nothing matches any more.
+    // Nothing followed and no interests: nothing matches any more.
     await db
       .update(people)
-      .set({ follows: [], types: [] })
+      .set({ follows: [], interests: [] })
       .where(eq(people.id, personId));
     await updateMatches(db, later);
 

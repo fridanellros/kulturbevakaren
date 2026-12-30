@@ -1,6 +1,7 @@
 import type { Config } from "@/lib/config";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
+import { fetchBonniersKonsthallEvents } from "./bonniers-konsthall/fetch";
 import { fetchDramatenEvents } from "./dramaten/fetch";
 import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchFolkoperanEvents } from "./folkoperan/fetch";
@@ -74,6 +75,13 @@ export const SOURCES: Source[] = [
     name: "Moderna Museet",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchModernaMuseetEvents(criteria),
+  },
+  {
+    id: "bonniers-konsthall",
+    name: "Bonniers Konsthall",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) =>
+      fetchBonniersKonsthallEvents(criteria),
   },
 ];
 

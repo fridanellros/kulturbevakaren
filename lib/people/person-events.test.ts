@@ -1,0 +1,155 @@
+// @vitest-environment node
+import { personEvents, users } from "@/lib/db/schema";
+import { upsertEvents } from "@/lib/events/store";
+import { setupTestDb } from "@/test/db";
+import { makeEvent } from "@/test/factories";
+import { updateMatches } from "./matches";
+import { createPerson, listPeople } from "./people";
+import { getPersonEvents, markEventsViewed, setSaved } from "./person-events";
+
+const db = setupTestDb();
+
+const now = new Date("2027-01-05T09:00:00Z");
+const later = new Date("2027-01-08T09:00:00Z");
+
+let personId: number;
+
+beforeEach(async () => {
+  await db.insert(users).values([
+    { id: "u1", name: "Anna", email: "anna@example.com" },
+    { id: "u2", name: "Bo", email: "bo@example.com" },
+  ]);
+  personId = await createPerson(
+    db,
+    "u1",
+    { name: "Liv", giftDate: null, freeText: "" },
+    now,
+  );
+  await upsertEvents(
+    db,
+    [
+      makeEvent({
+        externalId: "landgren",
+        title: "Nils Landgren Funk Unit",
+        types: ["concert"],
+        venueName: "Fasching",
+        url: "https://example.com/landgren",
+        startDate: "2027-01-20",
+        endDate: "2027-01-20",
+      }),
+      makeEvent({
+        externalId: "balett",
+        title: "Barnens balett",
+        types: ["dance"],
+        venueName: "Operan",
+        url: "https://example.com/balett",
+        startDate: "2027-01-01",
+        endDate: "2027-02-28",
+        performances: [
+          "2027-01-02T14:00:00+01:00",
+          "2027-01-09T14:00:00+01:00",
+        ],
+      }),
+      makeEvent({
+        externalId: "utstallning",
+        title: "Barnteater i stan",
+        types: ["theatre"],
+        startDate: "2026-12-01",
+        endDate: "2027-03-01",
+      }),
+    ],
+    now,
+  );
+  await updateMatches(db, now);
+});
+
+describe("getPersonEvents", () => {
+  it("groups the person's events by why they match, soonest first", async () => {
+    expect(await getPersonEvents(db, "u1", personId, now)).toEqual({
+      person: { id: personId, name: "Liv" },
+      follows: [
+        {
+          eventId: 1,
+          title: "Nils Landgren Funk Unit",
+          venueName: "Fasching",
+          url: "https://example.com/landgren",
+          date: "2027-01-20",
+          why: "Följer Nils Landgren",
+          saved: false,
+        },
+      ],
+      interests: [
+        // Running already: shown from today.
+        expect.objectContaining({
+          title: "Barnteater i stan",
+          date: "2027-01-05",
+          why: "barnteater",
+        }),
+        // The next performance, not the first.
+        expect.objectContaining({
+          title: "Barnens balett",
+          date: "2027-01-09",
+          why: "balett",
+        }),
+      ],
+    });
+  });
+
+  it("shows nothing of another user's person", async () => {
+    expect(await getPersonEvents(db, "u2", personId, now)).toBeNull();
+    expect(await getPersonEvents(db, "u1", 999, now)).toBeNull();
+  });
+
+  it("leaves out events that have ended", async () => {
+    const view = await getPersonEvents(
+      db,
+      "u1",
+      personId,
+      new Date("2027-01-25T09:00:00Z"),
+    );
+    expect(view?.follows).toEqual([]);
+  });
+});
+
+describe("setSaved", () => {
+  it("saves and unsaves an event for the person's own user only", async () => {
+    expect(await setSaved(db, "u2", personId, 1, true)).toBe(false);
+    expect(await setSaved(db, "u1", personId, 1, true)).toBe(true);
+
+    const saved = async () =>
+      (await db.select().from(personEvents))
+        .filter((match) => match.saved)
+        .map((match) => match.eventId);
+    expect(await saved()).toEqual([1]);
+
+    await setSaved(db, "u1", personId, 1, false);
+    expect(await saved()).toEqual([]);
+  });
+});
+
+describe("new events", () => {
+  it("counts every match as new until the events are viewed, then only newer ones", async () => {
+    const count = async () => (await listPeople(db, "u1", now))[0]?.newEvents;
+    expect(await count()).toBe(3);
+
+    await markEventsViewed(db, "u2", personId, now);
+    expect(await count()).toBe(3);
+
+    await markEventsViewed(db, "u1", personId, now);
+    expect(await count()).toBe(0);
+
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "ny",
+          title: "Nils Landgren igen",
+          endDate: "2027-02-01",
+        }),
+      ],
+      later,
+    );
+    await updateMatches(db, later);
+    expect(await count()).toBe(1);
+  });
+});

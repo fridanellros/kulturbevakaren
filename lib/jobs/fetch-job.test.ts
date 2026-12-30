@@ -1,5 +1,13 @@
 // @vitest-environment node
-import { events, fetchRuns } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import {
+  events,
+  fetchRuns,
+  people,
+  personEvents,
+  users,
+} from "@/lib/db/schema";
+import { createPerson } from "@/lib/people/people";
 import { upsertEvents } from "@/lib/events/store";
 import {
   criteriaFingerprint,
@@ -95,6 +103,55 @@ describe("runFetchJob", () => {
     });
 
     expect(await storedIds()).toEqual(["landgren"]);
+  });
+
+  async function addPerson(follows: string[]) {
+    await db
+      .insert(users)
+      .values({ id: "u1", name: "Anna", email: "anna@example.com" });
+    const id = await createPerson(
+      db,
+      "u1",
+      { name: "Liv", giftDate: null, freeText: "" },
+      now(),
+    );
+    await db.update(people).set({ follows }).where(eq(people.id, id));
+    return id;
+  }
+
+  const landgrenAndHamlet = () =>
+    source("any", async () => [
+      makeEvent({
+        externalId: "landgren",
+        title: "Nils Landgren Funk Unit",
+        types: ["concert"],
+      }),
+      makeEvent({ externalId: "play", title: "Hamlet", types: ["theatre"] }),
+    ]);
+
+  it("searches for what the people want once there are people", async () => {
+    await addPerson(["Hamlet"]);
+
+    await runFetchJob(db, { sources: [landgrenAndHamlet()], now });
+
+    expect(await storedIds()).toEqual(["play"]);
+  });
+
+  it("stores each person's matches, with the reasons, after the run", async () => {
+    const personId = await addPerson(["Nils Landgren"]);
+
+    await runFetchJob(db, { sources: [landgrenAndHamlet()], now });
+
+    expect(
+      await db
+        .select({
+          personId: personEvents.personId,
+          reasons: personEvents.reasons,
+        })
+        .from(personEvents),
+    ).toEqual([
+      { personId, reasons: [{ kind: "follows", label: "Nils Landgren" }] },
+    ]);
   });
 
   it("removes a source's stored events that it no longer returns as matches", async () => {

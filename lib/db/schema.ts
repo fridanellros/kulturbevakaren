@@ -5,12 +5,13 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import type { Interest } from "@/lib/events/criteria";
+import type { Interest, MatchReason } from "@/lib/events/criteria";
 import type { EventType } from "@/lib/events/types";
 import type { SourceRunResult } from "@/lib/jobs/fetch-job";
 
@@ -122,6 +123,32 @@ export const accounts = pgTable(
   (table) => [index().on(table.userId)],
 );
 
+/**
+ * The events that match a person, updated after every fetch. A saved match
+ * stays until its event is removed, even if the person no longer matches it.
+ */
+export const personEvents = pgTable(
+  "person_events",
+  {
+    personId: integer()
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    eventId: integer()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    /** Why it matches, shown with the event. */
+    reasons: jsonb().$type<MatchReason[]>().notNull(),
+    /** When it first matched this person. */
+    firstSeenAt: timestamp({ withTimezone: true }).notNull(),
+    /** The star ("Sparade"). */
+    saved: boolean().notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.personId, table.eventId] }),
+    index().on(table.eventId),
+  ],
+);
+
 /** Short-lived values during sign-in, such as the OAuth state. */
 export const verifications = pgTable(
   "verifications",
@@ -166,6 +193,8 @@ export const people = pgTable(
     types: text().array().notNull().$type<EventType[]>(),
     createdAt: created(),
     updatedAt: updated(),
+    /** When the user last opened the person's events; newer matches are "new". */
+    eventsViewedAt: timestamp({ withTimezone: true }),
   },
   (table) => [index().on(table.userId)],
 );

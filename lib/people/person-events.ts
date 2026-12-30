@@ -1,0 +1,147 @@
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import type { Db } from "@/lib/db/client";
+import { events, people, personEvents } from "@/lib/db/schema";
+import type { MatchReason } from "@/lib/events/criteria";
+import { stockholmToday } from "@/lib/events/dates";
+
+/** An event as the person's events screen shows it. */
+export interface EventCard {
+  eventId: number;
+  title: string;
+  venueName: string | null;
+  /** The venue's own page. */
+  url: string | null;
+  /** The next day it is on, YYYY-MM-DD. */
+  date: string;
+  /** Why it matches, e.g. "Följer Nils Landgren" or "barnteater, balett". */
+  why: string;
+  saved: boolean;
+}
+
+export interface PersonEventsView {
+  person: { id: number; name: string };
+  /** Matches a followed name ("Följer"). */
+  follows: EventCard[];
+  /** Matches only interests ("Passar intressen"). */
+  interests: EventCard[];
+}
+
+/** A person that belongs to the user, or nothing. */
+function ownPerson(userId: string, personId: number) {
+  return and(eq(people.id, personId), eq(people.userId, userId));
+}
+
+/**
+ * The person's events that have not ended, soonest first, grouped by why they
+ * match. Null when the person does not exist or belongs to someone else.
+ */
+export async function getPersonEvents(
+  db: Db,
+  userId: string,
+  personId: number,
+  now: Date,
+): Promise<PersonEventsView | null> {
+  const [person] = await db
+    .select({ id: people.id, name: people.name })
+    .from(people)
+    .where(ownPerson(userId, personId));
+  if (!person) return null;
+
+  const today = stockholmToday(now);
+  const rows = await db
+    .select({
+      eventId: events.id,
+      title: events.title,
+      venueName: events.venueName,
+      url: events.url,
+      startDate: events.startDate,
+      performances: events.performances,
+      reasons: personEvents.reasons,
+      saved: personEvents.saved,
+    })
+    .from(personEvents)
+    .innerJoin(events, eq(events.id, personEvents.eventId))
+    .where(and(eq(personEvents.personId, personId), gte(events.endDate, today)))
+    .orderBy(asc(events.title));
+
+  const cards = rows
+    .map((row) => ({
+      card: {
+        eventId: row.eventId,
+        title: row.title,
+        venueName: row.venueName,
+        url: row.url,
+        date: nextDate(row.startDate, row.performances, today, now),
+        why: why(row.reasons),
+        saved: row.saved,
+      },
+      follows: row.reasons.some((reason) => reason.kind === "follows"),
+    }))
+    .sort((a, b) => a.card.date.localeCompare(b.card.date));
+  return {
+    person,
+    follows: cards.filter((c) => c.follows).map((c) => c.card),
+    interests: cards.filter((c) => !c.follows).map((c) => c.card),
+  };
+}
+
+/**
+ * The next performance's day (performances are stored with Stockholm's
+ * offset, so the first ten characters are its local date), else the first
+ * day, or today for something already running.
+ */
+function nextDate(
+  startDate: string,
+  performances: string[],
+  today: string,
+  now: Date,
+): string {
+  const next = performances.find((start) => new Date(start) >= now);
+  if (next) return next.slice(0, 10);
+  return startDate > today ? startDate : today;
+}
+
+function why(reasons: MatchReason[]): string {
+  const follows = reasons.filter((reason) => reason.kind === "follows");
+  const list = (items: MatchReason[]) =>
+    items.map((reason) => reason.label).join(", ");
+  return follows.length > 0 ? `Följer ${list(follows)}` : list(reasons);
+}
+
+/** Saves or unsaves an event (the star). False if it is not the user's match. */
+export async function setSaved(
+  db: Db,
+  userId: string,
+  personId: number,
+  eventId: number,
+  saved: boolean,
+): Promise<boolean> {
+  const owned = db
+    .select({ id: people.id })
+    .from(people)
+    .where(ownPerson(userId, personId));
+  const updated = await db
+    .update(personEvents)
+    .set({ saved })
+    .where(
+      and(
+        inArray(personEvents.personId, owned),
+        eq(personEvents.eventId, eventId),
+      ),
+    )
+    .returning({ eventId: personEvents.eventId });
+  return updated.length > 0;
+}
+
+/** Notes that the user has seen the person's events: what comes later is "new". */
+export async function markEventsViewed(
+  db: Db,
+  userId: string,
+  personId: number,
+  now: Date,
+): Promise<void> {
+  await db
+    .update(people)
+    .set({ eventsViewedAt: now })
+    .where(ownPerson(userId, personId));
+}

@@ -43,6 +43,13 @@
       "when": 1798614818428,
       "tag": "0005_create_people",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798615721535,
+      "tag": "0006_create_person_events",
+      "breakpoints": true
     }
   ]
 }

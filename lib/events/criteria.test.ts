@@ -3,6 +3,7 @@ import {
   criteriaFingerprint,
   defaultProfile,
   matchesCriteria,
+  matchReasons,
   type SearchCriteria,
   wantedTypes,
 } from "./criteria";
@@ -193,5 +194,44 @@ describe("criteriaFingerprint", () => {
 
   it("is a short hex string", () => {
     expect(criteriaFingerprint(balett)).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe("matchReasons", () => {
+  const criteria: SearchCriteria = {
+    ...nothing,
+    follows: ["Nils Landgren"],
+    interests: [
+      { label: "balett", types: ["dance"], words: ["balett"] },
+      { label: "dans", types: ["dance"], words: [] },
+    ],
+  };
+
+  it("names every followed name and interest the event matches", () => {
+    expect(
+      matchReasons(
+        makeEvent({ title: "Nils Landgren dansar balett", types: ["dance"] }),
+        criteria,
+      ),
+    ).toEqual([
+      { kind: "follows", label: "Nils Landgren" },
+      { kind: "interest", label: "balett" },
+      { kind: "interest", label: "dans" },
+    ]);
+  });
+
+  it("gives no reasons for an event that does not match or has ended", () => {
+    expect(
+      matchReasons(
+        makeEvent({ title: "En pjäs", types: ["theatre"] }),
+        criteria,
+      ),
+    ).toEqual([]);
+    expect(
+      matchReasons(
+        makeEvent({ title: "Nils Landgren", endDate: "2027-01-09" }),
+        criteria,
+      ),
+    ).toEqual([]);
   });
 });

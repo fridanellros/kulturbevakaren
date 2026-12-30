@@ -67,7 +67,7 @@ describe("Home", () => {
   });
 
   it("shows a card per person, with what they follow or their gift date", () => {
-    const person = { freeText: "", types: [], giftDate: null };
+    const person = { freeText: "", types: [], giftDate: null, newEvents: 0 };
     render(
       <Home
         user={anna}
@@ -111,5 +111,36 @@ describe("Home", () => {
     expect(
       screen.getByRole("link", { name: "Lägg till person" }),
     ).toHaveAttribute("href", "/people/new");
+  });
+
+  it("links each card to the person's events and says how many are new", () => {
+    const person = {
+      freeText: "",
+      types: [],
+      giftDate: null,
+      follows: [],
+      interests: [],
+    };
+    render(
+      <Home
+        user={anna}
+        signIn="on"
+        lastRun={null}
+        people={[
+          { ...person, id: 1, name: "Jag", newEvents: 3 },
+          { ...person, id: 2, name: "Liv", newEvents: 1 },
+          { ...person, id: 3, name: "Tilda", newEvents: 0 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Jag" })).toHaveAttribute(
+      "href",
+      "/people/1",
+    );
+    const cards = screen.getAllByRole("article");
+    expect(cards[0]).toHaveTextContent("3 nya evenemang");
+    expect(cards[1]).toHaveTextContent("1 nytt evenemang");
+    expect(cards[2]).toHaveTextContent("Inget nytt");
   });
 });

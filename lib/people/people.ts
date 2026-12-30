@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { people } from "@/lib/db/schema";
 import { defaultProfile, wantedTypes } from "@/lib/events/criteria";
@@ -27,6 +27,8 @@ export interface PersonSummary {
   /** The interests' labels. */
   interests: string[];
   types: EventType[];
+  /** Matches that have not ended and came after the events were last viewed. */
+  newEvents: number;
 }
 
 const MAX_NAME = 60;
@@ -102,19 +104,29 @@ export async function createPerson(
 export async function listPeople(
   db: Db,
   userId: string,
+  now: Date = new Date(),
 ): Promise<PersonSummary[]> {
+  // Columns are named in full: inside the subquery a bare "id" would be events.id.
+  const newEvents = sql<number>`(
+    SELECT count(*)::int FROM person_events
+    JOIN events ON events.id = person_events.event_id
+    WHERE person_events.person_id = people.id
+      AND events.end_date >= ${stockholmToday(now)}
+      AND person_events.first_seen_at > coalesce(people.events_viewed_at, '-infinity')
+  )`;
   const rows = await db
-    .select()
+    .select({ person: people, newEvents })
     .from(people)
     .where(eq(people.userId, userId))
     .orderBy(asc(people.createdAt), asc(people.id));
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    giftDate: row.giftDate,
-    freeText: row.freeText,
-    follows: row.follows,
-    interests: row.interests.map((interest) => interest.label),
-    types: row.types,
+  return rows.map(({ person, newEvents }) => ({
+    id: person.id,
+    name: person.name,
+    giftDate: person.giftDate,
+    freeText: person.freeText,
+    follows: person.follows,
+    interests: person.interests.map((interest) => interest.label),
+    types: person.types,
+    newEvents,
   }));
 }

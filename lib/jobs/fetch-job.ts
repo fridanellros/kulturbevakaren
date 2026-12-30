@@ -3,7 +3,6 @@ import type { Db } from "@/lib/db/client";
 import { fetchRuns } from "@/lib/db/schema";
 import {
   criteriaFingerprint,
-  defaultProfile,
   matchesCriteria,
   type SearchCriteria,
 } from "@/lib/events/criteria";
@@ -13,6 +12,7 @@ import {
   deleteEventsNotIn,
   upsertEvents,
 } from "@/lib/events/store";
+import { criteriaForEveryone, updateMatches } from "@/lib/people/matches";
 import type { ResolvedSource } from "@/lib/sources/registry";
 
 /** Any fixed number; Postgres advisory locks are named by numbers. */
@@ -54,7 +54,7 @@ export type FetchJobResult =
 
 export interface FetchJobOptions {
   sources: ResolvedSource[];
-  /** What to gather. Until people exist: the default profile. */
+  /** What to gather. Normally left out: what all people want (see criteriaForEveryone). */
   criteria?: SearchCriteria;
   now?: () => Date;
 }
@@ -80,7 +80,12 @@ export async function runFetchJob(
     if (!rows[0]?.locked) return { status: "skipped" };
 
     try {
-      return await run(db, sources, criteria ?? defaultProfile(now()), now);
+      return await run(
+        db,
+        sources,
+        criteria ?? (await criteriaForEveryone(db, now())),
+        now,
+      );
     } finally {
       await lockConnection.query("SELECT pg_advisory_unlock($1)", [
         FETCH_JOB_LOCK,
@@ -152,6 +157,7 @@ async function run(
   // Ageing only depends on the date, so it runs even if sources failed.
   const deleted =
     unmatched + (await deleteEndedEvents(db, stockholmToday(now())));
+  await updateMatches(db, now());
 
   const succeeded = results.filter((result) => result.status === "succeeded");
   const failed = results.filter((result) => result.status === "failed");

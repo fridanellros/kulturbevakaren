@@ -66,21 +66,40 @@ export function criteriaFingerprint(criteria: SearchCriteria): string {
 
 const lower = (text: string) => text.toLocaleLowerCase("sv");
 
+/** Why an event matches: a followed name, or an interest by its label. */
+export interface MatchReason {
+  kind: "follows" | "interest";
+  label: string;
+}
+
 /** Whether an event is something the criteria want. */
 export function matchesCriteria(
   event: CulturalEvent,
   criteria: SearchCriteria,
 ): boolean {
-  if (event.endDate < criteria.from) return false;
+  return matchReasons(event, criteria).length > 0;
+}
+
+/** Every followed name and interest that the event matches; none if it has ended. */
+export function matchReasons(
+  event: Pick<CulturalEvent, "title" | "description" | "types" | "endDate">,
+  criteria: SearchCriteria,
+): MatchReason[] {
+  if (event.endDate < criteria.from) return [];
 
   const title = lower(event.title);
-  if (criteria.follows.some((name) => title.includes(lower(name)))) return true;
-
   const text = `${title} ${lower(event.description)}`;
-  return criteria.interests.some(
-    (interest) =>
-      event.types.some((type) => interest.types.includes(type)) &&
-      (interest.words.length === 0 ||
-        interest.words.some((word) => text.includes(lower(word)))),
-  );
+  return [
+    ...criteria.follows
+      .filter((name) => title.includes(lower(name)))
+      .map((label) => ({ kind: "follows" as const, label })),
+    ...criteria.interests
+      .filter(
+        (interest) =>
+          event.types.some((type) => interest.types.includes(type)) &&
+          (interest.words.length === 0 ||
+            interest.words.some((word) => text.includes(lower(word)))),
+      )
+      .map(({ label }) => ({ kind: "interest" as const, label })),
+  ];
 }

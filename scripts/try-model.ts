@@ -1,21 +1,21 @@
 /**
- * Compares Claude and Gemini on our two language model tasks (roadmap step
- * 14a), on a sample of stored events and made-up free texts, and writes the
- * answers side by side to a Markdown file for a person to judge.
+ * Runs Claude on our two language model tasks (roadmap step 14), on a sample
+ * of stored events and made-up free texts, and writes the answers to a
+ * Markdown file for a person to judge. Use it to try a change to the
+ * instructions in lib/llm/tasks.ts on real data before it reaches the app.
+ * Step 14a used it to compare Claude with Gemini (PR #35).
  *
- *   npm run compare:models -- <output.md>
+ *   npm run try:model -- <output.md>
  *
- * Costs a few cents per provider. Calls each provider one request at a time.
- * A dev tool: the app does not use it.
+ * Costs about a cent. One request at a time. A dev tool: the app does not
+ * use it.
  */
 import { writeFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
-import { GoogleGenAI } from "@google/genai";
 import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
 import { createDb } from "@/lib/db/client";
 import { events } from "@/lib/db/schema";
 import { createClaudeModel } from "@/lib/llm/claude";
-import { createGeminiModel } from "@/lib/llm/gemini";
 import {
   interpretTask,
   type LanguageModel,
@@ -35,22 +35,16 @@ const FREE_TEXTS = [
 /** US dollars per million tokens, input and output (from the price pages, 2026-12-30). */
 const PRICES: Record<string, [number, number]> = {
   "claude-haiku-5-5": [0.1, 0.5],
-  "gemini-3.5-flash-lite": [0.3, 2.5],
 };
 
 const output = process.argv[2];
-if (!output) throw new Error("Usage: npm run compare:models -- <output.md>");
+if (!output) throw new Error("Usage: npm run try:model -- <output.md>");
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is missing");
 
-const models: LanguageModel[] = [];
-if (process.env.ANTHROPIC_API_KEY)
-  models.push(createClaudeModel(new Anthropic()));
-if (process.env.GEMINI_API_KEY)
-  models.push(
-    createGeminiModel(new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })),
-  );
-if (models.length === 0) throw new Error("No API key in .env");
+if (!process.env.ANTHROPIC_API_KEY)
+  throw new Error("ANTHROPIC_API_KEY is missing in .env");
+const models: LanguageModel[] = [createClaudeModel(new Anthropic())];
 
 const { db, pool } = createDb(databaseUrl);
 const pick = (where: ReturnType<typeof and>, limit: number) =>
@@ -115,7 +109,7 @@ async function run<Raw extends object, T>(
 const cell = (text: string) =>
   text.replaceAll("|", "\\|").replaceAll("\n", " ");
 const lines: string[] = [
-  "# Claude or Gemini: our two tasks side by side",
+  "# Our two language model tasks on real data",
   "",
   `Models: ${models.map((m) => m.name).join(", ")}. Run ${new Date().toISOString()}.`,
   "",

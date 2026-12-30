@@ -9,6 +9,7 @@ const config: Config = {
   databaseUrl: "postgres://db/app",
   disabledSources: [],
   signIn: { enabled: false, reason: "not needed here" },
+  languageModel: { enabled: false, reason: "not needed here" },
 };
 
 const open: Source = {

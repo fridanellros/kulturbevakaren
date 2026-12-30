@@ -2,7 +2,9 @@ import type { SignedInUser } from "@/lib/auth/session";
 import Link from "next/link";
 import type { PersonSummary } from "@/lib/people/people";
 import type { FetchRunView } from "@/lib/jobs/fetch-runs";
+import { personTone } from "@/lib/people/colors";
 import { fetchEventsNow } from "./actions";
+import { GearIcon, PlusIcon } from "./icons";
 import { FetchPanel } from "./fetch-panel";
 import { SignInButton, SignOutButton } from "./sign-in-buttons";
 
@@ -26,40 +28,47 @@ export function Home({
   people = [],
 }: Props) {
   return (
-    <main>
+    <main className={user ? undefined : "signed-out"}>
       <h1>Kulturbevakaren</h1>
       {user ? (
         <>
-          <p>
-            Inloggad som {user.name} <SignOutButton />
+          <p className="account">
+            <span>Inloggad som {user.name}</span> <SignOutButton />
           </p>
-          {people.length === 0 && (
-            <p>Lägg till den första personen du vill bevaka åt.</p>
-          )}
-          {people.map((person) => (
-            <article key={person.id}>
-              <h2>
-                <Link href={`/people/${person.id}`}>{person.name}</Link>
-              </h2>
-              <p>{summary(person)}</p>
-              <p>{news(person.newEvents)}</p>
-              <Link
-                href={`/people/${person.id}/settings`}
-                aria-label={`Ändra bevakning för ${person.name}`}
+          <div className="people">
+            {people.length === 0 && (
+              <p>Lägg till den första personen du vill bevaka åt.</p>
+            )}
+            {people.map((person) => (
+              <article
+                key={person.id}
+                className={`person-card ${personTone(person.id)}`}
               >
-                ⚙
-              </Link>
-            </article>
-          ))}
-          <p>
-            <Link href="/people/new">Lägg till person</Link>
-          </p>
+                <h2>
+                  <Link href={`/people/${person.id}`}>{person.name}</Link>
+                </h2>
+                <p>{summary(person)}</p>
+                <p className="news">{news(person.newEvents)}</p>
+                <Link
+                  className="gear"
+                  href={`/people/${person.id}/settings`}
+                  aria-label={`Ändra bevakning för ${person.name}`}
+                >
+                  <GearIcon />
+                </Link>
+              </article>
+            ))}
+            <Link className="button button-outline" href="/people/new">
+              <PlusIcon />
+              Lägg till person
+            </Link>
+          </div>
           <FetchPanel lastRun={lastRun} fetchNow={fetchEventsNow} />
         </>
       ) : (
         <>
           {signInError && (
-            <p role="alert">
+            <p role="alert" className="alert">
               Inloggningen gick inte. Kontot kanske inte finns med bland dem som
               får logga in.
             </p>

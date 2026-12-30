@@ -41,11 +41,15 @@ export function FetchPanel({ lastRun, fetchNow }: Props) {
   const runGoing = typeof lastRun === "object" && lastRun?.status === "running";
 
   return (
-    <section aria-labelledby="fetch-heading">
+    <section aria-labelledby="fetch-heading" className="fetch-panel">
       <h2 id="fetch-heading">Hämtning av evenemang</h2>
       <LastRun lastRun={lastRun} />
       <form action={formAction}>
-        <button type="submit" disabled={pending || runGoing}>
+        <button
+          type="submit"
+          className="button button-outline button-small"
+          disabled={pending || runGoing}
+        >
           {pending ? "Hämtar…" : "Hämta evenemang nu"}
         </button>
       </form>

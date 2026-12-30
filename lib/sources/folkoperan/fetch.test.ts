@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import productions from "./__fixtures__/productions.json";
 import shows from "./__fixtures__/shows.json";
-import { fetchFolkoperanEvents } from "./fetch";
+import { fetchFolkoperanEvents, folkoperanTypes } from "./fetch";
 
 const listing = readFileSync(
   new URL("./__fixtures__/kop-biljetter.html", import.meta.url),
@@ -126,5 +126,17 @@ describe("fetchFolkoperanEvents", () => {
           : fakeFetch(url),
       ),
     ).rejects.toThrow("Folkoperan: found no performances");
+  });
+});
+
+describe("folkoperanTypes", () => {
+  it("makes shows in the foyer concerts, however Foajé is written, and the rest opera", () => {
+    for (const title of [
+      "Folkoperan Foajé: Lemon Squeezy",
+      "Folkoperan foajé: Jazz",
+      "FOLKOPERAN FOAJE: Visor",
+    ])
+      expect(folkoperanTypes(title)).toEqual(["concert"]);
+    expect(folkoperanTypes("Carmen")).toEqual(["opera"]);
   });
 });

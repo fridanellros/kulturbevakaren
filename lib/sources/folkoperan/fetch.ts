@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type SearchCriteria, wantedTypes } from "@/lib/events/criteria";
 import { stockholmDateTime } from "@/lib/events/dates";
 import { mergePerformances } from "@/lib/events/productions";
-import type { CulturalEvent } from "@/lib/events/types";
+import type { CulturalEvent, EventType } from "@/lib/events/types";
 import { decodeHtml } from "../html";
 import { type Fetch, getJson, getText, type HttpOptions } from "../http";
 
@@ -119,13 +119,16 @@ export async function fetchFolkoperanEvents(
             startDate: at.slice(0, 10),
             endDate: at.slice(0, 10),
             url: links.get(key(title)) ?? LISTING_URL,
-            types: title.startsWith("Folkoperan Foajé")
-              ? ["concert"]
-              : ["opera"],
+            types: folkoperanTypes(title),
             performances: [at],
           },
         ]
       : [],
   );
   return mergePerformances(performances);
+}
+
+/** Shows in the foyer ("Folkoperan Foajé: …") are concerts, the rest opera. */
+export function folkoperanTypes(title: string): EventType[] {
+  return /^folkoperan foaj[eé]/i.test(title) ? ["concert"] : ["opera"];
 }

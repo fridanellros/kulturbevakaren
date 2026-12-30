@@ -66,19 +66,27 @@ export async function deleteEndedEvents(
 
 /**
  * Deletes a source's events that are not in `keep` (external ids): ones that
- * no longer match the criteria, or that the source no longer lists. Returns how many.
+ * no longer match the criteria, or that the source no longer lists. An event
+ * someone has saved stays until it ends (deleteEndedEvents), as its match
+ * does. Returns how many.
  */
 export async function deleteEventsNotIn(
   db: Db,
   source: string,
   keep: string[],
 ): Promise<number> {
+  // Named in full: inside the subquery a bare "id" could be read as another table's.
+  const notSaved = sql`events.id NOT IN (SELECT person_events.event_id FROM person_events WHERE person_events.saved)`;
   const deleted = await db
     .delete(events)
     .where(
       keep.length > 0
-        ? and(eq(events.source, source), notInArray(events.externalId, keep))
-        : eq(events.source, source),
+        ? and(
+            eq(events.source, source),
+            notInArray(events.externalId, keep),
+            notSaved,
+          )
+        : and(eq(events.source, source), notSaved),
     )
     .returning({ id: events.id });
   return deleted.length;

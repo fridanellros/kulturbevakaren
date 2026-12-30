@@ -77,6 +77,24 @@ describe("readFreeText", () => {
     ]);
   });
 
+  it("drops an interest whose words were all too short, so it does not match every event of its types", async () => {
+    const { model } = fakeModel({
+      ...answer,
+      interests: [
+        ...answer.interests,
+        { label: "DJ", types: ["concert"], words: ["dj", "DJ"] },
+        { label: "opera", types: ["opera"], words: [] },
+      ],
+    });
+
+    const { interests } = await readFreeText("jazz, DJ, opera", model);
+
+    expect(interests.map((interest) => interest.label)).toEqual([
+      "storband och jazz",
+      "opera",
+    ]);
+  });
+
   it("keeps the default interests when the text only says what to avoid", async () => {
     const { model } = fakeModel({ ...answer, interests: [] });
 

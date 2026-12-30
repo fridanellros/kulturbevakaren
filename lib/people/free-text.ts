@@ -66,13 +66,19 @@ export function readWithoutModel(freeText: string): FreeTextReading {
 
 const nothingElse = { avoid: [], age: "", when: "" };
 
-/** The model's answer, tidied: trimmed, long enough words, each once. */
+/**
+ * The model's answer, tidied: trimmed, long enough words, each once. An
+ * interest whose words were all too short is dropped.
+ */
 function fromModel(answer: Interpretation): FreeTextReading {
   const interests = answer.interests.flatMap((interest) => {
     const label = interest.label.trim();
     const types = EVENT_TYPES.filter((type) => interest.types.includes(type));
-    return label && types.length > 0
-      ? [{ label, types, words: words(interest.words) }]
+    const kept = words(interest.words);
+    // No words means every event of the types: only when none were meant.
+    const tooShort = interest.words.length > 0 && kept.length === 0;
+    return label && types.length > 0 && !tooShort
+      ? [{ label, types, words: kept }]
       : [];
   });
   return {

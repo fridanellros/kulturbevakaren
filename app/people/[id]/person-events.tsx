@@ -152,7 +152,9 @@ function SearchSummary({
   ].filter(([, value]) => value);
   return (
     <p className="search-line">
-      {parts.map(([term, value]) => `${term}: ${value}`).join(" · ")}{" "}
+      {parts.length > 0
+        ? parts.map(([term, value]) => `${term}: ${value}`).join(" · ")
+        : "Inga intressen för de valda typerna."}{" "}
       <Link href={settings}>Ändra</Link>
     </p>
   );

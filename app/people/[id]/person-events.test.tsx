@@ -49,6 +49,19 @@ function show(props: Partial<Parameters<typeof PersonEvents>[0]> = {}) {
 }
 
 describe("PersonEvents", () => {
+  it("says when the types allow none of the interests", () => {
+    show({
+      view: {
+        ...view,
+        search: { lookingFor: [], age: "", when: "", avoid: [] },
+      },
+    });
+
+    expect(
+      screen.getByText(/Inga intressen för de valda typerna/),
+    ).toHaveTextContent("Inga intressen för de valda typerna. Ändra");
+  });
+
   it("says what the search is based on, with a way to change it", () => {
     show();
     const line = screen.getByText(/Letar efter/);

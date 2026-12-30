@@ -12,6 +12,8 @@ const card = (overrides: Partial<EventCard>): EventCard => ({
   oneLiner: null,
   textBy: null,
   saved: false,
+  until: null,
+  ongoing: false,
   ...overrides,
 });
 
@@ -96,6 +98,41 @@ describe("PersonEvents", () => {
     expect(within(interests).getByRole("article")).toHaveTextContent(
       "6febBarnens balettOperanbalett",
     );
+  });
+
+  it("shows the last day of a run, and Pågår for one that is already on", () => {
+    render(
+      <PersonEvents
+        view={{
+          ...view,
+          follows: [],
+          interests: [
+            card({
+              eventId: 2,
+              title: "Omfamnad",
+              date: "2027-02-01",
+              until: "2027-03-14",
+            }),
+            card({
+              eventId: 3,
+              title: "BARN",
+              date: "2027-01-05",
+              until: "2027-05-30",
+              ongoing: true,
+            }),
+          ],
+        }}
+        tab="alla"
+        toggleSaved={async () => {}}
+        markViewed={async () => {}}
+      />,
+    );
+
+    const [coming, on] = screen.getAllByRole("article");
+    expect(coming).toHaveTextContent(/^1feb/);
+    expect(coming).toHaveTextContent("t.o.m. 14 mars");
+    expect(on).toHaveTextContent(/^Pågår/);
+    expect(on).toHaveTextContent("t.o.m. 30 maj");
   });
 
   it("has a link to the person's watch settings", () => {

@@ -21,6 +21,13 @@ export interface EventCard {
   /** Whose text the one-liner was adapted from, when their licence asks for credit. */
   textBy: string | null;
   saved: boolean;
+  /**
+   * The last day, YYYY-MM-DD, of a run without single performances (an
+   * exhibition, a season); null for a single day or set performances.
+   */
+  until: string | null;
+  /** A run that is already on: shown after the dated events. */
+  ongoing: boolean;
 }
 
 /**
@@ -98,6 +105,7 @@ export async function getPersonEvents(
       source: events.source,
       oneLiner: events.oneLiner,
       startDate: events.startDate,
+      endDate: events.endDate,
       performances: events.performances,
       reasons: personEvents.reasons,
       saved: personEvents.saved,
@@ -108,27 +116,40 @@ export async function getPersonEvents(
     .orderBy(asc(events.title));
 
   const cards = rows
-    .map((row) => ({
-      card: {
-        eventId: row.eventId,
-        title: row.title,
-        venueName: row.venueName,
-        url: row.url,
-        date: nextDate(row.startDate, row.performances, today, now),
-        why: why(row.reasons),
-        oneLiner: row.oneLiner,
-        textBy: row.oneLiner ? (CREDITED_TEXTS[row.source] ?? null) : null,
-        saved: row.saved,
-      },
-      follows: row.reasons.some((reason) => reason.kind === "follows"),
-    }))
-    .sort((a, b) => a.card.date.localeCompare(b.card.date));
+    .map((row) => {
+      const until =
+        row.performances.length === 0 && row.endDate > row.startDate
+          ? row.endDate
+          : null;
+      return {
+        card: {
+          eventId: row.eventId,
+          title: row.title,
+          venueName: row.venueName,
+          url: row.url,
+          date: nextDate(row.startDate, row.performances, today, now),
+          why: why(row.reasons),
+          oneLiner: row.oneLiner,
+          textBy: row.oneLiner ? (CREDITED_TEXTS[row.source] ?? null) : null,
+          saved: row.saved,
+          until,
+          ongoing: until !== null && row.startDate <= today,
+        },
+        follows: row.reasons.some((reason) => reason.kind === "follows"),
+      };
+    })
+    .sort((a, b) => order(a.card).localeCompare(order(b.card)));
   return {
     person: { id: person.id, name: person.name },
     search,
     follows: cards.filter((c) => c.follows).map((c) => c.card),
     interests: cards.filter((c) => !c.follows).map((c) => c.card),
   };
+}
+
+/** Dated events by their day, then what is already on by when it ends. */
+function order(card: EventCard): string {
+  return card.ongoing ? `1 ${card.until}` : `0 ${card.date}`;
 }
 
 /**

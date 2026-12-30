@@ -83,14 +83,28 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
           {group.cards.map((card) => (
             <article key={card.eventId} className="event-card">
               <p className="event-date">
-                <span className="day">{Number(card.date.slice(8, 10))}</span>
-                <span>{MONTHS[Number(card.date.slice(5, 7)) - 1]}</span>
+                {card.ongoing ? (
+                  <span className="ongoing">Pågår</span>
+                ) : (
+                  <>
+                    <span className="day">
+                      {Number(card.date.slice(8, 10))}
+                    </span>
+                    <span>{MONTHS[Number(card.date.slice(5, 7)) - 1]}</span>
+                  </>
+                )}
               </p>
               <div className="event-body">
                 <h3>
                   {card.url ? <a href={card.url}>{card.title}</a> : card.title}
                 </h3>
                 {card.venueName && <p className="muted">{card.venueName}</p>}
+                {card.until && (
+                  <p className="muted">
+                    t.o.m. {Number(card.until.slice(8, 10))}{" "}
+                    {MONTHS[Number(card.until.slice(5, 7)) - 1]}
+                  </p>
+                )}
                 {card.oneLiner && (
                   <p className="event-one-liner">{card.oneLiner}</p>
                 )}

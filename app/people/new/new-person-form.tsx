@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import type { NewPersonState } from "./actions";
 
 interface Props {
@@ -88,7 +89,16 @@ export function NewPersonForm({ createPerson }: Props) {
             maxLength={2000}
             defaultValue={values.freeText}
             {...errorProps("freeText")}
+            aria-describedby={
+              errors.freeText ? "freeText-hint freeText-error" : "freeText-hint"
+            }
           />
+          {/* Until step 14: see interestsFromFreeText. */}
+          <span id="freeText-hint">
+            Skriv ord eller fraser med kommatecken emellan, t.ex. jazz,
+            barnteater. Tomt ger standardprofilen:{" "}
+            {DEFAULT_INTERESTS.map((interest) => interest.label).join(", ")}.
+          </span>
           {error("freeText")}
         </p>
         <p>Bara du ser den här personen och dess evenemang.</p>

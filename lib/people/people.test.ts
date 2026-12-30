@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { users } from "@/lib/db/schema";
+import { EVENT_TYPES } from "@/lib/events/types";
 import { setupTestDb } from "@/test/db";
 import { createPerson, listPeople, parseNewPerson } from "./people";
 
@@ -74,12 +75,12 @@ describe("parseNewPerson", () => {
 });
 
 describe("createPerson and listPeople", () => {
-  it("starts a new person from the default profile", async () => {
+  it("starts a new person from the default profile when the free text is empty", async () => {
     await addUser("u1");
     await createPerson(
       db,
       "u1",
-      { name: "Mormor", giftDate: "2027-03-14", freeText: "Opera" },
+      { name: "Mormor", giftDate: "2027-03-14", freeText: "" },
       now,
     );
 
@@ -88,13 +89,28 @@ describe("createPerson and listPeople", () => {
         id: expect.any(Number),
         name: "Mormor",
         giftDate: "2027-03-14",
-        freeText: "Opera",
+        freeText: "",
         follows: ["Nils Landgren"],
         interests: ["barnteater", "balett"],
         types: ["theatre", "dance"],
         newEvents: 0,
       },
     ]);
+  });
+
+  it("reads the free text as interests of any type, until step 14", async () => {
+    await addUser("u1");
+    await createPerson(
+      db,
+      "u1",
+      { name: "Jag", giftDate: null, freeText: "jazz, stora band" },
+      now,
+    );
+
+    const [person] = await listPeople(db, "u1");
+    expect(person?.follows).toEqual(["Nils Landgren"]);
+    expect(person?.interests).toEqual(["jazz", "stora band"]);
+    expect(person?.types).toEqual([...EVENT_TYPES]);
   });
 
   it("lists only the signed-in user's people, oldest first", async () => {

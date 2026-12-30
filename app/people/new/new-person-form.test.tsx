@@ -24,6 +24,16 @@ describe("NewPersonForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains how the free text is read, and what empty text gives", () => {
+    render(<NewPersonForm createPerson={never} />);
+
+    expect(
+      screen.getByLabelText("Vad tycker personen om?"),
+    ).toHaveAccessibleDescription(
+      "Skriv ord eller fraser med kommatecken emellan, t.ex. jazz, barnteater. Tomt ger standardprofilen: barnteater, balett.",
+    );
+  });
+
   it("asks for the gift date only in gift mode", () => {
     render(<NewPersonForm createPerson={never} />);
     expect(screen.queryByLabelText("Ges bort den")).not.toBeInTheDocument();

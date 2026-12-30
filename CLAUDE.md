@@ -4,11 +4,11 @@
 
 Update or remove this section when the items are done.
 
-**We work in the dev container for as long as possible** (the user's choice, 2026-12-30): steps 11, 12, 14 and 16 are built and tested here; steps 7, 10 and 13 (the Pi, HTTPS, automatic updates) wait until the app is worth deploying.
+**We work in the dev container for as long as possible** (the user's choice, 2026-12-30): steps 11, 12, 14 and 16 are built and tested here; steps 7 and 10 (the Pi, HTTPS) wait until the app is worth deploying. Step 13 is dropped (2026-12-30): the server is not the user's, so releases are copied to it by hand with scp, and HTTPS waits for the server's owner.
 
 **For you:**
 
-1. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10).
+1. Later: install on the Pi as described in `deploy/README.md` (step 7). Sign-in on the server waits for HTTPS (step 10), which the server's owner sets up.
 
 **Now: step 14, the language model,** in three PRs (approved 2026-12-30). 14a (#35) compared Claude Haiku 5.5 and Gemini 3.5 Flash-Lite on our two tasks (`lib/llm/`); the user chose **Claude Haiku 5.5**. 14b-1: Gemini removed, `ANTHROPIC_API_KEY` a feature setting, `npm run try:model` tries the instructions on real data. 14b-2: the free text read by the model into interests, avoids (which stop a match), age and when (shown only), stored in `people.reading`; shown in the settings and as a line at the top of the events screen (the user's choice); the comma reading is the fallback (no key, or no answer within 15 s). 14c: a one-liner per new event, written while fetching. The user allows passing the facts-only venues' descriptions to the model for the one-liner, as long as only the one-liner is stored. The key (`ANTHROPIC_API_KEY`) is a feature setting: without it the feature is off. Other possible next steps: the open questions below.
 
@@ -57,7 +57,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - All development happens in a dev container. Installing Node on the laptop is not a requirement.
 - Test-driven development.
 - CI/CD with GitHub Actions.
-- Hosted on our own local server with our own domain.
+- Hosted on a local server that is not ours, with our own domain. Releases are by hand (scp), never automatic.
 - Google sign-in. Everyone who is allowed to sign in can create their own people.
 
 ## Stack
@@ -65,7 +65,7 @@ Experienced developer (web and embedded) who has not coded for 8 years. New to m
 - Next.js + TypeScript, as a PWA
 - Postgres in its own container
 - Google sign-in through an existing library, with a list of allowed email addresses
-- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy (roadmap step 10)
+- Docker Compose on the server. First plain HTTP in the home network, later HTTPS through the server's existing nginx reverse proxy, set up by the server's owner (roadmap step 10)
 - Vitest for logic, integration tests against a real Postgres, Playwright for complete flows
 - A job twice a week (Monday and Thursday at 04:00) that gathers events by search criteria, stores the matches and removes ended ones; a button starts it at any time
 - Artists are matched with ordinary search, free text with a language model via API (paid separately)
@@ -85,6 +85,7 @@ Sign-in: Better Auth (`lib/auth/`), Google only, users and sessions in our Postg
 
 - Raspberry Pi, arm64 (aarch64), Raspberry Pi OS. Docker and Docker Compose installed; container stacks are run by systemd.
 - The app listens on port 8082 and is only reached from the home network until HTTPS is in place.
+- The server is not ours. Nothing on it changes by itself: a release is copied to it by hand (`deploy/README.md`), and its owner decides about everything outside our folder, HTTPS included.
 - An nginx reverse proxy already runs on the server. HTTPS is set up there, not in the app's own stack. The app must then work behind a proxy (forwarded host and protocol headers).
 - Images must be built for `linux/arm64`.
 
@@ -102,7 +103,7 @@ Sign-in: Better Auth (`lib/auth/`), Google only, users and sessions in our Postg
 
 - **CI:** every pull request runs formatting, linting, type checking, tests and build. `main` is protected and requires green CI.
 - **Gemini review** (`.github/workflows/gemini-review.yml`): an advisory second opinion from Gemini, posted as one review when a PR from our own branch is opened, and again when the owner comments `@gemini-cli /review`. Never for forks or Dependabot, never a required check. A second workflow, `gemini-codebase-review`, reviews the whole codebase when the user starts it (Actions → Run workflow) and opens an issue with its findings. Both send one request with no tools (`.github/scripts/`) and read the editable instructions in `.github/gemini/review-instructions.md`. Their comments are opinions: go through each with the user, say whether you agree and why, and let the user decide. Key: the `GEMINI_API_KEY` repository secret.
-- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry (public image). For now the server is updated by hand, as described in `deploy/README.md`, and rolled back by picking an earlier image tag. Later (roadmap step 13) the server pulls new versions itself, runs a health check and rolls back to the previous version on failure.
+- **CD:** after a merge to `main`, a container image is built and pushed to GitHub Container Registry (public image). The server is updated by hand, as described in `deploy/README.md`: the changed files are copied with scp, the new image is pulled, and the health check is read. A rollback picks an earlier image tag. There are no automatic updates: the server is not ours (step 13 dropped).
 - Do not use a self-hosted GitHub runner on the home server. The repo is public, so an outsider's pull request could then run code inside the home network.
 
 ## Configuration and graceful degradation
@@ -180,10 +181,10 @@ Tick off here when a step is done.
 - [ ] 7. Deploy to the server over HTTP in the home network: arm64 image to GHCR, health check route, manual updates and rollback (built; waiting for the install on the Pi)
 - [x] 8. Store events in Postgres, nightly fetch at 04:00 and a fetch button, aging of past events
 - [x] 9. More sources, gathered by search criteria: a default profile until people exist, one entry per production with its performances, the job twice a week, reading only what is new where a source can; Fasching, Folkoperan and Dramaten (the rest moved to step 16)
-- [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS)
+- [ ] 10. HTTPS through the existing nginx reverse proxy with our own domain (Google sign-in requires HTTPS). Waits for the server's owner.
 - [x] 11. Google sign-in. The fetch button requires sign-in.
 - [x] 12. People and watch settings according to the mockup. Each person's settings become search criteria; matches are stored per person (with when they were first seen, for "new"); saving the settings starts a fetch for that person.
-- [ ] 13. Automatic updates on the server, with health check and rollback
+- ~~13. Automatic updates on the server, with health check and rollback~~ Dropped (2026-12-30): the server is not ours, so releases stay manual (scp, `deploy/README.md`).
 - [ ] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest
 - [ ] 16. Every other source we can find, with API keys where needed: Kulturhuset Stadsteatern (a general schema.org reader; spread its first full read over several runs and use the sitemap's dates after that), Ticketmaster (free key), Tickster (ask for a key and the terms), Operan (ask for a feed), Gothenburg and more

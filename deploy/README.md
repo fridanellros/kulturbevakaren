@@ -117,6 +117,25 @@ curl http://localhost:8082/api/health   # should show the new version
 docker compose ps                       # STATUS should become "healthy" within a minute
 ```
 
+### If the server cannot download the image
+
+The server normally pulls the image from GitHub Container Registry. If that fails (the registry is down, or the server may not reach it), copy the image instead. On a machine that can download it and runs Docker (not the dev container), pick the version's tag and:
+
+```sh
+docker pull --platform linux/arm64 ghcr.io/fridanellros/kulturbevakaren:sha-1a2b3c4
+docker save ghcr.io/fridanellros/kulturbevakaren:sha-1a2b3c4 | gzip > kulturbevakaren.tar.gz
+scp kulturbevakaren.tar.gz <you>@<server>:/opt/kulturbevakaren/
+```
+
+On the server, load it, set `IMAGE_TAG=sha-1a2b3c4` in `.env`, and start it without pulling:
+
+```sh
+gunzip -c kulturbevakaren.tar.gz | docker load
+docker compose up -d --pull never
+curl http://localhost:8082/api/health
+rm kulturbevakaren.tar.gz
+```
+
 ## Roll back
 
 Pick the version to go back to (the one you noted, or one from the repo's Packages page on GitHub). In `.env`:

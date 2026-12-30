@@ -1,0 +1,112 @@
+import { z } from "zod";
+import { EVENT_TYPES } from "@/lib/events/types";
+
+// The two jobs a language model does for us (roadmap step 14), the same for
+// every provider: the schema of the answer and the instructions. A provider
+// only sends them and returns the checked answer (see LanguageModel).
+
+/** How the free text ("Vad tycker personen om?") is understood. */
+export const InterpretationSchema = z.object({
+  interests: z
+    .array(
+      z.object({
+        label: z.string(),
+        types: z.array(z.enum(EVENT_TYPES)),
+        words: z.array(z.string()),
+      }),
+    )
+    .describe("What the person looks for, one entry per kind of event."),
+  avoid: z
+    .array(z.string())
+    .describe("Words for what the person does not want to see."),
+  age: z.string().describe("The age the events should suit, or empty."),
+  when: z.string().describe("When the person prefers to go, or empty."),
+});
+
+export type Interpretation = z.infer<typeof InterpretationSchema>;
+
+export const OneLinerSchema = z.object({
+  oneLiner: z
+    .string()
+    .describe("One sentence in Swedish, or empty if the text says too little."),
+});
+
+/** What the one-liner is written from. The text is read, never stored. */
+export interface OneLinerInput {
+  title: string;
+  venueName: string | null;
+  types: string[];
+  text: string;
+}
+
+/**
+ * A task as a provider sends it. The schema is plain JSON (both providers
+ * turn it into a JSON schema); finish turns the checked answer into ours.
+ */
+export interface Task<Raw extends object, T> {
+  name: string;
+  system: string;
+  prompt: string;
+  schema: z.ZodObject & z.ZodType<Raw>;
+  finish(raw: Raw): T;
+}
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** A provider's answer, checked against the task's schema. */
+export interface Answer<T> {
+  value: T;
+  usage: Usage;
+}
+
+export interface LanguageModel {
+  /** Provider and model, e.g. "claude-haiku-5-5". */
+  name: string;
+  ask<Raw extends object, T>(task: Task<Raw, T>): Promise<Answer<T>>;
+}
+
+const TYPE_LIST = EVENT_TYPES.join(", ");
+
+export function interpretTask(
+  freeText: string,
+): Task<Interpretation, Interpretation> {
+  return {
+    name: "interpret",
+    system: [
+      "You turn a short Swedish description of what someone likes into search criteria for cultural events in Stockholm.",
+      `Event types: ${TYPE_LIST}.`,
+      "For each kind of event the person wants, give a short Swedish label (as the person would say it), the types it covers, and search words.",
+      "Search words are matched as lower-case substrings of Swedish event titles and descriptions, so prefer specific words and word stems that such texts use (for example storband, big band, jazz). Avoid words so general that they match unrelated events (for example familj, which also matches plays about families). Give no words when every event of the types fits.",
+      "Put what the person does not want in avoid, as words of the same kind. Put the age and preferred times in age and when, in a few Swedish words; leave them empty when the text does not say.",
+      "Use only what the text says. Do not add interests of your own.",
+    ].join("\n"),
+    prompt: freeText,
+    schema: InterpretationSchema,
+    finish: (raw) => raw,
+  };
+}
+
+/** One sentence in our own words, or null when the text says too little. */
+export function oneLinerTask(
+  event: OneLinerInput,
+): Task<z.infer<typeof OneLinerSchema>, string | null> {
+  return {
+    name: "one-liner",
+    system: [
+      "You write one sentence in Swedish, at most 20 words, that tells a reader what a cultural event is, so they can decide whether to read more on the venue's page.",
+      "Write in your own words: do not copy phrases from the text. Use only facts in the text; do not invent anything.",
+      "Do not repeat the title, venue or dates. If the text says nothing more than the title and the type, answer with an empty string.",
+    ].join("\n"),
+    prompt: [
+      `Titel: ${event.title}`,
+      `Scen: ${event.venueName ?? "okänd"}`,
+      `Typ: ${event.types.join(", ")}`,
+      `Text: ${event.text.trim() || "(ingen)"}`,
+    ].join("\n"),
+    schema: OneLinerSchema,
+    finish: ({ oneLiner }) => oneLiner.trim() || null,
+  };
+}

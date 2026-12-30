@@ -6,8 +6,9 @@ import { parseEmails } from "./auth/allow-list";
  *
  * - Required settings: without them the app refuses to start (migrate.ts runs
  *   first in the container), with an error that names what is wrong.
- * - Feature settings, such as a source's API key: optional. When one is
- *   missing only that feature is switched off (see lib/sources/registry.ts).
+ * - Feature settings, such as a source's API key or the language model's:
+ *   optional. When one is missing only that feature is switched off (see
+ *   lib/sources/registry.ts).
  * - Security settings (sign-in) fail closed: if one is missing or wrong, the
  *   app still starts but nobody can sign in, and /api/health says why.
  *
@@ -28,6 +29,8 @@ const schema = z.object({
   BETTER_AUTH_URL: z.string().optional(),
   /** Comma-separated email addresses that may sign in. */
   ALLOWED_EMAILS: z.string().optional(),
+  /** Claude API key: the language model reads the free text (roadmap step 14). */
+  ANTHROPIC_API_KEY: z.string().optional(),
 });
 
 const SIGN_IN_KEYS = [
@@ -49,12 +52,16 @@ export type SignInConfig =
     }
   | { enabled: false; reason: string };
 
+export type LanguageModelConfig =
+  { enabled: true; apiKey: string } | { enabled: false; reason: string };
+
 export const CONFIG_KEYS = schema.keyof().options;
 
 export interface Config {
   databaseUrl: string;
   disabledSources: string[];
   signIn: SignInConfig;
+  languageModel: LanguageModelConfig;
 }
 
 export class ConfigError extends Error {
@@ -81,7 +88,16 @@ export function loadConfig(
       .map((id) => id.trim())
       .filter(Boolean),
     signIn: signInConfig(result.data),
+    languageModel: languageModelConfig(result.data),
   };
+}
+
+/** Without a key the language model is off, and the app reads free text without it. */
+function languageModelConfig(env: z.infer<typeof schema>): LanguageModelConfig {
+  const apiKey = env.ANTHROPIC_API_KEY?.trim();
+  return apiKey
+    ? { enabled: true, apiKey }
+    : { enabled: false, reason: "ANTHROPIC_API_KEY missing" };
 }
 
 /** Reads the sign-in settings. Anything missing or wrong switches sign-in off. */

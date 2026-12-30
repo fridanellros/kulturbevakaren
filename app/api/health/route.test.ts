@@ -11,6 +11,7 @@ describe("GET /api/health", () => {
       "BETTER_AUTH_SECRET",
       "BETTER_AUTH_URL",
       "ALLOWED_EMAILS",
+      "ANTHROPIC_API_KEY",
     ]) {
       vi.stubEnv(key, undefined);
     }
@@ -38,7 +39,17 @@ describe("GET /api/health", () => {
       },
       signIn:
         "disabled: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",
+      languageModel: "disabled: ANTHROPIC_API_KEY missing",
     });
+  });
+
+  it("says when the language model is on, without showing its key", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-secret-key");
+
+    const body = await (await GET()).text();
+
+    expect(JSON.parse(body)).toMatchObject({ languageModel: "enabled" });
+    expect(body).not.toContain("sk-ant-secret-key");
   });
 
   it("says when sign-in is on, without showing its settings", async () => {

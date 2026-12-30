@@ -24,6 +24,7 @@ describe("loadConfig", () => {
         reason:
           "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",
       },
+      languageModel: { enabled: false, reason: "ANTHROPIC_API_KEY missing" },
     });
   });
 
@@ -45,6 +46,22 @@ describe("loadConfig", () => {
 
     expect(run).toThrow(/DATABASE_URL/);
     expect(run).not.toThrow(/secret/);
+  });
+});
+
+describe("loadConfig: language model", () => {
+  it("switches the language model on when there is a key", () => {
+    expect(
+      loadConfig({ ...valid, ANTHROPIC_API_KEY: " sk-ant-test-key " })
+        .languageModel,
+    ).toEqual({ enabled: true, apiKey: "sk-ant-test-key" });
+  });
+
+  it("keeps the app running but the language model off without a key, and says why", () => {
+    for (const ANTHROPIC_API_KEY of [undefined, "", "  "])
+      expect(loadConfig({ ...valid, ANTHROPIC_API_KEY }).languageModel).toEqual(
+        { enabled: false, reason: "ANTHROPIC_API_KEY missing" },
+      );
   });
 });
 

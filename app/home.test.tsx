@@ -113,6 +113,32 @@ describe("Home", () => {
     ).toHaveAttribute("href", "/people/new");
   });
 
+  it("has a link to each person's watch settings", () => {
+    render(
+      <Home
+        user={anna}
+        signIn="on"
+        lastRun={null}
+        people={[
+          {
+            id: 4,
+            name: "Jag",
+            freeText: "",
+            types: [],
+            giftDate: null,
+            follows: [],
+            interests: [],
+            newEvents: 0,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Ändra bevakning för Jag" }),
+    ).toHaveAttribute("href", "/people/4/settings");
+  });
+
   it("links each card to the person's events and says how many are new", () => {
     const person = {
       freeText: "",

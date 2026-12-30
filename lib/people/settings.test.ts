@@ -1,0 +1,147 @@
+// @vitest-environment node
+import { people, users } from "@/lib/db/schema";
+import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
+import { setupTestDb } from "@/test/db";
+import { createPerson } from "./people";
+import {
+  getPersonSettings,
+  parsePersonSettings,
+  updatePersonSettings,
+} from "./settings";
+
+const db = setupTestDb();
+
+const now = new Date("2027-01-05T09:00:00Z");
+
+const valid = {
+  name: "Liv",
+  freeText: "jazz",
+  follows: ["Nils Landgren"],
+  types: ["concert"],
+};
+
+describe("parsePersonSettings", () => {
+  it("cleans the follows and keeps only known types", () => {
+    expect(
+      parsePersonSettings(
+        {
+          ...valid,
+          follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
+          types: ["dance", "juggling", "concert", "dance"],
+        },
+        now,
+      ),
+    ).toEqual({
+      ok: true,
+      settings: {
+        name: "Liv",
+        giftDate: null,
+        freeText: "jazz",
+        follows: ["Cirkus Cirkör", "Nils Landgren"],
+        types: ["dance", "concert"],
+      },
+    });
+  });
+
+  it("checks the same fields as a new person, and the follows' length", () => {
+    expect(
+      parsePersonSettings(
+        { ...valid, name: "", follows: ["x".repeat(101)] },
+        now,
+      ),
+    ).toEqual({
+      ok: false,
+      errors: {
+        name: "Skriv ett namn.",
+        follows: "Högst 100 tecken per namn.",
+      },
+    });
+  });
+});
+
+describe("getPersonSettings and updatePersonSettings", () => {
+  let personId: number;
+
+  beforeEach(async () => {
+    await db.insert(users).values([
+      { id: "u1", name: "Anna", email: "anna@example.com" },
+      { id: "u2", name: "Bo", email: "bo@example.com" },
+    ]);
+    personId = await createPerson(
+      db,
+      "u1",
+      { name: "Liv", giftDate: null, freeText: "" },
+      now,
+    );
+  });
+
+  it("reads the settings of the user's own person only", async () => {
+    expect(await getPersonSettings(db, "u1", personId)).toEqual({
+      id: personId,
+      name: "Liv",
+      giftDate: null,
+      freeText: "",
+      follows: ["Nils Landgren"],
+      types: ["theatre", "dance"],
+    });
+    expect(await getPersonSettings(db, "u2", personId)).toBeNull();
+  });
+
+  it("saves the settings, with interests read from the free text", async () => {
+    const later = new Date("2027-01-06T09:00:00Z");
+    expect(
+      await updatePersonSettings(
+        db,
+        "u1",
+        personId,
+        {
+          name: "Liv",
+          giftDate: "2027-03-14",
+          freeText: "jazz, stora band",
+          follows: ["Cirkus Cirkör"],
+          types: ["concert"],
+        },
+        later,
+      ),
+    ).toBe(true);
+
+    const [row] = await db.select().from(people);
+    expect(row).toMatchObject({
+      giftDate: "2027-03-14",
+      follows: ["Cirkus Cirkör"],
+      types: ["concert"],
+      updatedAt: later,
+    });
+    expect(row?.interests.map((interest) => interest.label)).toEqual([
+      "jazz",
+      "stora band",
+    ]);
+  });
+
+  it("goes back to the default interests when the free text is emptied", async () => {
+    await updatePersonSettings(
+      db,
+      "u1",
+      personId,
+      { ...valid, giftDate: null, freeText: "", types: ["dance"] },
+      now,
+    );
+
+    const [row] = await db.select().from(people);
+    expect(row?.interests).toEqual(DEFAULT_INTERESTS);
+  });
+
+  it("changes nothing for another user", async () => {
+    expect(
+      await updatePersonSettings(
+        db,
+        "u2",
+        personId,
+        { ...valid, giftDate: null, types: ["dance"] },
+        now,
+      ),
+    ).toBe(false);
+    const [row] = await db.select().from(people);
+    expect(row?.follows).toEqual(["Nils Landgren"]);
+  });
+});

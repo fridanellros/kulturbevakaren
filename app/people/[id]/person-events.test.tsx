@@ -63,6 +63,14 @@ describe("PersonEvents", () => {
     );
   });
 
+  it("has a link to the person's watch settings", () => {
+    show();
+
+    expect(
+      screen.getByRole("link", { name: "Ändra bevakning för Liv" }),
+    ).toHaveAttribute("href", "/people/7/settings");
+  });
+
   it("links each event to the venue's own page, with a star", () => {
     show();
 

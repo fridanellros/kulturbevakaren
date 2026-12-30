@@ -4,7 +4,7 @@ import { people } from "@/lib/db/schema";
 import { defaultProfile, wantedTypes } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
 import type { EventType } from "@/lib/events/types";
-import { interestsFromFreeText } from "./free-text";
+import { interestsFor } from "./free-text";
 
 /** What the "Ny person" form asks for. */
 export interface NewPerson {
@@ -88,8 +88,7 @@ export async function createPerson(
   now: Date,
 ): Promise<number> {
   const profile = defaultProfile(now);
-  const fromText = interestsFromFreeText(person.freeText);
-  const interests = fromText.length > 0 ? fromText : profile.interests;
+  const interests = interestsFor(person.freeText);
   const [row] = await db
     .insert(people)
     .values({

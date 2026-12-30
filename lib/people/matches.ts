@@ -9,6 +9,7 @@ import {
 } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
 import type { EventType } from "@/lib/events/types";
+import type { Reading } from "./free-text";
 
 /** The parts of a person that decide what they see. */
 export interface PersonSearch {
@@ -16,12 +17,15 @@ export interface PersonSearch {
   interests: Interest[];
   types: EventType[];
   giftDate: string | null;
+  /** How the free text was read; null for people saved before step 14. */
+  reading?: Reading | null;
 }
 
 /**
  * What one person wants: their types limit their interests (an interest whose
  * types are all off is dropped); follows match whatever the type. In gift
- * mode, only events that run on or after the gift date.
+ * mode, only events that run on or after the gift date. What the reading of
+ * the free text says to avoid stops interest matches.
  */
 export function personCriteria(
   person: PersonSearch,
@@ -37,13 +41,14 @@ export function personCriteria(
       return types.length > 0 ? [{ ...interest, types }] : [];
     }),
     from: person.giftDate && person.giftDate > today ? person.giftDate : today,
+    avoid: person.reading?.avoid ?? [],
   };
 }
 
 /**
  * One search for everyone, so each source is read once: every follow and
- * interest that someone wants, from today. The default profile while there
- * are no people.
+ * interest that someone wants, from today, avoiding nothing (what one person
+ * avoids, another may want). The default profile while there are no people.
  */
 export function combineCriteria(
   all: SearchCriteria[],

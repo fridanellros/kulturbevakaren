@@ -15,6 +15,12 @@ const card = (overrides: Partial<EventCard>): EventCard => ({
 
 const view: PersonEventsView = {
   person: { id: 7, name: "Liv" },
+  search: {
+    lookingFor: ["storband och jazz", "balett"],
+    age: "",
+    when: "helger",
+    avoid: ["skräck"],
+  },
   follows: [card({ saved: true })],
   interests: [
     card({
@@ -43,6 +49,33 @@ function show(props: Partial<Parameters<typeof PersonEvents>[0]> = {}) {
 }
 
 describe("PersonEvents", () => {
+  it("says when the types allow none of the interests", () => {
+    show({
+      view: {
+        ...view,
+        search: { lookingFor: [], age: "", when: "", avoid: [] },
+      },
+    });
+
+    expect(
+      screen.getByText(/Inga intressen för de valda typerna/),
+    ).toHaveTextContent("Inga intressen för de valda typerna. Ändra");
+  });
+
+  it("says what the search is based on, with a way to change it", () => {
+    show();
+    const line = screen.getByText(/Letar efter/);
+
+    expect(line).toHaveTextContent(
+      "Letar efter: storband och jazz, balett · När: helger · Undviker: skräck",
+    );
+    expect(line).not.toHaveTextContent("Ålder");
+    expect(within(line).getByRole("link", { name: "Ändra" })).toHaveAttribute(
+      "href",
+      "/people/7/settings",
+    );
+  });
+
   it("shows the person's events in two groups, with a way back", () => {
     show();
 

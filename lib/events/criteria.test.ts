@@ -235,3 +235,40 @@ describe("matchReasons", () => {
     ).toEqual([]);
   });
 });
+
+describe("matchReasons: avoids", () => {
+  const criteria: SearchCriteria = {
+    ...nothing,
+    follows: ["Nils Landgren"],
+    interests: [{ label: "teater", types: ["theatre"], words: [] }],
+    avoid: ["skräck"],
+  };
+
+  it("does not match an interest when the title or text has an avoided word, ignoring case", () => {
+    expect(
+      matchReasons(
+        makeEvent({ title: "Skräckkväll", types: ["theatre"] }),
+        criteria,
+      ),
+    ).toEqual([]);
+    expect(
+      matchReasons(
+        makeEvent({
+          title: "En pjäs",
+          description: "En riktig SKRÄCK-pjäs",
+          types: ["theatre"],
+        }),
+        criteria,
+      ),
+    ).toEqual([]);
+  });
+
+  it("still matches what the person follows: that was asked for by name", () => {
+    expect(
+      matchReasons(
+        makeEvent({ title: "Nils Landgren: skräckjazz", types: ["concert"] }),
+        criteria,
+      ),
+    ).toEqual([{ kind: "follows", label: "Nils Landgren" }]);
+  });
+});

@@ -11,10 +11,12 @@ interface Props {
     previous: NewPersonState,
     formData: FormData,
   ) => Promise<NewPersonState>;
+  /** Whether the language model reads the free text. */
+  languageModel?: boolean;
 }
 
 /** The "Ny person" screen: name, gift mode and free text. */
-export function NewPersonForm({ createPerson }: Props) {
+export function NewPersonForm({ createPerson, languageModel = false }: Props) {
   const [gift, setGift] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (previous: NewPersonState, formData: FormData) => {
@@ -108,10 +110,12 @@ export function NewPersonForm({ createPerson }: Props) {
               errors.freeText ? "freeText-hint freeText-error" : "freeText-hint"
             }
           />
-          {/* Until step 14: see interestsFromFreeText. */}
+          {/* Without the language model: see interestsFromFreeText. */}
           <span id="freeText-hint" className="hint">
-            Skriv ord eller fraser med kommatecken emellan, t.ex. jazz,
-            barnteater. Tomt ger standardprofilen:{" "}
+            {languageModel
+              ? "Skriv fritt, t.ex. Storband och jazz, gärna helger. Inget läskigt."
+              : "Skriv ord eller fraser med kommatecken emellan, t.ex. jazz, barnteater."}{" "}
+            Tomt ger standardprofilen:{" "}
             {DEFAULT_INTERESTS.map((interest) => interest.label).join(", ")}.
           </span>
           {error("freeText")}

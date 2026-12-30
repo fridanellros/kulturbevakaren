@@ -195,6 +195,24 @@ textarea {
   gap: 12px;
 }
 
+/* The reading of the free text, in the watch settings. */
+.reading {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reading dt {
+  display: inline;
+  font-weight: 600;
+}
+
+.reading dd {
+  display: inline;
+  margin: 0;
+}
+
 .switch-row {
   min-height: 52px;
   display: flex;
@@ -309,6 +327,19 @@ textarea {
 .tone-3 {
   background: var(--sky);
   color: var(--ink);
+}
+
+/* What the search is based on, in the events screen's header; on the
+   header's own colour, so it reads on every tone. */
+.search-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.search-line a {
+  color: inherit;
+  font-weight: 600;
 }
 
 .tone-0 .chip {

@@ -34,7 +34,20 @@ describe("personCriteria", () => {
       follows: ["Nils Landgren"],
       interests: [{ label: "balett", types: ["dance"], words: ["balett"] }],
       from: "2027-01-05",
+      avoid: [],
     });
+  });
+
+  it("avoids what the reading of the free text says the person avoids", () => {
+    expect(
+      personCriteria(
+        {
+          ...profile,
+          reading: { by: "model", avoid: ["skräck"], age: "", when: "" },
+        },
+        now,
+      ).avoid,
+    ).toEqual(["skräck"]);
   });
 
   it("starts from the gift date when it is later than today", () => {
@@ -65,6 +78,18 @@ describe("combineCriteria", () => {
       interests: [...one.interests, ...two.interests],
       from: "2027-01-05",
     });
+  });
+
+  it("avoids nothing: what one person avoids, another may want", () => {
+    const one = personCriteria(
+      {
+        ...profile,
+        reading: { by: "model", avoid: ["skräck"], age: "", when: "" },
+      },
+      now,
+    );
+
+    expect(combineCriteria([one], now).avoid).toBeUndefined();
   });
 
   it("gives people made from the default profile the default's search", () => {

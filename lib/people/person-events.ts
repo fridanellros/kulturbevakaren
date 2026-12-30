@@ -3,6 +3,7 @@ import type { Db } from "@/lib/db/client";
 import { events, people, personEvents } from "@/lib/db/schema";
 import type { MatchReason } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
+import { readWithoutModel } from "./free-text";
 
 /** An event as the person's events screen shows it. */
 export interface EventCard {
@@ -18,8 +19,18 @@ export interface EventCard {
   saved: boolean;
 }
 
+/** What the person's search is based on, shown above their events. */
+export interface SearchLine {
+  /** The interests' labels, those the person's types allow. */
+  lookingFor: string[];
+  age: string;
+  when: string;
+  avoid: string[];
+}
+
 export interface PersonEventsView {
   person: { id: number; name: string };
+  search: SearchLine;
   /** Matches a followed name ("Följer"). */
   follows: EventCard[];
   /** Matches only interests ("Passar intressen"). */
@@ -42,10 +53,29 @@ export async function getPersonEvents(
   now: Date,
 ): Promise<PersonEventsView | null> {
   const [person] = await db
-    .select({ id: people.id, name: people.name })
+    .select({
+      id: people.id,
+      name: people.name,
+      freeText: people.freeText,
+      interests: people.interests,
+      types: people.types,
+      reading: people.reading,
+    })
     .from(people)
     .where(ownPerson(userId, personId));
   if (!person) return null;
+  // People saved before step 14 were read without the model.
+  const reading = person.reading ?? readWithoutModel(person.freeText).reading;
+  const search: SearchLine = {
+    lookingFor: person.interests
+      .filter((interest) =>
+        interest.types.some((type) => person.types.includes(type)),
+      )
+      .map((interest) => interest.label),
+    age: reading.age,
+    when: reading.when,
+    avoid: reading.avoid,
+  };
 
   const today = stockholmToday(now);
   const rows = await db
@@ -79,7 +109,8 @@ export async function getPersonEvents(
     }))
     .sort((a, b) => a.card.date.localeCompare(b.card.date));
   return {
-    person,
+    person: { id: person.id, name: person.name },
+    search,
     follows: cards.filter((c) => c.follows).map((c) => c.card),
     interests: cards.filter((c) => !c.follows).map((c) => c.card),
   };

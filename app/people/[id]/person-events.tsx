@@ -48,6 +48,7 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
           </Link>
         </div>
         <h1>Evenemang för {person.name}</h1>
+        <SearchSummary search={view.search} settings={`${base}/settings`} />
         <nav aria-label="Visa" className="chips">
           <Link
             className="chip"
@@ -131,3 +132,30 @@ const MONTHS = [
   "nov",
   "dec",
 ];
+
+/**
+ * What the search is based on, in one line: the interests, and the reading's
+ * age, when and avoids where it says any.
+ */
+function SearchSummary({
+  search,
+  settings,
+}: {
+  search: PersonEventsView["search"];
+  settings: string;
+}) {
+  const parts = [
+    ["Letar efter", search.lookingFor.join(", ")],
+    ["Ålder", search.age],
+    ["När", search.when],
+    ["Undviker", search.avoid.join(", ")],
+  ].filter(([, value]) => value);
+  return (
+    <p className="search-line">
+      {parts.length > 0
+        ? parts.map(([term, value]) => `${term}: ${value}`).join(" · ")
+        : "Inga intressen för de valda typerna."}{" "}
+      <Link href={settings}>Ändra</Link>
+    </p>
+  );
+}

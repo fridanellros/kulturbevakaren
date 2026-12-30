@@ -20,8 +20,9 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
 
   const id = Number((await params).id);
   // Someone else's person looks the same as one that does not exist.
+  const config = loadConfig();
   const person = Number.isInteger(id)
-    ? await getPersonSettings(getDb(loadConfig().databaseUrl), user.id, id)
+    ? await getPersonSettings(getDb(config.databaseUrl), user.id, id)
     : null;
   if (!person) notFound();
 
@@ -30,6 +31,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       person={person}
       save={savePersonSettingsAction}
       remove={deletePersonAction}
+      languageModel={config.languageModel.enabled}
     />
   );
 }

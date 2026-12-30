@@ -48,6 +48,7 @@ jobs:
           persist-credentials: false
 
       - name: Review with Gemini
+        id: gemini
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
@@ -88,3 +89,18 @@ jobs:
             5. Post one review: pull_request_review_write with method "create" (no event) to start a pending review, add_comment_to_pending_review for each comment, then pull_request_review_write with method "submit_pending" and event "COMMENT". Never use APPROVE or REQUEST_CHANGES: a person decides. The review's body is a short summary: two or three sentences on what the change does and how well, then a list of the comments by severity, or "No comments." if there are none.
 
             Write in English.
+
+      # What Gemini answered, on the run's summary page: if no review was
+      # posted, the reason is here.
+      - name: Show Gemini's answer
+        if: always()
+        env:
+          ANSWER: ${{ steps.gemini.outputs.summary }}
+          ERRORS: ${{ steps.gemini.outputs.error }}
+        run: |
+          {
+            echo "## Gemini's answer"
+            printf '%s\n\n' "${ANSWER:-(none)}"
+            echo "## Errors"
+            printf '%s\n' "${ERRORS:-(none)}"
+          } >> "$GITHUB_STEP_SUMMARY"

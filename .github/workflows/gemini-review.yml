@@ -1,0 +1,61 @@
+# A second opinion on each pull request, from Google's Gemini. Advisory only:
+# it posts one review with comments and is never a required check.
+#
+# Runs when a pull request from a branch of this repo is opened (or reopened,
+# or marked ready), and again when the repo owner comments
+# "@gemini-cli /review" on it. Never for forks: their code must not reach the
+# key, and GitHub gives them no secrets anyway. Not for Dependabot, which gets
+# no secrets either.
+#
+# The review is one request to Gemini, with no tools: see
+# .github/scripts/gemini-review.mjs.
+
+name: gemini-review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: gemini-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.draft &&
+       github.actor != 'dependabot[bot]') ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       github.event.comment.author_association == 'OWNER' &&
+       startsWith(github.event.comment.body, '@gemini-cli /review'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # For the script and CLAUDE.md. The changes come from GitHub's API.
+      # On a comment this is main, not the pull request's branch, on purpose:
+      # the code that runs with the key then comes from main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json # reads "engines.node"
+
+      - name: Review with Gemini
+        run: node .github/scripts/gemini-review.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.pull_request.number || github.event.issue.number }}

@@ -36,6 +36,7 @@ describe("GET /api/health", () => {
         fasching: "enabled",
         folkoperan: "enabled",
         dramaten: "enabled",
+        liljevalchs: "enabled",
       },
       signIn:
         "disabled: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",
@@ -97,6 +98,7 @@ describe("GET /api/health", () => {
         fasching: "enabled",
         folkoperan: "enabled",
         dramaten: "enabled",
+        liljevalchs: "enabled",
       },
     });
   });

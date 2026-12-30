@@ -220,3 +220,22 @@ export const people = pgTable(
       .where(sql`${table.isSelf}`),
   ],
 );
+
+/**
+ * What a source read from each page of a site without an API, so a large
+ * site is read a few pages a run, and a page only again when it has changed
+ * (its `lastmod` in the sitemap). Only facts: never the venue's text.
+ */
+export const sourcePages = pgTable(
+  "source_pages",
+  {
+    source: text().notNull(),
+    url: text().notNull(),
+    /** The page's last change, as the site gives it. */
+    lastmod: text().notNull(),
+    /** What was read from the page; null when it had nothing to read. */
+    facts: jsonb(),
+    readAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.source, table.url] })],
+);

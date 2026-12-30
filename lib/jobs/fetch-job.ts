@@ -13,6 +13,7 @@ import {
   upsertEvents,
 } from "@/lib/events/store";
 import { type OneLinerResult, writeOneLiners } from "@/lib/events/one-liners";
+import { dbPageCache } from "@/lib/sources/page-cache";
 import type { CulturalEvent } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
 import { criteriaForEveryone, updateMatches } from "@/lib/people/matches";
@@ -136,7 +137,9 @@ async function run(
         ? readSince(source.id, fingerprint, earlier, now())
         : null;
       const mode = since ? "new" : "full";
-      const fetched = await source.fetchEvents(criteria, since);
+      const fetched = await source.fetchEvents(criteria, since, {
+        pages: dbPageCache(db, source.id, now()),
+      });
       const matches = fetched.filter((event) =>
         matchesCriteria(event, criteria),
       );

@@ -1,16 +1,24 @@
 import type { Config } from "@/lib/config";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
+import { memoryPageCache, type PageCache } from "./page-cache";
 import { fetchBonniersKonsthallEvents } from "./bonniers-konsthall/fetch";
 import { fetchDramatenEvents } from "./dramaten/fetch";
 import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchFolkoperanEvents } from "./folkoperan/fetch";
 import { fetchFotografiskaEvents } from "./fotografiska/fetch";
+import { fetchKulturhusetStadsteaternEvents } from "./kulturhuset-stadsteatern/fetch";
 import { fetchKulturhusetYtterjarnaEvents } from "./kulturhuset-ytterjarna/fetch";
 import { fetchLiljevalchsEvents } from "./liljevalchs/fetch";
 import { fetchMillesgardenEvents } from "./millesgarden/fetch";
 import { fetchModernaMuseetEvents } from "./moderna-museet/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
+
+/** What the job gives a source besides its search. */
+export interface SourceContext {
+  /** Where the source keeps what it read from each page between runs. */
+  pages: PageCache;
+}
 
 /**
  * A place events are fetched from. What a source is (URL, queries, parsing)
@@ -36,6 +44,7 @@ export interface Source {
     settings: Record<string, string>,
     criteria: SearchCriteria,
     since: Date | null,
+    context: SourceContext,
   ) => Promise<CulturalEvent[]>;
 }
 
@@ -105,6 +114,13 @@ export const SOURCES: Source[] = [
     fetchEvents: (_settings, criteria) =>
       fetchKulturhusetYtterjarnaEvents(criteria),
   },
+  {
+    id: "kulturhuset-stadsteatern",
+    name: "Kulturhuset Stadsteatern",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria, _since, { pages }) =>
+      fetchKulturhusetStadsteaternEvents(criteria, pages),
+  },
 ];
 
 export type ResolvedSource =
@@ -113,9 +129,11 @@ export type ResolvedSource =
       name: string;
       status: "enabled";
       readsChangesSince?: boolean;
+      /** Without a context, the source's page cache lasts one run. */
       fetchEvents: (
         criteria: SearchCriteria,
         since: Date | null,
+        context?: SourceContext,
       ) => Promise<CulturalEvent[]>;
     }
   | { id: string; name: string; status: "disabled"; reason: string };
@@ -151,7 +169,13 @@ export function resolveSources(
       name,
       status: "enabled",
       readsChangesSince: source.readsChangesSince ?? false,
-      fetchEvents: (criteria, since) => fetchEvents(settings, criteria, since),
+      fetchEvents: (criteria, since, context) =>
+        fetchEvents(
+          settings,
+          criteria,
+          since,
+          context ?? { pages: memoryPageCache() },
+        ),
     };
   });
 }

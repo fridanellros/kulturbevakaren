@@ -41,6 +41,7 @@ describe("GET /api/health", () => {
         "bonniers-konsthall": "enabled",
         fotografiska: "enabled",
         millesgarden: "enabled",
+        "kulturhuset-ytterjarna": "enabled",
       },
       signIn:
         "disabled: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",

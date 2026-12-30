@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { stockholmToday } from "./dates";
+import { DEFAULT_FOLLOWS, DEFAULT_INTERESTS } from "./default-profile";
 import type { CulturalEvent, EventType } from "./types";
 
 /**
@@ -33,11 +34,8 @@ export interface SearchCriteria {
  */
 export function defaultProfile(now: Date): SearchCriteria {
   return {
-    follows: ["Nils Landgren"],
-    interests: [
-      { label: "barnteater", types: ["theatre"], words: ["barn", "familj"] },
-      { label: "balett", types: ["dance"], words: ["balett"] },
-    ],
+    follows: DEFAULT_FOLLOWS,
+    interests: DEFAULT_INTERESTS,
     from: stockholmToday(now),
   };
 }

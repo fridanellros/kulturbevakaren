@@ -16,6 +16,7 @@ Mobile-friendly web app that watches for cultural events on behalf of a family: 
 | Fotografiska             | Each page's schema.org event (JSON-LD), linked from two lists        | No                     |
 | Millesgården             | The exhibition and calendar pages, read as lines of text (HTML)      | No                     |
 | Kulturhuset i Ytterjärna | The events page on kulturhuset.nu (HTML)                             | No                     |
+| Kulturhuset Stadsteatern | The sitemap and each event page's schema.org data (HTML)             | No                     |
 
 Each source lives in `lib/sources/<id>/` with saved sample responses in `__fixtures__/`, and is registered in `lib/sources/registry.ts`. Venues without API terms give facts only: title, dates, stage and a link. The job gathers what matches the search criteria (until people exist: the default profile in `lib/events/criteria.ts`) on Mondays and Thursdays at 04:00; see `deploy/README.md`.
 

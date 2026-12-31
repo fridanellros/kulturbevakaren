@@ -15,7 +15,7 @@ import {
   type SearchCriteria,
 } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
-import type { ResolvedSource } from "@/lib/sources/registry";
+import type { ResolvedSource, SourceContext } from "@/lib/sources/registry";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
 import { fakeModel } from "@/test/fake-model";
@@ -38,6 +38,7 @@ function source(
   fetchEvents: (
     criteria: SearchCriteria,
     since: Date | null,
+    context?: SourceContext,
   ) => Promise<CulturalEvent[]>,
 ): ResolvedSource {
   return { id, name: `Source ${id}`, status: "enabled", fetchEvents };
@@ -310,6 +311,29 @@ describe("runFetchJob", () => {
         { id: "off", status: "disabled", reason: "OFF_API_KEY missing" },
       ],
     });
+  });
+
+  it("gives each source its own page cache, kept between runs", async () => {
+    const seen: unknown[] = [];
+    const caching = (id: string) =>
+      source(id, async (_criteria, _since, context) => {
+        seen.push((await context?.pages.get("https://example.com/p"))?.facts);
+        await context?.pages.set("https://example.com/p", "1", { by: id });
+        return [];
+      });
+
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [caching("a")],
+      now,
+    });
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [caching("a"), caching("b")],
+      now,
+    });
+
+    expect(seen).toEqual([undefined, { by: "a" }, undefined]);
   });
 
   it("fails the run when no source is enabled", async () => {

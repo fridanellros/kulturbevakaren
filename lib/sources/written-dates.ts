@@ -18,9 +18,11 @@ const MONTHS = [
 
 const MONTH_WORDS = MONTHS.flat().sort((a, b) => b.length - a.length);
 
-// "lör 8 maj 2027 kl. 19", "3 januari, 2027, 19:30", "28. april 2027 kl. 20.00", "5 jan 15.00".
+// "lör 8 maj 2027 kl. 19", "3 januari, 2027, 19:30", "28. april 2027 kl. 20.00",
+// "5 jan 15.00", and in figures, only with a year: "tisdag 5/1 2027 17:00".
 const DATE = new RegExp(
-  String.raw`(?<![\p{L}\d])(\d{1,2})\.?\s+(${MONTH_WORDS.join("|")})\.?(?![\p{L}])` +
+  String.raw`(?<![\p{L}\d/])(\d{1,2})` +
+    String.raw`(?:\.?\s+(${MONTH_WORDS.join("|")})\.?(?![\p{L}])|/(\d{1,2})(?=,?\s+\d{4}(?!\d)))` +
     String.raw`(?:,?\s+(\d{4})(?!\d))?` +
     String.raw`(?:,?\s+(?:kl\.?|klokken|kello|tid:?)?\s*(\d{1,2})(?:[:.](\d{2}))?(?![\d:.]\d))?`,
   "giu",
@@ -31,15 +33,17 @@ const DATE = new RegExp(
  * with a time as an ISO date-time with Stockholm's offset (also right for
  * Oslo and Copenhagen). A date without a year is the first such day from a
  * month before `today` (YYYY-MM-DD). A time may follow "kl.", "klokken" or
- * "Tid:"; a lone hour counts as a time only after one of them.
+ * "Tid:"; a lone hour counts as a time only after one of them. A day and month
+ * in figures (5/1) count only with a year after them.
  */
 export function writtenDates(text: string, today: string): string[] {
   const found: string[] = [];
   for (const match of text.matchAll(DATE)) {
-    const [whole, day, word, year, hour, minute] = match;
-    const month = MONTHS.findIndex((names) =>
-      names.includes((word ?? "").toLowerCase()),
-    );
+    const [whole, day, word, inFigures, year, hour, minute] = match;
+    const month = inFigures
+      ? Number(inFigures) - 1
+      : MONTHS.findIndex((names) => names.includes((word ?? "").toLowerCase()));
+    if (month < 0 || month > 11) continue;
     const date = year
       ? isoDate(Number(year), month, Number(day))
       : nextDate(month, Number(day), today);

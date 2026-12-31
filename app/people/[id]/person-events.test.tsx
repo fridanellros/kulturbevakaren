@@ -7,6 +7,7 @@ const card = (overrides: Partial<EventCard>): EventCard => ({
   title: "Nils Landgren Funk Unit",
   venueName: "Fasching",
   url: "https://example.com/landgren",
+  ticketUrl: null,
   date: "2027-01-20",
   why: "Följer Nils Landgren",
   oneLiner: null,
@@ -204,6 +205,23 @@ describe("PersonEvents", () => {
     expect(
       screen.getByRole("button", { name: "Spara Barnens balett" }),
     ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("gives a ticket link beside the page link, when there is one", () => {
+    show({
+      view: {
+        ...view,
+        follows: [card({ ticketUrl: "https://www.ticketmaster.se/event/1" })],
+      },
+    });
+
+    expect(
+      screen.getByRole("link", {
+        name: "Biljetter till Nils Landgren Funk Unit",
+      }),
+    ).toHaveAttribute("href", "https://www.ticketmaster.se/event/1");
+    // Barnens balett has no ticket link.
+    expect(screen.getAllByRole("link", { name: /^Biljetter/ })).toHaveLength(1);
   });
 
   it("shows each event's one-liner, crediting a licensed text it was adapted from", () => {

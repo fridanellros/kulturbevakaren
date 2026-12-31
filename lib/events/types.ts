@@ -32,7 +32,10 @@ export interface CulturalEvent {
   startDate: string;
   /** ISO date, YYYY-MM-DD. */
   endDate: string;
+  /** A page about the event, preferably the venue's own; never a ticket shop. */
   url: string | null;
+  /** Where tickets are sold, when the source gives a ticket shop's link. */
+  ticketUrl?: string | null;
   types: EventType[];
   /**
    * When each performance starts, as ISO date-times with offset

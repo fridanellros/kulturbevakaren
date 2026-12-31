@@ -81,6 +81,23 @@ describe("upsertEvents", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("stores the ticket link, and null when there is none", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({ ticketUrl: "https://www.ticketmaster.se/event/1" }),
+        makeEvent({ externalId: "event-2" }),
+      ],
+      monday,
+    );
+
+    const rows = await db.select().from(events).orderBy(events.externalId);
+    expect(rows.map((row) => row.ticketUrl)).toEqual([
+      "https://www.ticketmaster.se/event/1",
+      null,
+    ]);
+  });
+
   it("does nothing for an empty list", async () => {
     expect(await upsertEvents(db, [], monday)).toEqual({
       inserted: 0,

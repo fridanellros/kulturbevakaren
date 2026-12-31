@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CulturalEvent, EventType } from "@/lib/events/types";
+import { isTicketSeller } from "../tickets";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 // Only the Swedish texts are used; the English ones may be missing.
@@ -18,6 +19,8 @@ const eventsPageSchema = z.object({
       start_date: isoDate,
       end_date: isoDate,
       external_website_url: z.string().nullable(),
+      /** The event's name in Visit Stockholm's own page address. */
+      url: z.string(),
     }),
   ),
 });
@@ -48,7 +51,15 @@ export function parseEventsPage(json: unknown, types: EventType[]): EventsPage {
       city: event.city,
       startDate: event.start_date,
       endDate: event.end_date,
-      url: event.external_website_url,
+      // A ticket shop says little about the event: Visit Stockholm's own
+      // page (in English) does, and links on to the organiser.
+      ...(event.external_website_url &&
+      isTicketSeller(event.external_website_url)
+        ? {
+            url: `https://www.visitstockholm.com/events/${event.url}/next/`,
+            ticketUrl: event.external_website_url,
+          }
+        : { url: event.external_website_url }),
       types,
       performances: [],
     })),

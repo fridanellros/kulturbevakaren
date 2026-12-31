@@ -69,6 +69,30 @@ beforeEach(async () => {
 });
 
 describe("getPersonEvents", () => {
+  it("gives each card the event's ticket link", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "landgren",
+          title: "Nils Landgren Funk Unit",
+          types: ["concert"],
+          venueName: "Fasching",
+          url: "https://example.com/landgren",
+          ticketUrl: "https://www.nortic.se/ticket/event/1",
+          startDate: "2027-01-20",
+          endDate: "2027-01-20",
+        }),
+      ],
+      now,
+    );
+
+    const view = await getPersonEvents(db, "u1", personId, now);
+    expect(view?.follows[0]?.ticketUrl).toBe(
+      "https://www.nortic.se/ticket/event/1",
+    );
+  });
+
   it("groups the person's events by why they match, soonest first, and what is already on after them", async () => {
     expect(await getPersonEvents(db, "u1", personId, now)).toEqual({
       person: { id: personId, name: "Liv" },
@@ -84,6 +108,7 @@ describe("getPersonEvents", () => {
           title: "Nils Landgren Funk Unit",
           venueName: "Fasching",
           url: "https://example.com/landgren",
+          ticketUrl: null,
           date: "2027-01-20",
           why: "Följer Nils Landgren",
           oneLiner: null,

@@ -48,6 +48,17 @@ describe("parseEventsPage", () => {
     );
   });
 
+  it("links its own page when the organiser's link is a ticket seller, and keeps that as the ticket link", () => {
+    const { events } = parseEventsPage(theatre, ["theatre"]);
+
+    expect(events[1]).toMatchObject({
+      url: "https://www.visitstockholm.com/events/happy-new-year-mamma-mia-the-party-2/next/",
+      ticketUrl:
+        "https://www.ticketmaster.se/event/happy-new-year-mamma-mia-the-party-tickets/422302255?language=en-us",
+    });
+    expect(events[0]?.ticketUrl).toBeUndefined();
+  });
+
   it("keeps missing fields as null", () => {
     const { events } = parseEventsPage(exhibitions, ["exhibition"]);
 

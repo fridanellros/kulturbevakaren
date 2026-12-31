@@ -54,11 +54,17 @@ export function github(token, repository) {
 /**
  * One request to Gemini, answered as JSON in the given schema. Retries when
  * Gemini is busy (503) or briefly rate limited (429).
+ *
+ * The answer is streamed (server-sent events): Node's fetch gives up when no
+ * response headers come within 300 s, and a long review can think for
+ * longer than that before it answers. Streamed, the headers come at once and
+ * the thought summaries keep the connection busy until the answer.
  */
 export async function askGemini({ apiKey, system, prompt, schema }) {
+  console.log(`${MODEL}: asking with ${prompt.length} characters`);
   for (let attempt = 1; ; attempt++) {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`,
       {
         method: "POST",
         headers: {
@@ -71,23 +77,27 @@ export async function askGemini({ apiKey, system, prompt, schema }) {
           generationConfig: {
             responseMimeType: "application/json",
             responseJsonSchema: schema,
+            thinkingConfig: { includeThoughts: true },
           },
         }),
-        signal: AbortSignal.timeout(600_000),
+        signal: AbortSignal.timeout(900_000),
       },
     );
     if (response.ok) {
-      const body = await response.json();
+      const started = Date.now();
+      const chunks = await readEvents(response);
       // Reasoning parts (thought: true) are not part of the answer.
-      const text = body.candidates?.[0]?.content?.parts
-        ?.filter((part) => !part.thought)
+      const text = chunks
+        .flatMap((chunk) => chunk.candidates?.[0]?.content?.parts ?? [])
+        .filter((part) => !part.thought)
         .map((part) => part.text ?? "")
         .join("");
+      const last = chunks.at(-1) ?? {};
       if (!text)
-        throw new Error(`${MODEL} gave no answer: ${JSON.stringify(body)}`);
-      const usage = body.usageMetadata ?? {};
+        throw new Error(`${MODEL} gave no answer: ${JSON.stringify(last)}`);
+      const usage = last.usageMetadata ?? {};
       console.log(
-        `${MODEL}: ${usage.promptTokenCount} input and ${(usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0)} output tokens`,
+        `${MODEL}: ${usage.promptTokenCount} input and ${(usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0)} output tokens, streamed in ${Math.round((Date.now() - started) / 1000)} s`,
       );
       return JSON.parse(text);
     }
@@ -98,6 +108,15 @@ export async function askGemini({ apiKey, system, prompt, schema }) {
     console.log(`${MODEL} answered ${response.status}; retrying in ${wait} s`);
     await new Promise((resolve) => setTimeout(resolve, wait * 1000));
   }
+}
+
+/** The JSON of each server-sent event ("data: {...}") in a response. */
+async function readEvents(response) {
+  const text = await response.text();
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("data:"))
+    .map((line) => JSON.parse(line.slice(5)));
 }
 
 /** A finding: severity, file, line and text. */

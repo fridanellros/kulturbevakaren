@@ -137,7 +137,7 @@ Sign-in: Better Auth (`lib/auth/`), Google only, users and sessions in our Postg
 
 - All settings are read and checked in `lib/config.ts`. Every key must be in `.env.example` and `deploy/.env.example` (a test checks it). Server secrets live in `deploy/.env`, which is copied to the server and never committed.
 - Required settings (database): the app refuses to start and names what is missing. Feature settings (a source's key): only that feature is switched off and `/api/health` says why. Security settings (sign-in): fail closed.
-- What a source is lives in code (`lib/sources/registry.ts`); its keys and the `DISABLED_SOURCES` kill switch live in the environment; which sources a user wants will live in the database.
+- What a source is lives in code (`lib/sources/registry.ts`); its keys and the `DISABLED_SOURCES` kill switch live in the environment; which sources an account has switched off lives in the database (`switched_off_sources`, "Källor" behind the gear on the fetch panel; all on from the start). Matches are stored for every source and only filtered when shown; the job skips a source that every account has switched off.
 - Sources that can read only what is new (`readsChangesSince` in the registry) get `since`: the start of their last successful run with the same search (`criteriaFingerprint`, which ignores the from date). A full read happens when the search changed or the last full read is six days old; only full reads remove events that are gone.
 - Each source runs on its own: one failing source does not stop the others. Temporary errors get one retry; every request has a timeout.
 - A PR that adds or changes a setting says so in its description, so the server's `.env` can be updated before the release.

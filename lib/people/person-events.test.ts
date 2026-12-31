@@ -9,6 +9,7 @@ import { upsertEvents } from "@/lib/events/store";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
 import { updateMatches } from "./matches";
+import { setSwitchedOff } from "@/lib/sources/account-sources";
 import { createPerson, listPeople } from "./people";
 import { getPersonEvents, markEventsViewed, setSaved } from "./person-events";
 
@@ -337,6 +338,34 @@ describe("getPersonEvents", () => {
     expect(
       view?.interests.find((card) => card.title === "Barnteater i stan"),
     ).toMatchObject({ oneLiner: null, textBy: null });
+  });
+
+  it("leaves out events from sources the account has switched off, in the view and the count", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          source: "fasching",
+          externalId: "f",
+          title: "Nils Landgren på Fasching",
+          startDate: "2027-01-22",
+          endDate: "2027-01-22",
+        }),
+      ],
+      now,
+    );
+    await updateMatches(db, now);
+    const titles = async () =>
+      (await getPersonEvents(db, "u1", personId, now))?.follows.map(
+        (card) => card.title,
+      );
+    expect(await titles()).toContain("Nils Landgren på Fasching");
+    expect((await listPeople(db, "u1", now))[0]?.newEvents).toBe(4);
+
+    await setSwitchedOff(db, "u1", ["fasching"]);
+
+    expect(await titles()).not.toContain("Nils Landgren på Fasching");
+    expect((await listPeople(db, "u1", now))[0]?.newEvents).toBe(3);
   });
 
   it("shows nothing of another user's person", async () => {

@@ -1,4 +1,5 @@
-import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
+import { getSwitchedOff } from "@/lib/sources/account-sources";
 import type { Db } from "@/lib/db/client";
 import { events, people, personEvents } from "@/lib/db/schema";
 import type { MatchReason } from "@/lib/events/criteria";
@@ -104,6 +105,7 @@ export async function getPersonEvents(
   };
 
   const today = stockholmToday(now);
+  const switchedOff = await getSwitchedOff(db, userId);
   const rows = await db
     .select({
       eventId: events.id,
@@ -122,7 +124,15 @@ export async function getPersonEvents(
     })
     .from(personEvents)
     .innerJoin(events, eq(events.id, personEvents.eventId))
-    .where(and(eq(personEvents.personId, personId), gte(events.endDate, today)))
+    .where(
+      and(
+        eq(personEvents.personId, personId),
+        gte(events.endDate, today),
+        // Matches are kept for every source; the account's switched-off
+        // sources are only left out of what is shown.
+        notInArray(events.source, switchedOff),
+      ),
+    )
     .orderBy(asc(events.title));
 
   const boundary = newBoundary(
@@ -268,6 +278,10 @@ export async function markEventsViewed(
           WHERE person_events.person_id = people.id
             AND events.end_date >= ${stockholmToday(now)}
             AND person_events.first_seen_at > people.events_viewed_at
+            AND events.source NOT IN (
+              SELECT source_id FROM switched_off_sources
+              WHERE switched_off_sources.user_id = people.user_id
+            )
         ) THEN people.events_viewed_at
         ELSE coalesce(people.new_since, people.events_viewed_at)
       END`,

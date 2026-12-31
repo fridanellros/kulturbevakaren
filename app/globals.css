@@ -636,3 +636,9 @@ legend {
   height: 10px;
   accent-color: var(--navy);
 }
+
+.fetch-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

@@ -95,6 +95,15 @@ describe("FetchPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("has a gear to the sources", () => {
+    render(<FetchPanel lastRun={null} fetchNow={never} />);
+
+    expect(screen.getByRole("link", { name: "Välj källor" })).toHaveAttribute(
+      "href",
+      "/sources",
+    );
+  });
+
   it("says so when the last run cannot be read", () => {
     render(<FetchPanel lastRun="unavailable" fetchNow={never} />);
 

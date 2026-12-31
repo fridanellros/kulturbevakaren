@@ -220,6 +220,8 @@ export const people = pgTable(
      * Other spellings of each follow, read by the language model when the
      * person is saved ("Joakim Berg": ["Jocke Berg"]); a person can remove one.
      */
+    /** Suggestions the person turned down, so they are not offered again. */
+    dismissedSuggestions: text().array().notNull().default([]),
     followAliases: jsonb()
       .$type<Record<string, string[]>>()
       .notNull()

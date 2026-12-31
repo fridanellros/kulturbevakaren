@@ -4,7 +4,12 @@ import { getSignedInUser } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { getPersonSettings } from "@/lib/people/settings";
-import { deletePersonAction, savePersonSettingsAction } from "./actions";
+import {
+  deletePersonAction,
+  dismissSuggestionAction,
+  savePersonSettingsAction,
+  suggestAction,
+} from "./actions";
 import { SettingsForm } from "./settings-form";
 
 // Typed by hand: the generated PageProps helper only exists after a build,
@@ -32,6 +37,8 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       save={savePersonSettingsAction}
       remove={deletePersonAction}
       languageModel={config.languageModel.enabled}
+      suggest={suggestAction}
+      dismiss={dismissSuggestionAction}
     />
   );
 }

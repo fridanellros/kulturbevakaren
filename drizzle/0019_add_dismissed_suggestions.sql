@@ -1,0 +1,1 @@
+ALTER TABLE "people" ADD COLUMN "dismissed_suggestions" text[] DEFAULT '{}' NOT NULL;

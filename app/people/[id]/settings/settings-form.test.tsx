@@ -384,3 +384,100 @@ describe("SettingsForm", () => {
     expect(remove).toHaveBeenCalledWith(7);
   });
 });
+
+describe("SettingsForm: suggestions", () => {
+  const suggestions = [
+    {
+      kind: "interest" as const,
+      text: "storband",
+      why: "Du har stjärnmärkt två storbandskonserter.",
+      direction: "more" as const,
+    },
+    {
+      kind: "follow" as const,
+      text: "Exempelkvartetten",
+      why: "De spelar på tre av dina stjärnmärkta.",
+      direction: "more" as const,
+    },
+    {
+      kind: "interest" as const,
+      text: "nycirkus",
+      why: "Något annat i närheten.",
+      direction: "new" as const,
+    },
+  ];
+
+  function showWith(dismiss = async () => {}) {
+    const suggest = vi.fn(async () => suggestions);
+    render(
+      <SettingsForm
+        person={person}
+        save={never}
+        remove={async () => {}}
+        languageModel
+        suggest={suggest}
+        dismiss={dismiss}
+      />,
+    );
+    return suggest;
+  }
+
+  it("asks for suggestions only when asked, and says what each is built on", async () => {
+    const suggest = showWith();
+    expect(suggest).not.toHaveBeenCalled();
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Ge förslag" })),
+    );
+
+    expect(suggest).toHaveBeenCalledWith(person.id);
+    expect(screen.getByText("Mer av det du gillar")).toBeInTheDocument();
+    expect(screen.getByText("Något nytt")).toBeInTheDocument();
+    expect(
+      screen.getByText("Du har stjärnmärkt två storbandskonserter."),
+    ).toBeInTheDocument();
+  });
+
+  it("adds an accepted suggestion to the free text or the follows, as a change to save", async () => {
+    showWith();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Ge förslag" })),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Lägg till storband" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Lägg till Exempelkvartetten" }),
+    );
+
+    expect(screen.getByLabelText("Vad tycker personen om?")).toHaveValue(
+      "storband",
+    );
+    expect(sent().getAll("follows")).toContain("Exempelkvartetten");
+    expect(screen.getByRole("status")).toHaveTextContent("Osparade ändringar");
+    expect(
+      screen.queryByRole("button", { name: "Lägg till storband" }),
+    ).toBeNull();
+  });
+
+  it("remembers a suggestion turned down", async () => {
+    const dismiss = vi.fn(async () => {});
+    showWith(dismiss);
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Ge förslag" })),
+    );
+
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Nej tack till nycirkus" }),
+      ),
+    );
+
+    expect(dismiss).toHaveBeenCalledWith(person.id, "nycirkus");
+    expect(screen.queryByText("nycirkus")).toBeNull();
+  });
+
+  it("offers no suggestions without the language model", () => {
+    show();
+    expect(screen.queryByRole("button", { name: "Ge förslag" })).toBeNull();
+  });
+});

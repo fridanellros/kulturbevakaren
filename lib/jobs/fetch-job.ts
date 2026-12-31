@@ -189,11 +189,14 @@ async function run(
       // Only after a successful full read: a source that is down keeps its
       // events, and a read of what is new cannot tell what has gone.
       if (mode === "full") {
-        unmatched += await deleteEventsNotIn(
+        // Awaited first: `unmatched += await …` reads the count before the
+        // wait, and sources read in parallel would lose each other's.
+        const removed = await deleteEventsNotIn(
           db,
           source.id,
           matches.map((event) => event.externalId),
         );
+        unmatched += removed;
       }
       await record(index, {
         id: source.id,

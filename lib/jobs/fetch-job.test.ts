@@ -223,6 +223,37 @@ describe("runFetchJob", () => {
     expect(result).toMatchObject({ deleted: 1 });
   });
 
+  it("counts every removed event when sources finish at the same time", async () => {
+    await upsertEvents(
+      db,
+      ["a", "b", "c", "d"].map((id) =>
+        makeEvent({ source: id, externalId: `gone-${id}` }),
+      ),
+      new Date("2027-01-01T03:00:00Z"),
+    );
+    // Every source answers at the same moment, so their deletions overlap.
+    let release: () => void = () => {};
+    const together = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const waiting = (id: string) =>
+      source(id, async () => {
+        await together;
+        return [];
+      });
+    setTimeout(() => release(), 20);
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: ["a", "b", "c", "d"].map(waiting),
+      now,
+      parallel: 4,
+    });
+
+    expect(await storedIds()).toEqual([]);
+    expect(result).toMatchObject({ deleted: 4 });
+  });
+
   it("keeps the stored events of a source that failed", async () => {
     await upsertEvents(
       db,

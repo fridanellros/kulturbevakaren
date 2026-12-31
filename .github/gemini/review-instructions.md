@@ -1,9 +1,8 @@
 # Review instructions
 
-Read by both Gemini reviews: the review of each pull request
-(`.github/scripts/gemini-review.mjs`) and the review of the whole codebase
-(`.github/scripts/gemini-codebase-review.mjs`). Edit freely; the next review
-uses the new text.
+Read by the review of the whole codebase
+(`.github/scripts/gemini-codebase-review.mjs`), which the owner starts by
+hand. Edit freely; the next review uses the new text.
 
 ## Your role
 

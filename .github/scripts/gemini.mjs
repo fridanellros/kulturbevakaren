@@ -1,4 +1,4 @@
-// What both Gemini reviews share: the instructions, Gemini itself and
+// What the Gemini reviews share: the instructions, Gemini itself and
 // GitHub's API. Plain Node, no dependencies.
 
 import { readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DEFAULT_INTERESTS } from "@/lib/events/default-profile";
 import type { SettingsState } from "./actions";
 import { SettingsForm } from "./settings-form";
@@ -100,18 +100,15 @@ describe("SettingsForm", () => {
     expect(sent().getAll("follows")).toContain("Tamikrest");
   });
 
-  it("has a switch per type, on for the person's types", () => {
+  it("has no type switches: the free text says what the person wants", () => {
     show();
-    const types = screen.getByRole("group", { name: "Typer" });
 
-    expect(within(types).getAllByRole("checkbox")).toHaveLength(9);
-    expect(within(types).getByLabelText("Teater")).toBeChecked();
-    expect(within(types).getByLabelText("Konsert")).not.toBeChecked();
-    fireEvent.click(within(types).getByLabelText("Konsert"));
-    expect(sent().getAll("types")).toEqual(["theatre", "dance", "concert"]);
+    expect(screen.queryByRole("group", { name: "Typer" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Teater" })).toBeNull();
+    expect(sent().getAll("types")).toEqual([]);
   });
 
-  it("shows how the free text is read, and which interests the types turn off", () => {
+  it("shows how the free text is read", () => {
     show();
     const reading = screen.getByRole("region", {
       name: "Så här tolkar appen det",
@@ -123,16 +120,15 @@ describe("SettingsForm", () => {
     });
     expect(reading).toHaveTextContent("jazz");
     expect(reading).toHaveTextContent("stora band");
-
-    fireEvent.click(screen.getByLabelText("Teater"));
-    fireEvent.click(screen.getByLabelText("Dans"));
-    expect(reading).toHaveTextContent("jazz (ingen av dess typer är vald)");
   });
 
-  it("shows the language model's saved reading: what the person looks for, when, and what they avoid", () => {
+  it("shows the language model's saved reading: what the person looks for, of which types, when, and what they avoid", () => {
     render(
       <SettingsForm
-        person={readByModel}
+        person={{
+          ...readByModel,
+          reading: { ...readByModel.reading, skipTypes: ["opera"] },
+        }}
         save={never}
         remove={async () => {}}
         languageModel
@@ -143,8 +139,9 @@ describe("SettingsForm", () => {
     });
 
     expect(reading).toHaveTextContent("Letar efter");
-    expect(reading).toHaveTextContent("storband och jazz");
-    expect(reading).toHaveTextContent("teater (ingen av dess typer är vald)");
+    expect(reading).toHaveTextContent("storband och jazz (konsert)");
+    expect(reading).toHaveTextContent("teater (teater)");
+    expect(reading).toHaveTextContent("Inte opera");
     expect(reading).toHaveTextContent("När helger");
     expect(reading).toHaveTextContent("Undviker skräck, spöken");
     expect(reading).not.toHaveTextContent("Ålder");
@@ -183,7 +180,6 @@ describe("SettingsForm", () => {
         name: "Liv",
         freeText: "jazz",
         follows: ["Cirkus Cirkör"],
-        types: ["concert"],
       },
     }));
     show(save);
@@ -194,8 +190,6 @@ describe("SettingsForm", () => {
 
     expect(save).toHaveBeenCalled();
     expect(screen.getByText("Högst 100 tecken per namn.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Konsert")).toBeChecked();
-    expect(screen.getByLabelText("Teater")).not.toBeChecked();
     expect(
       screen.getByRole("button", { name: "Sluta följa Cirkus Cirkör" }),
     ).toBeInTheDocument();

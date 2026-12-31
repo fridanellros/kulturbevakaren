@@ -19,6 +19,9 @@ export const InterpretationSchema = z.object({
   avoid: z
     .array(z.string())
     .describe("Words for what the person does not want to see."),
+  skipTypes: z
+    .array(z.enum(EVENT_TYPES))
+    .describe("Types the person does not want at all, or empty."),
   age: z.string().describe("The age the events should suit, or empty."),
   when: z.string().describe("When the person prefers to go, or empty."),
 });
@@ -94,6 +97,7 @@ export function interpretTask(
       "For each kind of event the person wants, give a short Swedish label (as the person would say it), the types it covers, and search words.",
       "Search words are matched as lower-case substrings of Swedish event titles and descriptions, so prefer specific words and word stems that such texts use (for example storband, big band, jazz). Each word is at least three letters.",
       "Never use a word that names a whole type or most events of it, such as konsert, teater, film, bio, föreställning, musik or show: the types already cover that. When the person wants every event of a type, give the type with no words: film och bio is type film with no words, not the word bio. Avoid words that match unrelated events too (for example familj, which also matches plays about families, and short words found inside other words).",
+      "Put a whole type the person does not want in skipTypes (ingen teater, inte opera), and leave it out of every interest; otherwise leave skipTypes empty.",
       "Put what the person does not want in avoid, as words that would appear in such an event's title or text (for example skräck). Only what the text says the person avoids; never guess titles.",
       "Put the person's own age in age, only when the text says how old they are or which age group they belong to (for example 8 år, tonåring, pensionär). Never infer it from what they want to see: someone who likes barnteater may be an adult taking a child. Put preferred times in when. Use a few Swedish words; leave them empty when the text does not say.",
       "Use only what the text says. Do not add interests of your own.",

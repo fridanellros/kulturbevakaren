@@ -6,7 +6,7 @@
   "content": [
     {
       "type": "text",
-      "text": "{\"interests\":[{\"label\":\"storband och jazz\",\"types\":[\"concert\"],\"words\":[\"storband\",\"big band\",\"jazz\"]}],\"avoid\":[\"skräck\"],\"age\":\"\",\"when\":\"helger\"}"
+      "text": "{\"interests\":[{\"label\":\"storband och jazz\",\"types\":[\"concert\"],\"words\":[\"storband\",\"big band\",\"jazz\"]}],\"avoid\":[\"skräck\"],\"skipTypes\":[],\"age\":\"\",\"when\":\"helger\"}"
     }
   ],
   "stop_reason": "end_turn",

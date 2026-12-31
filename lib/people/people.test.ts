@@ -194,6 +194,7 @@ describe("createPerson and listPeople", () => {
     expect(row?.reading).toEqual({
       by: "model",
       avoid: ["skräck"],
+      skipTypes: [],
       age: "",
       when: "helger",
     });

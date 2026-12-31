@@ -35,6 +35,7 @@ export const JAZZ_ANSWER = {
     },
   ],
   avoid: ["skräck"],
+  skipTypes: [],
   age: "",
   when: "helger",
 };

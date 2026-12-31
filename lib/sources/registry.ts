@@ -7,6 +7,7 @@ import { fetchFaschingEvents } from "./fasching/fetch";
 import { fetchFolkoperanEvents } from "./folkoperan/fetch";
 import { fetchFotografiskaEvents } from "./fotografiska/fetch";
 import { fetchLiljevalchsEvents } from "./liljevalchs/fetch";
+import { fetchMillesgardenEvents } from "./millesgarden/fetch";
 import { fetchModernaMuseetEvents } from "./moderna-museet/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
 
@@ -89,6 +90,12 @@ export const SOURCES: Source[] = [
     name: "Fotografiska",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchFotografiskaEvents(criteria),
+  },
+  {
+    id: "millesgarden",
+    name: "Millesgården",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) => fetchMillesgardenEvents(criteria),
   },
 ];
 

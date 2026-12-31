@@ -41,10 +41,19 @@ export const OneLinerSchema = z.object({
     ),
 });
 
+/** The one-liner's answer when the source cannot tell the event's types. */
+export const OneLinerWithTypesSchema = OneLinerSchema.extend({
+  types: z
+    .array(z.enum(EVENT_TYPES))
+    .describe("The event's types, from the text; empty if it is none of them."),
+});
+
 /** What is stored from the one-liner task. */
 export interface OneLiner {
   oneLiner: string | null;
   minAge: number | null;
+  /** Only when asked for (readTypes). */
+  types?: (typeof EVENT_TYPES)[number][];
 }
 
 /** What the one-liner is written from. The text is read, never stored. */
@@ -53,6 +62,8 @@ export interface OneLinerInput {
   venueName: string | null;
   types: string[];
   text: string;
+  /** The source cannot tell the types: read them from the text too. */
+  readTypes?: boolean;
 }
 
 /**
@@ -111,7 +122,7 @@ export function interpretTask(
 /** One sentence in our own words, or null when the text says too little. */
 export function oneLinerTask(
   event: OneLinerInput,
-): Task<z.infer<typeof OneLinerSchema>, OneLiner> {
+): Task<z.infer<typeof OneLinerWithTypesSchema>, OneLiner> {
   return {
     name: "one-liner",
     system: [
@@ -119,17 +130,27 @@ export function oneLinerTask(
       "Write in your own words: do not copy phrases from the text. Use only facts in the text; do not invent anything.",
       "Do not repeat the title, venue or dates. If the text says nothing more than the title and the type, answer with an empty string.",
       "Also give minAge: the lowest age allowed in, only when the text states an age limit or a lowest age (18 år, åldersgräns 20, från 7 år, 18+). A recommendation for an audience (för hela familjen, passar barn) is not a limit: then null.",
+      ...(event.readTypes
+        ? [
+            `Also give types: which of these the event is, from the title and text: ${TYPE_LIST}. A church concert or a choir is concert, a musical is musical, a play is theatre. Leave it empty when it is none of them (a market, a sports event, a course).`,
+          ]
+        : []),
     ].join("\n"),
     prompt: [
       `Titel: ${event.title}`,
       `Scen: ${event.venueName ?? "okänd"}`,
-      `Typ: ${event.types.join(", ")}`,
+      `Typ: ${event.readTypes ? "okänd" : event.types.join(", ")}`,
       `Text: ${event.text.trim() || "(ingen)"}`,
     ].join("\n"),
-    schema: OneLinerSchema,
-    finish: ({ oneLiner, minAge }) => ({
+    // The cast: without readTypes the answer has no types, and the schema
+    // asked for has none either.
+    schema: (event.readTypes
+      ? OneLinerWithTypesSchema
+      : OneLinerSchema) as typeof OneLinerWithTypesSchema,
+    finish: ({ oneLiner, minAge, types }) => ({
       oneLiner: oneLiner.trim() || null,
       minAge: minAge !== null && minAge > 0 && minAge < 100 ? minAge : null,
+      ...(event.readTypes ? { types: [...new Set(types ?? [])] } : {}),
     }),
   };
 }

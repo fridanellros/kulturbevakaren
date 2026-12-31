@@ -95,6 +95,7 @@ export async function writeOneLiners(
             venueName: event.venueName,
             types: event.types,
             text,
+            readTypes: event.typesFromText === true,
           }),
         );
         await db
@@ -102,6 +103,7 @@ export async function writeOneLiners(
           .set({
             oneLiner: value.oneLiner,
             minAge: value.minAge,
+            ...(value.types ? { readTypes: value.types } : {}),
             oneLinerOf: hash,
           })
           .where(eq(events.id, id));

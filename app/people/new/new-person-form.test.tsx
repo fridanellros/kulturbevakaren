@@ -24,6 +24,15 @@ describe("NewPersonForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks for the home region, Stor-Stockholm to start with", () => {
+    render(<NewPersonForm createPerson={never} />);
+
+    expect(screen.getByLabelText("Område")).toHaveValue("stockholm");
+    expect(
+      screen.getByRole("option", { name: "Göteborgsregionen" }),
+    ).toBeInTheDocument();
+  });
+
   it("asks for an optional birth year, for age limits", () => {
     render(<NewPersonForm createPerson={never} />);
 

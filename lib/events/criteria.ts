@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { regionName } from "@/lib/regions";
 import { stockholmToday } from "./dates";
 import { DEFAULT_FOLLOWS, DEFAULT_INTERESTS } from "./default-profile";
 import type { CulturalEvent, EventType } from "./types";
@@ -123,7 +124,7 @@ export function matchReasons(
     event.region !== criteria.region;
   if (outside && !criteria.elsewhere) return [];
   const where = outside
-    ? { elsewhere: event.city ?? placeName(event.region ?? "") }
+    ? { elsewhere: event.city ?? regionName(event.region ?? "") }
     : {};
 
   const title = lower(event.title);
@@ -152,17 +153,4 @@ export function matchReasons(
       )
       .map(({ label }) => ({ kind: "interest" as const, label })),
   ];
-}
-
-/** A region's id as a place in a sentence: "sverige" as "Sverige". */
-const REGION_NAMES: Record<string, string> = {
-  stockholm: "Stor-Stockholm",
-  sverige: "Sverige",
-  norden: "Norden",
-};
-
-function placeName(region: string): string {
-  return Object.hasOwn(REGION_NAMES, region)
-    ? (REGION_NAMES[region] as string)
-    : region.charAt(0).toUpperCase() + region.slice(1);
 }

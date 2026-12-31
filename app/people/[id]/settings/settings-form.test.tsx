@@ -17,6 +17,7 @@ const person = {
   isSelf: false,
   birthYear: null,
   followsElsewhere: false,
+  region: "stockholm",
 };
 
 function show(save = never, remove = async () => {}) {
@@ -94,6 +95,35 @@ describe("SettingsForm", () => {
     expect(sent().get("followsElsewhere")).toBe("on");
     fireEvent.click(box);
     expect(sent().get("followsElsewhere")).toBeNull();
+  });
+
+  it("asks for the home region, and names it in the switch", () => {
+    render(
+      <SettingsForm
+        person={{ ...person, region: "goteborg" }}
+        save={never}
+        remove={async () => {}}
+      />,
+    );
+
+    expect(screen.getByLabelText("Område")).toHaveValue("goteborg");
+    expect(
+      screen.getByRole("option", { name: "Stor-Stockholm" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", {
+        name: /Visa även utanför Göteborgsregionen/,
+      }),
+    ).toBeInTheDocument();
+    expect(sent().get("region")).toBe("goteborg");
+    fireEvent.change(screen.getByLabelText("Område"), {
+      target: { value: "stockholm" },
+    });
+    expect(
+      screen.getByRole("checkbox", {
+        name: /Visa även utanför Stor-Stockholm/,
+      }),
+    ).toBeInTheDocument();
   });
 
   it("adds and removes followed names", () => {

@@ -6,6 +6,7 @@ import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { stockholmToday } from "@/lib/events/dates";
 import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
+import { DEFAULT_REGION, isHomeRegion } from "@/lib/regions";
 import { readFreeText } from "./free-text";
 
 /** What the "Ny person" form asks for. */
@@ -20,6 +21,8 @@ export interface NewPerson {
   birthYear: number | null;
   /** Also follows from outside the region (Sweden and the Nordics). */
   followsElsewhere: boolean;
+  /** Where every kind of event is shown ("stockholm", "goteborg"). */
+  region: string;
 }
 
 export type ParsedPerson =
@@ -60,6 +63,7 @@ export function parseNewPerson(
     follows?: unknown[];
     birthYear?: unknown;
     followsElsewhere?: unknown;
+    region?: unknown;
   },
   now: Date,
 ): ParsedPerson {
@@ -93,6 +97,9 @@ export function parseNewPerson(
   )
     errors.birthYear = "Skriv ett år, t.ex. 2016.";
 
+  const region = text(fields.region) || DEFAULT_REGION;
+  if (!isHomeRegion(region)) errors.region = "Välj ett område.";
+
   const follows: string[] = [];
   const seen = new Set<string>();
   for (const value of fields.follows ?? []) {
@@ -116,6 +123,7 @@ export function parseNewPerson(
           follows,
           birthYear,
           followsElsewhere: fields.followsElsewhere === "on",
+          region,
         },
       };
 }
@@ -191,6 +199,7 @@ export async function ensureSelf(
         freeText: "",
         birthYear: null,
         followsElsewhere: false,
+        region: DEFAULT_REGION,
       },
       now,
       model,

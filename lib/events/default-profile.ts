@@ -1,3 +1,4 @@
+import { DEFAULT_REGION } from "@/lib/regions";
 import type { Interest } from "./criteria";
 
 // The default profile's search (see defaultProfile in criteria.ts), in a
@@ -21,4 +22,5 @@ export const PERSON_TEMPLATE = {
   freeText: DEFAULT_INTERESTS.map((interest) => interest.label).join(", "),
   birthYear: null,
   followsElsewhere: false,
+  region: DEFAULT_REGION,
 };

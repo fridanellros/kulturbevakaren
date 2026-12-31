@@ -33,6 +33,7 @@ export function parsePersonSettings(
     follows: unknown[];
     birthYear?: unknown;
     followsElsewhere?: unknown;
+    region?: unknown;
   },
   now: Date,
 ): ParsedSettings {
@@ -68,6 +69,7 @@ export async function getPersonSettings(
       follows: people.follows,
       birthYear: people.birthYear,
       followsElsewhere: people.followsElsewhere,
+      region: people.region,
       interests: people.interests,
       reading: people.reading,
       isSelf: people.isSelf,

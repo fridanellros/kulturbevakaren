@@ -26,6 +26,7 @@ const valid = {
   follows: ["Nils Landgren"],
   birthYear: null,
   followsElsewhere: false,
+  region: "stockholm",
 };
 
 describe("parsePersonSettings", () => {
@@ -37,6 +38,7 @@ describe("parsePersonSettings", () => {
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
           birthYear: null,
           followsElsewhere: false,
+          region: "stockholm",
         },
         now,
       ),
@@ -49,6 +51,7 @@ describe("parsePersonSettings", () => {
         follows: ["Cirkus Cirkör", "Nils Landgren"],
         birthYear: null,
         followsElsewhere: false,
+        region: "stockholm",
       },
     });
   });
@@ -110,12 +113,35 @@ describe("getPersonSettings and updatePersonSettings", () => {
         follows: [],
         birthYear: 2016,
         followsElsewhere: false,
+        region: "stockholm",
       },
       new Date("2027-01-06T09:00:00Z"),
     );
 
     const [row] = await db.select().from(people);
     expect(row?.birthYear).toBe(2016);
+  });
+
+  it("saves the home region, and gives it back", async () => {
+    await updatePersonSettings(
+      db,
+      "u1",
+      personId,
+      {
+        name: "Liv",
+        giftDate: null,
+        freeText: "",
+        follows: [],
+        birthYear: null,
+        followsElsewhere: false,
+        region: "goteborg",
+      },
+      new Date("2027-01-06T09:00:00Z"),
+    );
+
+    expect(await getPersonSettings(db, "u1", personId)).toMatchObject({
+      region: "goteborg",
+    });
   });
 
   it("saves the settings, with interests read from the free text", async () => {
@@ -132,6 +158,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
           follows: ["Cirkus Cirkör"],
           birthYear: null,
           followsElsewhere: false,
+          region: "stockholm",
         },
         later,
       ),
@@ -143,6 +170,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
       follows: ["Cirkus Cirkör"],
       birthYear: null,
       followsElsewhere: false,
+      region: "stockholm",
       updatedAt: later,
     });
     expect(row?.interests.map((interest) => interest.label)).toEqual([

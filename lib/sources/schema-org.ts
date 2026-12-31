@@ -11,6 +11,10 @@ export interface SchemaOrgEvent {
   startDate: string;
   endDate: string | null;
   locationName: string | null;
+  /** The town (location.address.addressLocality), when given. */
+  locality?: string;
+  /** The first offer's link: usually where tickets are sold. */
+  offerUrl?: string;
 }
 
 /**
@@ -63,6 +67,15 @@ function asEvent(node: Record<string, unknown>): SchemaOrgEvent | null {
     startDate,
     endDate: text(node.endDate) || null,
     locationName: text(location?.name) || null,
+    locality:
+      text(
+        (location?.address as Record<string, unknown> | undefined)
+          ?.addressLocality,
+      ) || undefined,
+    offerUrl:
+      text(
+        ([node.offers].flat()[0] as Record<string, unknown> | undefined)?.url,
+      ) || undefined,
   };
 }
 

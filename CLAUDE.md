@@ -8,13 +8,17 @@ Update or remove this section when the items are done.
 
 **For you:**
 
-1. Merge #86 (United Stage), then #87 (the README's sources by region). No migrations, no setting changes. Release.
-2. Winnerbäck: United Stage brings his tour (Göteborg 2 July in Göteborgsregionen); Dalhalla shows only with "Visa även utanför" on.
+1. Merge #89 (one card for a night two sources list), then release: #86 United Stage, #88 Dalhalla's dates and #89 together, so United Stage's duplicates never show. No migrations, no setting changes. After the release Dalhalla's events are replaced once (new ids, one card per artist): they show under "Nya" again, and a star on one must be set again.
+2. Check after the release: Winnerbäck at Dalhalla is one card with 14 and 15 July (with "Visa även utanför" on); Göteborg 2 July (Trädgårdsföreningen) shows in Göteborgsregionen.
 3. Existing follows get their other spellings at each person's next save (#82).
 4. Tickster: a key was requested on 2026-12-30; it would also bring Orionteatern.
 5. Feeds to ask for, if wanted: KMH (Confetti's terms), Konserthuset, Operan, Göteborg & Co (goteborg.com, too heavy to read).
 
-**Next** (no need to ask between PRs): the promoters FKP Scorpio and Blixten & Co (as United Stage); Cirkus (answered 429 once), Göta Lejon, Liseberg, Gröna Lund; GöteborgsOperan once its types can be read; Linköping; summer stages on the west coast; Helsinki; the gardens again in spring (`docs/source-research.md`, Not added yet).
+**Next, start here** (no need to ask between PRs): the promoters, as United Stage (`lib/sources/united-stage/`, `regionOfCity`, `promoter: true` in the registry):
+
+- **All Things Live** (`allthingslive.se`, Next.js; Blixten & Co's domains no longer answer, All Things Live seems to have taken its place): check its terms first (`/integritet` had nothing against reading; look for other terms). `sitemap.xml` lists 118 `/event/…` pages with `lastmod`; each page's `__NEXT_DATA__` has `events[]` with `name`, `date`, `startTime`, `venue.name`, `venue.city`, `type` ("Konsert") and `ticket`. `robots.txt` blocks only `/components`.
+- **FKP Scorpio** (`fkpscorpio.se`, TYPO3): `/evenemang/` lists artists over about ten pages (`tx_corporate_eventlist[page]=N` links with a `cHash`, follow them as linked); each `/evenemang/detail/<artist>/` has a schema.org `MusicGroup` with `event[]` (`MusicEvent`: `startDate`, `location.name`, `location.address` "Göteborg, Sverige" as text, `offers.url`). The sitemap has no event pages. `robots.txt` allows; no terms found against reading.
+- Then Cirkus (answered 429 once), Göta Lejon, Liseberg, Gröna Lund; GöteborgsOperan once its types can be read; Linköping; summer stages on the west coast; Helsinki; the gardens again in spring (`docs/source-research.md`, Not added yet).
 
 **Next, with the user** (a larger change: plan first):
 

@@ -1,0 +1,143 @@
+import type { Venue } from "./venue";
+
+/**
+ * The venues read by the general venue source (lib/sources/venue.ts), with
+ * their region, and example links of each site's shape for the tests. Each
+ * was checked for terms and robots.txt (docs/source-research.md): facts only,
+ * read at most twice a week. Big stages outside the home regions match only
+ * follows.
+ */
+export const VENUES: {
+  venue: Venue;
+  region: string;
+  examples: { events: string[]; skipped?: string[] };
+}[] = [
+  {
+    venue: {
+      id: "stockholm-live",
+      name: "Stockholm Live",
+      city: "Stockholm",
+      site: "https://stockholmlive.com",
+      // Avicii Arena, Strawberry Arena, Tele2 Arena, Hovet, Annexet.
+      links: { wordpress: "events" },
+      types: ["concert"],
+      kinds: [{ pattern: /\/humor-samtal\//, types: ["stand-up"] }],
+      skip: /\/(sport|annat)\/|\/en\//,
+    },
+    region: "stockholm",
+    examples: {
+      events: ["https://stockholmlive.com/evenemang/musik-show/kasino/"],
+      skipped: ["https://stockholmlive.com/evenemang/sport/aik-hockey/"],
+    },
+  },
+  {
+    venue: {
+      id: "pustervik",
+      name: "Pustervik",
+      city: "Göteborg",
+      site: "https://www.pustervik.nu",
+      links: { lists: ["/"], pattern: /\/evenemang\/[a-z0-9-]+/ },
+      types: ["concert"],
+    },
+    region: "goteborg",
+    examples: { events: ["/evenemang/shitkid-the-rock-opera"] },
+  },
+  {
+    venue: {
+      id: "goteborgs-symfoniker",
+      name: "Göteborgs Symfoniker",
+      venueName: "Göteborgs Konserthus",
+      city: "Göteborg",
+      site: "https://www.gso.se",
+      links: {
+        lists: ["/program/konserter"],
+        pattern: /\/program\/konserter\/[a-z0-9-]+/,
+      },
+      types: ["concert"],
+    },
+    region: "goteborg",
+    examples: { events: ["/program/konserter/nyarskonserten-2027"] },
+  },
+  {
+    venue: {
+      id: "got-event",
+      name: "Got Event",
+      city: "Göteborg",
+      site: "https://gotevent.se",
+      // Ullevi, Scandinavium, Valhalla: much of it is sport.
+      links: { lists: ["/"], pattern: /\/evenemang\/[a-z0-9-]+/ },
+      types: ["concert"],
+      skip: /frolunda|innebandy|hockey|handboll|fotboll|-mot-|-moter-|trophy|cup\b|ibk|\bhc\b|\bif\b|\bik\b/i,
+    },
+    region: "goteborg",
+    examples: {
+      events: ["/evenemang/melodifestivalen/", "/evenemang/disney-on-ice/"],
+      skipped: [
+        "/evenemang/frolunda-hc-shl/",
+        "/evenemang/sverige-moter-oesterrike/",
+        "/evenemang/invigning-gothia-innebandy-cup/",
+      ],
+    },
+  },
+  {
+    venue: {
+      id: "malmo-live",
+      name: "Malmö Live",
+      venueName: "Malmö Live Konserthus",
+      city: "Malmö",
+      site: "https://malmolive.se",
+      links: { lists: ["/program"], pattern: /\/program\/[a-z0-9-]+/ },
+      types: ["concert"],
+    },
+    region: "sverige",
+    examples: { events: ["/program/nick-cave-with-colin-greenwood"] },
+  },
+  {
+    venue: {
+      id: "dalhalla",
+      name: "Dalhalla",
+      city: "Rättvik",
+      site: "https://www.dalhalla.se",
+      links: { wordpress: "konsert" },
+      types: ["concert"],
+    },
+    region: "sverige",
+    examples: { events: ["https://www.dalhalla.se/konsert/meshuggah/"] },
+  },
+  {
+    venue: {
+      id: "unity-arena",
+      name: "Unity Arena",
+      city: "Oslo",
+      site: "https://unityarena.no",
+      links: {
+        lists: ["/arrangementer/"],
+        pattern: /\/arrangementer\/[a-z0-9-]+/,
+      },
+      types: ["concert"],
+    },
+    region: "norden",
+    examples: { events: ["/arrangementer/five-finger-death-punch/"] },
+  },
+  {
+    venue: {
+      id: "oslo-spektrum",
+      name: "Oslo Spektrum",
+      city: "Oslo",
+      site: "https://oslospektrum.no",
+      links: { wordpress: "arrangementer" },
+      types: ["concert"],
+      // The same events again in English.
+      skip: /\/en\//,
+    },
+    region: "norden",
+    examples: {
+      events: [
+        "https://oslospektrum.no/arrangementer/chance-the-rapper-coloring-book/",
+      ],
+      skipped: [
+        "https://oslospektrum.no/en/events/kurt-nilsen-julekonsert-2027",
+      ],
+    },
+  },
+];

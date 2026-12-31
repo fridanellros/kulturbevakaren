@@ -1,3 +1,5 @@
+import { venueSource } from "./venue";
+import { VENUES } from "./venues";
 import type { Config } from "@/lib/config";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import type { CulturalEvent } from "@/lib/events/types";
@@ -134,6 +136,8 @@ export const SOURCES: Source[] = [
     fetchEvents: (_settings, criteria, _since, { pages }) =>
       fetchKulturhusetStadsteaternEvents(criteria, pages),
   },
+  // Venues read by the general venue source, as settings.
+  ...VENUES.map(({ venue, region }) => venueSource(venue, region)),
 ];
 
 export type ResolvedSource =

@@ -272,6 +272,38 @@ textarea {
   position: relative;
 }
 
+.chip-unsaved {
+  border-style: dashed;
+}
+
+.chip-note {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.save-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  background: var(--ground);
+}
+
+.save-bar p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.save-bar-dirty p {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .chip-on,
 .chip[aria-current="page"],
 .chip:has(input:checked) {

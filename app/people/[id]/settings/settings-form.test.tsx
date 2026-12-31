@@ -126,6 +126,68 @@ describe("SettingsForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("has the save button at the top, saying when there are changes to save", () => {
+    show();
+
+    const button = screen.getByRole("button", { name: "Spara" });
+    expect(
+      button.compareDocumentPosition(screen.getByLabelText("Namn")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole("status")).toHaveTextContent("Allt är sparat");
+
+    fireEvent.change(screen.getByLabelText("Namn"), {
+      target: { value: "Livia" },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Osparade ändringar");
+  });
+
+  it("marks a name as not saved until the settings are saved", () => {
+    show();
+
+    fireEvent.change(screen.getByLabelText("Artist, grupp eller person"), {
+      target: { value: "Cirkus Cirkör" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Följ" }));
+
+    const added = screen
+      .getByRole("button", { name: "Sluta följa Cirkus Cirkör" })
+      .closest("li");
+    expect(added).toHaveTextContent("inte sparad");
+    expect(
+      screen
+        .getByRole("button", { name: "Sluta följa Nils Landgren" })
+        .closest("li"),
+    ).not.toHaveTextContent("inte sparad");
+    expect(screen.getByRole("status")).toHaveTextContent("Osparade ändringar");
+  });
+
+  it("counts a removed name as a change to save", () => {
+    show();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sluta följa Nils Landgren" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Osparade ändringar");
+  });
+
+  it("asks before going back with unsaved changes", () => {
+    show();
+    const back = screen.getByRole("link", { name: "Tillbaka" });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    // Nothing changed: no question.
+    expect(fireEvent.click(back)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Namn"), {
+      target: { value: "Livia" },
+    });
+    expect(fireEvent.click(back)).toBe(false);
+    expect(confirm).toHaveBeenCalledWith("Lämna utan att spara ändringarna?");
+    confirm.mockRestore();
+  });
+
   it("adds and removes followed names", () => {
     show();
     const input = screen.getByLabelText("Artist, grupp eller person");

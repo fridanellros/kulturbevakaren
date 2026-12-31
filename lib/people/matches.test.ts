@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { interestsFor } from "./free-text";
 import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
-import { people, personEvents, users } from "@/lib/db/schema";
+import { events, people, personEvents, users } from "@/lib/db/schema";
 import { criteriaFingerprint, defaultProfile } from "@/lib/events/criteria";
 import { upsertEvents } from "@/lib/events/store";
 import { setupTestDb } from "@/test/db";
@@ -184,6 +184,36 @@ describe("criteriaForEveryone and updateMatches", () => {
         saved: false,
       },
     ]);
+  });
+
+  it("matches by the types read from the text, when there are any", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "k",
+          title: "Balett i Kungsbacka",
+          types: ["dance", "theatre"],
+          typesFromText: true,
+        }),
+      ],
+      now,
+    );
+    await db
+      .update(people)
+      .set({
+        interests: [{ label: "balett", types: ["dance"], words: ["balett"] }],
+      })
+      .where(eq(people.id, personId));
+    await updateMatches(db, now);
+    expect((await stored()).map((match) => match.eventId)).toContain(4);
+
+    await db
+      .update(events)
+      .set({ readTypes: ["concert"] })
+      .where(eq(events.externalId, "k"));
+    await updateMatches(db, now);
+    expect((await stored()).map((match) => match.eventId)).not.toContain(4);
   });
 
   it("keeps when a match was first seen and whether it is saved", async () => {

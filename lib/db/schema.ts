@@ -34,6 +34,11 @@ export const events = pgTable(
     /** Where tickets are sold, when known: a ticket shop's link. */
     ticketUrl: text(),
     types: text().array().notNull().$type<EventType[]>(),
+    /**
+     * The types the language model read from the venue's text, for a source
+     * that cannot tell them; matching prefers them. Never set by a fetch.
+     */
+    readTypes: text().array().$type<EventType[]>(),
     /** Start of each performance, ISO with offset; empty when only the range is known. */
     performances: text()
       .array()

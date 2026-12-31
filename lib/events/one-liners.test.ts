@@ -67,6 +67,38 @@ describe("writeOneLiners", () => {
     expect(row?.minAge).toBe(18);
   });
 
+  it("asks for the types too when the source cannot tell them, and keeps them when the event is stored again", async () => {
+    const event = makeEvent({
+      types: ["concert", "theatre", "exhibition"],
+      typesFromText: true,
+      sourceText: "Exempeltext om en julkonsert med kör.",
+    });
+    const plain = makeEvent({
+      externalId: "event-2",
+      sourceText: "Exempeltext.",
+    });
+    await upsertEvents(db, [event, plain], monday);
+    const { model, prompts } = fakeModel((prompt) =>
+      prompt.includes("julkonsert")
+        ? { oneLiner: "En mening.", minAge: null, types: ["concert"] }
+        : { oneLiner: "En mening.", minAge: null },
+    );
+
+    await writeOneLiners(db, model, [event, plain]);
+    // Stored again by the next fetch, with the source's guess.
+    await upsertEvents(db, [event, plain], monday);
+
+    const rows = await db
+      .select({ externalId: events.externalId, readTypes: events.readTypes })
+      .from(events)
+      .orderBy(events.externalId);
+    expect(rows).toEqual([
+      { externalId: "event-1", readTypes: ["concert"] },
+      { externalId: "event-2", readTypes: null },
+    ]);
+    expect(prompts[0]).toContain("Typ: okänd");
+  });
+
   it("asks again only when the text has changed", async () => {
     const event = makeEvent({ sourceText: "Första texten." });
     await upsertEvents(db, [event], monday);

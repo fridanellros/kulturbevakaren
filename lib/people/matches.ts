@@ -8,6 +8,7 @@ import {
   type SearchCriteria,
 } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
+import type { EventType } from "@/lib/events/types";
 import type { Reading } from "./free-text";
 
 /** The parts of a person that decide what they see. */
@@ -103,7 +104,8 @@ export async function updateMatches(
       id: events.id,
       title: events.title,
       description: events.description,
-      types: events.types,
+      // The types read from the text, when the source could not tell them.
+      types: sql<EventType[]>`coalesce(${events.readTypes}, ${events.types})`,
       startDate: events.startDate,
       endDate: events.endDate,
       minAge: events.minAge,

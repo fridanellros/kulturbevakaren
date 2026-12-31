@@ -38,6 +38,12 @@ export interface CulturalEvent {
   ticketUrl?: string | null;
   types: EventType[];
   /**
+   * The source cannot tell the types (a city calendar without categories):
+   * `types` is then a broad guess, and the language model reads the types
+   * from the text with the one-liner (`events.read_types`).
+   */
+  typesFromText?: boolean;
+  /**
    * When each performance starts, as ISO date-times with offset
    * (2027-01-14T19:00:00+01:00), in order. Empty when the source gives only a date range.
    */

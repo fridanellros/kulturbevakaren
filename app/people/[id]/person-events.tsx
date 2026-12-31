@@ -166,6 +166,9 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
               <form action={toggleSaved}>
                 <input type="hidden" name="personId" value={person.id} />
                 <input type="hidden" name="eventId" value={card.eventId} />
+                {card.alsoEventIds?.map((id) => (
+                  <input key={id} type="hidden" name="eventId" value={id} />
+                ))}
                 <input type="hidden" name="saved" value={String(!card.saved)} />
                 <button
                   type="submit"

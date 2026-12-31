@@ -134,7 +134,7 @@ export async function createPerson(
 }
 
 /**
- * Creates the user's own person ("Du") from the template, named by their
+ * Creates the user's own person ("Du") with the template's follows, named by their
  * first name, unless they have one. Returns the new person's id, or null
  * when there was one already.
  */
@@ -154,7 +154,9 @@ export async function ensureSelf(
     return await createPerson(
       db,
       user.id,
-      { name, giftDate: null, ...PERSON_TEMPLATE },
+      // The template's follows, but not its interests: barnteater would
+      // read the user as a child.
+      { name, giftDate: null, follows: PERSON_TEMPLATE.follows, freeText: "" },
       now,
       model,
       { isSelf: true },

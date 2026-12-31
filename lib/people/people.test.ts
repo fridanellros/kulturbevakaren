@@ -203,7 +203,7 @@ describe("createPerson and listPeople", () => {
 });
 
 describe("ensureSelf", () => {
-  it("creates the user's own person once, from the template, named by their first name", async () => {
+  it("creates the user's own person once, with the template's follows but no interests, named by their first name", async () => {
     await db
       .insert(users)
       .values({ id: "u1", name: "Anna Andersson", email: "anna@example.com" });
@@ -216,7 +216,9 @@ describe("ensureSelf", () => {
         name: "Anna",
         isSelf: true,
         follows: PERSON_TEMPLATE.follows,
-        freeText: PERSON_TEMPLATE.freeText,
+        // Not the template's barnteater: it would read the user as a child.
+        freeText: "",
+        interests: [],
       }),
     ]);
   });

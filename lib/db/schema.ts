@@ -255,3 +255,19 @@ export const sourcePages = pgTable(
   },
   (table) => [primaryKey({ columns: [table.source, table.url] })],
 );
+
+/**
+ * The sources an account has switched off ("Källor", behind the gear on the
+ * fetch panel). Every source is on until switched off. A source is read when
+ * any account has it on; a person sees the matches of their account's sources.
+ */
+export const switchedOffSources = pgTable(
+  "switched_off_sources",
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sourceId: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.sourceId] })],
+);

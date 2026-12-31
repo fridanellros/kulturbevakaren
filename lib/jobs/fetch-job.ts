@@ -13,6 +13,7 @@ import {
   upsertEvents,
 } from "@/lib/events/store";
 import { type OneLinerResult, writeOneLiners } from "@/lib/events/one-liners";
+import { sourcesNobodyWants } from "@/lib/sources/account-sources";
 import { dbPageCache } from "@/lib/sources/page-cache";
 import type { CulturalEvent } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
@@ -116,6 +117,17 @@ async function run(
 ): Promise<FetchJobResult> {
   // Every source is in the run from the start, waiting, and each is
   // recorded as it finishes: the home page shows the run's progress.
+  const nobodyWants = await sourcesNobodyWants(db);
+  sources = sources.map((source) =>
+    source.status === "enabled" && nobodyWants.includes(source.id)
+      ? {
+          id: source.id,
+          name: source.name,
+          status: "disabled",
+          reason: "switched off by every account",
+        }
+      : source,
+  );
   const results: SourceRunResult[] = sources.map((source) =>
     source.status === "disabled"
       ? { id: source.id, status: "disabled", reason: source.reason }

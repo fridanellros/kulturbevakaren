@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import type { FetchRunStatus, FetchRunView } from "@/lib/jobs/fetch-runs";
+import { GearIcon } from "./icons";
 
 /** What the button's Server Action answers; the run itself goes on after. */
 export type FetchOutcome = {
@@ -52,7 +54,12 @@ export function FetchPanel({ lastRun, fetchNow }: Props) {
 
   return (
     <section aria-labelledby="fetch-heading" className="fetch-panel">
-      <h2 id="fetch-heading">Hämtning av evenemang</h2>
+      <div className="fetch-panel-head">
+        <h2 id="fetch-heading">Hämtning av evenemang</h2>
+        <Link className="icon-button" href="/sources" aria-label="Välj källor">
+          <GearIcon />
+        </Link>
+      </div>
       <LastRun lastRun={lastRun} />
       <form action={formAction}>
         <button

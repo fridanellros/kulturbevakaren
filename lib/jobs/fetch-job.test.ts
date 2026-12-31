@@ -19,6 +19,7 @@ import type { ResolvedSource, SourceContext } from "@/lib/sources/registry";
 import { setupTestDb } from "@/test/db";
 import { makeEvent } from "@/test/factories";
 import { fakeModel } from "@/test/fake-model";
+import { setSwitchedOff } from "@/lib/sources/account-sources";
 import { runFetchJob } from "./fetch-job";
 
 const db = setupTestDb();
@@ -345,6 +346,39 @@ describe("runFetchJob", () => {
     expect(await db.select().from(fetchRuns)).toEqual([
       expect.objectContaining({ status: "failed", error: "Down: HTTP 503" }),
     ]);
+  });
+
+  it("does not read a source that every account has switched off", async () => {
+    await db
+      .insert(users)
+      .values({ id: "u1", name: "Anna", email: "anna@example.com" });
+    await setSwitchedOff(db, "u1", ["two"]);
+    let read = false;
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [
+        working("one", "a"),
+        source("two", async () => {
+          read = true;
+          return [];
+        }),
+      ],
+      now,
+    });
+
+    expect(read).toBe(false);
+    expect(result).toMatchObject({
+      status: "succeeded",
+      sources: [
+        { id: "one", status: "succeeded" },
+        {
+          id: "two",
+          status: "disabled",
+          reason: "switched off by every account",
+        },
+      ],
+    });
   });
 
   it("reports disabled sources without running them", async () => {

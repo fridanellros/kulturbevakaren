@@ -18,7 +18,7 @@ Update or remove this section when the items are done.
 **Next, with the user** (a larger change: plan first):
 
 - **Newsletters as a source**, the user's idea: a mailbox only the app reads (for example a new Gmail account with an app password, read over IMAP in each job run, its login a feature setting in `deploy/.env`), subscribed to the general "new concerts" newsletters of Ticketmaster and Live Nation. Facts only (artist, date, city, venue, link), the region from the city, matched against everyone's follows, for the "Visa även utanför Stor-Stockholm" switch. Fragile HTML: the source fails clearly when a newsletter gives no events. The user sets up the mailbox.
-- Kungliga Musikhögskolan (KMH) as a source (step 16), the user's suggestion.
+- KMH: not readable (Confetti's terms); ask KMH for a feed if wanted.
 - Then Tickster once there is a key, step 15, or the open questions.
 
 **Decided 2026-12-31:**

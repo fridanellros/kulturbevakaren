@@ -191,6 +191,46 @@ describe("fetchVenueEvents", () => {
     }
   });
 
+  it("reads a page's dates after the venue's marker, when its intro names other days", async () => {
+    const venue: Venue = {
+      ...arena,
+      skip: undefined,
+      datesAfter: "Information",
+    };
+    const list = pages[`${SITE}/program`];
+    pages[`${SITE}/program`] = '<a href="/evenemang/forsta-kvallen">x</a>';
+    pages[`${SITE}/evenemang/forsta-kvallen`] =
+      "<h1>Exempelartisten</h1><p>Den 14 &amp; 15 juli 2027 två kvällar.</p>" +
+      `<p>${"Exempeltext. ".repeat(80)}</p><h2>Information</h2><p>14 juli 2027 19:00</p>`;
+    try {
+      expect(await read(venue)).toEqual([
+        expect.objectContaining({
+          title: "Exempelartisten",
+          startDate: "2027-07-14",
+          performances: ["2027-07-14T19:00:00+02:00"],
+        }),
+      ]);
+    } finally {
+      pages[`${SITE}/program`] = list!;
+    }
+  });
+
+  it("reads a cached page again when the way pages are read has changed", async () => {
+    const venue: Venue = { ...arena, links: { wordpress: "konsert" } };
+    const cache = memoryPageCache();
+    // Stored by an older reader, with the page's own modified time.
+    await cache.set(`${SITE}/konsert/exempelbandet`, "2026-12-20T10:00:00", {
+      title: "Exempelbandet",
+      starts: ["2027-12-31"],
+      end: null,
+      ticketUrl: null,
+    });
+    const asked: string[] = [];
+    const events = await read(venue, concerts(), asked, cache);
+    expect(asked).toContain(`${SITE}/konsert/exempelbandet`);
+    expect(events[0]?.startDate).not.toBe("2027-12-31");
+  });
+
   it("reads at most a number of new pages a run, the rest in later runs", async () => {
     const venue: Venue = {
       ...arena,

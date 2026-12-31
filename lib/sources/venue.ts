@@ -67,7 +67,19 @@ export interface Venue {
   maxReads?: number;
   /** How many characters of text under the title to look for dates in (600). */
   datesWithin?: number;
+  /**
+   * The word after which a page writes its own date ("Information"), when
+   * its intro names other days too ("Den 14 & 15 juli" on each night's page).
+   */
+  datesAfter?: string;
 }
+
+/**
+ * How pages are read: stored with each cached page, so a change in reading
+ * reads every page once more instead of keeping what an older reader found.
+ */
+const READER = "2";
+const stamp = (lastmod: string) => `${lastmod} (reader ${READER})`;
 
 /** What is kept of a page between runs: facts only, never the venue's text. */
 interface PageFacts {
@@ -124,10 +136,11 @@ export async function fetchVenueEvents(
   let dated = 0;
   let reads = 0;
   for (const link of links) {
-    const cached = link.lastmod ? await context.pages.get(link.url) : null;
+    const lastmod = link.lastmod ? stamp(link.lastmod) : null;
+    const cached = lastmod ? await context.pages.get(link.url) : null;
     let facts: PageFacts;
     let text = "";
-    if (cached && cached.lastmod === link.lastmod) {
+    if (cached && cached.lastmod === lastmod) {
       facts = cached.facts as PageFacts;
     } else {
       if (reads >= (venue.maxReads ?? 40)) continue;
@@ -137,10 +150,11 @@ export async function fetchVenueEvents(
         await getText(venue.name, link.url, http),
         today,
         venue.datesWithin ?? 600,
+        venue.datesAfter,
       );
       facts = page.facts;
       text = page.text;
-      if (link.lastmod) await context.pages.set(link.url, link.lastmod, facts);
+      if (lastmod) await context.pages.set(link.url, lastmod, facts);
     }
     if (facts.starts.length === 0) continue;
     dated++;
@@ -251,6 +265,7 @@ function readPage(
   html: string,
   today: string,
   datesWithin: number,
+  datesAfter?: string,
 ): { facts: PageFacts; text: string } {
   const ticketUrl =
     [...html.matchAll(/href=["'](https?:\/\/[^"']+)["']/gi)]
@@ -296,7 +311,7 @@ function readPage(
   return {
     facts: {
       title,
-      starts: writtenDates(htmlToText(after, datesWithin), today),
+      starts: writtenDates(datesText(after, datesWithin, datesAfter), today),
       end: null,
       ticketUrl,
     },
@@ -306,6 +321,14 @@ function readPage(
       decodeHtml(meta("og:description") ?? meta("description") ?? "") ||
       htmlToText(after, 1500),
   };
+}
+
+/** The text to read dates in: under the heading, or after the venue's marker. */
+function datesText(html: string, within: number, marker?: string): string {
+  if (!marker) return htmlToText(html, within);
+  const text = htmlToText(html, Number.MAX_SAFE_INTEGER);
+  const at = text.indexOf(marker);
+  return at < 0 ? text.slice(0, within) : text.slice(at, at + within);
 }
 
 /**

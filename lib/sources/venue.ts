@@ -35,12 +35,21 @@ export interface Venue {
         /** A WordPress type whose items are the events ("konsert"). */
         wordpress: string;
       };
-  /** The types of everything it has. */
+  /** The types of everything it has, unless a kind of link says otherwise. */
   types: EventType[];
+  /** Types by link: the first kind whose pattern the page's link matches. */
+  kinds?: { pattern: RegExp; types: EventType[] }[];
   /** Titles or links to leave out (sport, conferences). */
   skip?: RegExp;
-  /** At most this many event pages a run, in the order listed. */
+  /** At most this many event pages, in the order listed (300). */
   maxPages?: number;
+  /**
+   * At most this many pages read anew a run (40): a large site's first read
+   * spreads over a few runs; unchanged WordPress pages come from the cache.
+   */
+  maxReads?: number;
+  /** How many characters of text under the title to look for dates in (600). */
+  datesWithin?: number;
 }
 
 /** What is kept of a page between runs: facts only, never the venue's text. */
@@ -77,9 +86,13 @@ export async function fetchVenueEvents(
   }: Omit<HttpOptions, "fetchFn"> & { pauseMs?: number; today?: string } = {},
 ): Promise<CulturalEvent[]> {
   const wanted = wantedTypes(criteria);
+  const allTypes = [
+    ...venue.types,
+    ...(venue.kinds ?? []).flatMap((kind) => kind.types),
+  ];
   if (
     criteria.follows.length === 0 &&
-    !venue.types.some((type) => wanted.includes(type))
+    !allTypes.some((type) => wanted.includes(type))
   ) {
     return [];
   }
@@ -87,11 +100,12 @@ export async function fetchVenueEvents(
 
   const links = (await findLinks(venue, http))
     .filter((link) => !venue.skip?.test(link.url))
-    .slice(0, venue.maxPages ?? 60);
+    .slice(0, venue.maxPages ?? 300);
   if (links.length === 0) throw new Error(`${venue.name}: no events listed`);
 
   const events: CulturalEvent[] = [];
   let dated = 0;
+  let reads = 0;
   for (const link of links) {
     const cached = link.lastmod ? await context.pages.get(link.url) : null;
     let facts: PageFacts;
@@ -99,8 +113,14 @@ export async function fetchVenueEvents(
     if (cached && cached.lastmod === link.lastmod) {
       facts = cached.facts as PageFacts;
     } else {
+      if (reads >= (venue.maxReads ?? 40)) continue;
+      reads++;
       await new Promise((resolve) => setTimeout(resolve, pauseMs));
-      const page = readPage(await getText(venue.name, link.url, http), today);
+      const page = readPage(
+        await getText(venue.name, link.url, http),
+        today,
+        venue.datesWithin ?? 600,
+      );
       facts = page.facts;
       text = page.text;
       if (link.lastmod) await context.pages.set(link.url, link.lastmod, facts);
@@ -124,7 +144,9 @@ export async function fetchVenueEvents(
       endDate: end,
       url: link.url,
       ticketUrl: facts.ticketUrl,
-      types: venue.types,
+      types:
+        venue.kinds?.find((kind) => kind.pattern.test(link.url))?.types ??
+        venue.types,
       performances: facts.starts.filter((s) => s.includes("T")).sort(),
       ...(text ? { sourceText: text } : {}),
     });
@@ -182,6 +204,7 @@ async function findLinks(venue: Venue, http: HttpOptions): Promise<Link[]> {
 function readPage(
   html: string,
   today: string,
+  datesWithin: number,
 ): { facts: PageFacts; text: string } {
   const ticketUrl =
     [...html.matchAll(/href=["'](https?:\/\/[^"']+)["']/gi)]
@@ -214,13 +237,20 @@ function readPage(
     };
   }
 
+  // The heading and what follows it; without one, the og:title (without
+  // the site's name after "|") and the page's main part.
   const heading = /<h1[^>]*>([\s\S]*?)<\/h1>([\s\S]*)/i.exec(html);
-  const title = heading ? htmlToText(heading[1] ?? "", 200) : "";
-  const after = (heading?.[2] ?? "").split(/<\/main>/i)[0] ?? "";
+  const main = /<main[^>]*>([\s\S]*)/i.exec(html)?.[1] ?? html;
+  const title = heading
+    ? htmlToText(heading[1] ?? "", 200)
+    : decodeHtml(meta("og:title") ?? "")
+        .split(/\s[|–]\s/)[0]!
+        .trim();
+  const after = (heading?.[2] ?? main).split(/<\/main>/i)[0] ?? "";
   return {
     facts: {
       title,
-      starts: writtenDates(htmlToText(after, 600), today),
+      starts: writtenDates(htmlToText(after, datesWithin), today),
       end: null,
       ticketUrl,
     },

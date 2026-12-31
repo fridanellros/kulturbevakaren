@@ -19,6 +19,7 @@ const pages: Record<string, string> = {
   [`${SITE}/evenemang/forra-aret`]: sample("forra-aret.html"),
   [`${SITE}/wp-json/wp/v2/konsert?per_page=100&page=1&_fields=link,modified`]:
     sample("wordpress.json"),
+  [`${SITE}/evenemang/utan-rubrik`]: sample("utan-rubrik.html"),
   [`${SITE}/om-oss`]: "<html><body><h1>Om oss</h1></body></html>",
   [`${SITE}/konsert/exempelbandet`]: sample("exempelbandet.html"),
   [`${SITE}/konsert/exempelkoren`]: sample("exempelkoren.html"),
@@ -105,6 +106,58 @@ describe("fetchVenueEvents", () => {
       ticketUrl: "https://www.tickster.com/sv/events/abc",
       sourceText: "Exempeltext om körens konsert.",
     });
+  });
+
+  it("reads a page without a heading by its og:title and the dates in its main part", async () => {
+    const venue: Venue = {
+      ...arena,
+      links: { lists: ["/program"], pattern: /\/evenemang\/utan-rubrik/ },
+    };
+    const list = pages[`${SITE}/program`];
+    pages[`${SITE}/program`] = '<a href="/evenemang/utan-rubrik">x</a>';
+    try {
+      expect(await read(venue)).toEqual([
+        expect.objectContaining({
+          title: "Exempelartisten",
+          startDate: "2027-05-10",
+          endDate: "2027-05-10",
+          performances: [],
+          sourceText: "Exempeltext om artisten.",
+        }),
+      ]);
+    } finally {
+      pages[`${SITE}/program`] = list!;
+    }
+  });
+
+  it("reads at most a number of new pages a run, the rest in later runs", async () => {
+    const venue: Venue = {
+      ...arena,
+      links: { wordpress: "konsert" },
+      maxReads: 1,
+    };
+    const cache = memoryPageCache();
+    const asked: string[] = [];
+
+    expect(
+      (await read(venue, concerts(), asked, cache)).map((e) => e.title),
+    ).toEqual(["Exempelbandet"]);
+    expect(asked).toHaveLength(2);
+    expect(
+      (await read(venue, concerts(), [], cache)).map((e) => e.title),
+    ).toEqual(["Exempelbandet", "Exempelkören & vänner"]);
+  });
+
+  it("gives the types of a kind of link, when the venue says", async () => {
+    const venue: Venue = {
+      ...arena,
+      kinds: [{ pattern: /exempelkoren/, types: ["stand-up"] }],
+    };
+
+    expect((await read(venue)).map((event) => event.types)).toEqual([
+      ["concert"],
+      ["stand-up"],
+    ]);
   });
 
   it("skips what the venue says to skip, and what has ended", async () => {

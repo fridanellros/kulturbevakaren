@@ -221,6 +221,28 @@ describe("ensureSelf", () => {
     ]);
   });
 
+  it("creates only one when two requests come at once", async () => {
+    await addUser("u1");
+    // Reading the free text takes a while, so both have looked for an own
+    // person before either has saved one.
+    const { model } = fakeModel(JAZZ_ANSWER);
+    const slow = {
+      ...model,
+      ask: async (task: Parameters<typeof model.ask>[0]) => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return model.ask(task);
+      },
+    } as typeof model;
+
+    const created = await Promise.all([
+      ensureSelf(db, { id: "u1", name: "Anna" }, now, slow),
+      ensureSelf(db, { id: "u1", name: "Anna" }, now, slow),
+    ]);
+
+    expect(created.filter((id) => id !== null)).toHaveLength(1);
+    expect(await listPeople(db, "u1")).toHaveLength(1);
+  });
+
   it("names them Jag when Google gave no name", async () => {
     await addUser("u1");
 

@@ -18,6 +18,7 @@ import {
 import { fetchLiljevalchsEvents } from "./liljevalchs/fetch";
 import { fetchMillesgardenEvents } from "./millesgarden/fetch";
 import { fetchModernaMuseetEvents } from "./moderna-museet/fetch";
+import { fetchUnitedStageEvents } from "./united-stage/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
 
 /**
@@ -118,6 +119,15 @@ export const SOURCES: Source[] = [
     requiredSettings: [],
     fetchEvents: (_settings, criteria) =>
       fetchEventsCalendar(GUNNEBO, criteria),
+  },
+  {
+    id: "united-stage",
+    name: "United Stage",
+    // A promoter: each event is in the region of its town.
+    region: "sverige",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria, _since, context) =>
+      fetchUnitedStageEvents(criteria, context),
   },
   {
     id: "moderna-museet",

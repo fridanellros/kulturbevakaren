@@ -52,6 +52,26 @@ describe("schemaOrgEvents", () => {
     ]);
   });
 
+  it("gives the town and the first ticket link, when the event has them", () => {
+    const html = page({
+      "@type": "MusicEvent",
+      name: "Exempelartisten",
+      startDate: "2027-07-02",
+      location: {
+        "@type": "Place",
+        name: "Exempelparken",
+        address: { "@type": "PostalAddress", addressLocality: "GÖTEBORG" },
+      },
+      offers: [{ "@type": "Offer", url: "https://biljett.example.se/1" }],
+    });
+
+    expect(schemaOrgEvents(html)[0]).toMatchObject({
+      locationName: "Exempelparken",
+      locality: "GÖTEBORG",
+      offerUrl: "https://biljett.example.se/1",
+    });
+  });
+
   it("reads the script tag whatever its case and quotes", () => {
     const html = `<SCRIPT TYPE='application/ld+json'>${JSON.stringify({
       "@type": "Event",

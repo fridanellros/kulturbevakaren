@@ -1,0 +1,1 @@
+Made-up sample responses in the shape of United Stage's site (`unitedstage.se`): the WordPress list of the type `event` (`events.json`, link and modified only) and three event pages with schema.org events in JSON-LD, one per date, each with its venue, town and ticket link. The artists, venues and texts are invented.

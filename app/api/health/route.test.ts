@@ -39,6 +39,7 @@ describe("GET /api/health", () => {
         dramaten: "enabled",
         liljevalchs: "enabled",
         gunnebo: "enabled",
+        "united-stage": "enabled",
         "moderna-museet": "enabled",
         "bonniers-konsthall": "enabled",
         fotografiska: "enabled",

@@ -11,6 +11,8 @@ interface Props {
   onDraftChange: (draft: string) => void;
   /** The error under the field, if any. */
   error?: ReactNode;
+  /** The names already saved; others are marked as not saved yet. */
+  saved?: string[];
 }
 
 /**
@@ -24,6 +26,7 @@ export function FollowsField({
   draft,
   onDraftChange,
   error,
+  saved,
 }: Props) {
   const add = () => {
     const name = draft.trim();
@@ -36,20 +39,24 @@ export function FollowsField({
     <section aria-labelledby="follows-heading" className="settings-section">
       <h2 id="follows-heading">Följer</h2>
       <ul className="chips">
-        {follows.map((name) => (
-          <li key={name}>
-            <input type="hidden" name="follows" value={name} />
-            <button
-              type="button"
-              className="chip chip-on"
-              aria-label={`Sluta följa ${name}`}
-              onClick={() => onChange(follows.filter((f) => f !== name))}
-            >
-              {name}
-              <CloseIcon />
-            </button>
-          </li>
-        ))}
+        {follows.map((name) => {
+          const unsaved = saved !== undefined && !saved.includes(name);
+          return (
+            <li key={name}>
+              <input type="hidden" name="follows" value={name} />
+              <button
+                type="button"
+                className={unsaved ? "chip chip-unsaved" : "chip chip-on"}
+                aria-label={`Sluta följa ${name}`}
+                onClick={() => onChange(follows.filter((f) => f !== name))}
+              >
+                {name}
+                <CloseIcon />
+              </button>
+              {unsaved && <span className="chip-note">inte sparad</span>}
+            </li>
+          );
+        })}
       </ul>
       <label htmlFor="follow-draft" className="hint">
         Artist, grupp eller person

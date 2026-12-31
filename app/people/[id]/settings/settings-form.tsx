@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   startTransition,
+  useEffect,
   useActionState,
   useState,
   useTransition,
@@ -41,6 +42,19 @@ export function SettingsForm({
   const [gift, setGift] = useState(person.giftDate !== null);
   const [elsewhere, setElsewhere] = useState(person.followsElsewhere);
   const [region, setRegion] = useState<string>(person.region);
+  // Whether anything differs from what is saved. Nothing is saved until
+  // Spara is pressed, so the page says so, and asks before leaving.
+  const [dirty, setDirty] = useState(false);
+  const changeFollows = (next: string[]) => {
+    setFollows(next);
+    setDirty(true);
+  };
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const [state, formAction, pending] = useActionState(
     async (previous: SettingsState, formData: FormData) => {
@@ -78,6 +92,10 @@ export function SettingsForm({
             className="icon-button"
             href={`/people/${person.id}`}
             aria-label="Tillbaka"
+            onClick={(event) => {
+              if (dirty && !window.confirm("Lämna utan att spara ändringarna?"))
+                event.preventDefault();
+            }}
           >
             <BackIcon />
           </Link>
@@ -103,7 +121,19 @@ export function SettingsForm({
           const formData = new FormData(event.currentTarget);
           startTransition(() => formAction(formData));
         }}
+        onChange={() => setDirty(true)}
       >
+        <div className={dirty ? "save-bar save-bar-dirty" : "save-bar"}>
+          <p role="status">{dirty ? "Osparade ändringar" : "Allt är sparat"}</p>
+          <button
+            type="submit"
+            className={dirty ? "button" : "button button-outline"}
+            disabled={pending}
+          >
+            Spara
+          </button>
+        </div>
+        <p className="hint">Sparar och hämtar nya evenemang i bakgrunden.</p>
         <input type="hidden" name="personId" value={person.id} />
 
         <div className="field">
@@ -147,7 +177,8 @@ export function SettingsForm({
 
         <FollowsField
           follows={follows}
-          onChange={setFollows}
+          onChange={changeFollows}
+          saved={person.follows}
           draft={draft}
           onDraftChange={setDraft}
           error={error("follows")}
@@ -224,11 +255,6 @@ export function SettingsForm({
             </div>
           )}
         </div>
-
-        <p className="hint">Sparar och hämtar nya evenemang i bakgrunden.</p>
-        <button type="submit" className="button" disabled={pending}>
-          Spara
-        </button>
       </form>
       {/* The user's own person would only come back: it cannot be deleted. */}
       {!person.isSelf && <DeletePerson person={person} remove={remove} />}

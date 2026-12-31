@@ -183,3 +183,75 @@ describe("fetchMillesgardenEvents", () => {
     ).rejects.toThrow(/^Millesgården: no current exhibition found/);
   });
 });
+
+describe("fetchMillesgardenEvents on pages written differently", () => {
+  /** Serves the given pages, by the end of their path, as lines of text. */
+  const site =
+    (current: string[], calendar: string[] = []) =>
+    async (url: string) =>
+      new Response(
+        `<html><body>${(url.includes("aktuella")
+          ? current
+          : url.includes("kalendarium")
+            ? calendar
+            : []
+        )
+          .map((line) => `<p>${line}</p>`)
+          .join("")}</body></html>`,
+      );
+
+  it("reads a range with an em dash, and gives no text to an exhibition that has none", async () => {
+    const events = await fetchMillesgardenEvents(
+      art(),
+      site([
+        "Skulptur i snö",
+        "12 december 2026 — 29 mars 2027",
+        "Exempelutställningens långa namn",
+        "1 januari 2027 - 31 maj 2027",
+        "Exempeltext: en utställning om ljus och form i parken.",
+      ]),
+    );
+
+    expect(
+      events.map(({ title, endDate, sourceText }) => ({
+        title,
+        endDate,
+        sourceText,
+      })),
+    ).toEqual([
+      { title: "Skulptur i snö", endDate: "2027-03-29", sourceText: undefined },
+      {
+        title: "Exempelutställningens långa namn",
+        endDate: "2027-05-31",
+        sourceText: "Exempeltext: en utställning om ljus och form i parken.",
+      },
+    ]);
+  });
+
+  it("reads a calendar time with an end, and takes no month heading as a title", async () => {
+    const events = await fetchMillesgardenEvents(
+      art(),
+      site(
+        ["Skulptur i snö", "12 december 2026 - 29 mars 2027"],
+        [
+          "Januari 2027",
+          "Tisdag 12 januari kl 13:00–14:00",
+          "Visning i ateljén",
+          "Söndag 31 januari kl 14.00",
+          "Februari 2027",
+        ],
+      ),
+    );
+
+    expect(
+      events
+        .filter((event) => event.performances.length > 0)
+        .map(({ title, performances }) => ({ title, performances })),
+    ).toEqual([
+      {
+        title: "Visning i ateljén",
+        performances: ["2027-01-12T13:00:00+01:00"],
+      },
+    ]);
+  });
+});

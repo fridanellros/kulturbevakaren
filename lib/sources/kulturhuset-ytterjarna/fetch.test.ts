@@ -91,6 +91,32 @@ describe("fetchKulturhusetYtterjarnaEvents", () => {
     ).toBeUndefined();
   });
 
+  it("takes the title from the heading's link, allows any spacing in the date, and knows only its own categories", async () => {
+    const page = `<article class="nyhet type-event event-category-musik event-category-constructor">
+      <a href="https://kulturhuset.nu/evenemangs/bild/"><img src="x.jpg" alt=""></a>
+      <h1><a href="https://kulturhuset.nu/evenemangs/exempelkonsert/" title="Exempelkonsert">Exempelkonsert</a></h1>
+      <time class="date">fredag&nbsp;8/1\n2027  kl&nbsp;19:30</time>
+    </article>
+    <article class="nyhet type-event event-category-musik">
+      <h1><a href="https://kulturhuset.nu/evenemangs/tom/"> </a></h1>
+      <time class="date">lördag 9/1 2027 kl 19:30</time>
+    </article>`;
+
+    const events = await fetchKulturhusetYtterjarnaEvents(
+      wanting(["concert"]),
+      async () => new Response(page),
+    );
+
+    expect(events).toEqual([
+      expect.objectContaining({
+        title: "Exempelkonsert",
+        url: "https://kulturhuset.nu/evenemangs/exempelkonsert/",
+        description: "Musik",
+        performances: ["2027-01-08T19:30:00+01:00"],
+      }),
+    ]);
+  });
+
   it("asks nothing when nobody wants concerts, circus or dance, or follows anyone", async () => {
     const asked: string[] = [];
 

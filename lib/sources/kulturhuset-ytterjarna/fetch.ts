@@ -63,23 +63,28 @@ export async function fetchKulturhusetYtterjarnaEvents(
     { url: string; categories: string[]; times: string[] }
   >();
   for (const [, classes = "", body = ""] of listed) {
-    const link = /<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(body);
+    // The heading's link: a thumbnail may be linked before it.
+    const link =
+      /<h[1-6][^>]*>\s*<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(body);
+    const timeText = decodeHtml(
+      /<time[^>]*>([\s\S]*?)<\/time>/.exec(body)?.[1] ?? "",
+    );
     const when =
-      /<time[^>]*>\s*\S+ (\d{1,2})\/(\d{1,2}) (\d{4}) kl (\d{1,2})[:.](\d{2})/.exec(
-        body,
+      /^\s*\S+\s+(\d{1,2})\/(\d{1,2})\s+(\d{4})\s+kl\s+(\d{1,2})[:.](\d{2})/.exec(
+        timeText,
       );
     if (!link?.[1] || !link[2] || !when) continue;
     const [, day, month, year, hour, minute] = when;
     const at = stockholmDateTime(
       `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${minute}`,
     );
-    if (!at || at.slice(0, 10) < criteria.from) continue;
     const title = decodeHtml(link[2].replace(/<[^>]+>/g, ""))
       .replace(/\s+/g, " ")
       .trim();
+    if (!title || !at || at.slice(0, 10) < criteria.from) continue;
     const categories = [...classes.matchAll(/event-category-([a-z0-9-]+)/g)]
       .map((match) => match[1] as string)
-      .filter((slug) => slug in CATEGORIES);
+      .filter((slug) => Object.hasOwn(CATEGORIES, slug));
     const same = byTitle.get(title);
     if (same) same.times.push(at);
     else byTitle.set(title, { url: link[1], categories, times: [at] });

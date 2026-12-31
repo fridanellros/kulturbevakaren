@@ -27,12 +27,12 @@ const MONTHS = [
 ];
 const MONTH = "([a-zåäö]+)\\.?";
 const RANGE = new RegExp(
-  `^(\\d{1,2}) ${MONTH}(?: (\\d{4}))? ?[-–] ?(\\d{1,2}) ${MONTH} (\\d{4})$`,
+  `^(\\d{1,2}) ${MONTH}(?: (\\d{4}))? ?[-–—] ?(\\d{1,2}) ${MONTH} (\\d{4})$`,
   "i",
 );
 const MONTH_HEADING = new RegExp(`^${MONTH} (\\d{4})$`, "i");
 const CALENDAR_DAY = new RegExp(
-  `^(?:måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag) (\\d{1,2}) ${MONTH} kl\\.? (\\d{1,2})[:.](\\d{2})$`,
+  `^(?:måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag) (\\d{1,2}) ${MONTH} kl\\.? (\\d{1,2})[:.](\\d{2})(?:\\s*[-–—]\\s*\\d{1,2}[:.]\\d{2})?$`,
   "i",
 );
 const SEPARATOR = /^_{5,}$/;
@@ -106,11 +106,16 @@ function exhibitionsIn(lines: string[], url: string): CulturalEvent[] {
         ? `${sentenceCase(above)} – ${titleLine}`
         : capitalWords(titleLine);
     const next = lines[i + 1];
+    // The next exhibition's title, which a range follows, is not a text.
+    const startsNext = (offset: number) =>
+      parseSwedishRange(lines[i + offset] ?? "") !== null;
     const text =
       next &&
       next.length >= 30 &&
       !SEPARATOR.test(next) &&
-      !parseSwedishRange(next)
+      !parseSwedishRange(next) &&
+      !startsNext(2) &&
+      !(isCapitals(next) && startsNext(3))
         ? next
         : undefined;
     events.push({
@@ -135,7 +140,14 @@ function calendarIn(lines: string[], from: string): CulturalEvent[] {
     }
     const day = CALENDAR_DAY.exec(line);
     const title = lines[i + 1];
-    if (!day || year === null || !title || CALENDAR_DAY.test(title)) return;
+    if (
+      !day ||
+      year === null ||
+      !title ||
+      CALENDAR_DAY.test(title) ||
+      MONTH_HEADING.test(title)
+    )
+      return;
     const month = monthOf(day[2]);
     if (month === null) return;
     const at = stockholmDateTime(

@@ -23,7 +23,7 @@ export interface SchemaOrgEvent {
 export function schemaOrgEvents(html: string): SchemaOrgEvent[] {
   const events: SchemaOrgEvent[] = [];
   const scripts = html.matchAll(
-    /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
   );
   for (const [, json] of scripts) {
     let data: unknown;

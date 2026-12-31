@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import { wantedTypes } from "@/lib/events/criteria";
-import { stockholmDateTime } from "@/lib/events/dates";
+import { stockholmDateTime, yearsBefore } from "@/lib/events/dates";
 import type { CulturalEvent } from "@/lib/events/types";
 import { decodeHtml, htmlToText } from "../html";
 import { type Fetch, getJson, type HttpOptions } from "../http";
@@ -56,7 +56,7 @@ export async function fetchLiljevalchsEvents(
     return [];
   }
 
-  const startedAfter = `${Number(criteria.from.slice(0, 4)) - YEARS_BACK}${criteria.from.slice(4)}`;
+  const startedAfter = yearsBefore(criteria.from, YEARS_BACK);
   const entries: Entry[] = [];
   for (let page = 1; ; page++) {
     const json = await getJson(
@@ -86,7 +86,10 @@ export async function fetchLiljevalchsEvents(
   return [...byTitle].map(([title, same]) => {
     same.sort((a, b) => a.start_date.localeCompare(b.start_date));
     const first = same[0] as Entry;
-    const text = htmlToText(first.description ?? "");
+    // A repeat may have the text the first one lacks.
+    const text = htmlToText(
+      same.find((entry) => entry.description?.trim())?.description ?? "",
+    );
     return {
       source: "liljevalchs",
       externalId: slugOf(first.url),
@@ -94,7 +97,9 @@ export async function fetchLiljevalchsEvents(
       description: first.categories
         .map((category) => decodeHtml(category.name))
         .join(", "),
-      venueName: Array.isArray(first.venue) ? "Liljevalchs" : first.venue.venue,
+      venueName:
+        (Array.isArray(first.venue) ? "" : first.venue.venue.trim()) ||
+        "Liljevalchs",
       city: "Stockholm",
       startDate: first.start_date.slice(0, 10),
       endDate: same

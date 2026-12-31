@@ -1,4 +1,4 @@
-import { stockholmDateTime, stockholmToday } from "./dates";
+import { yearsBefore, stockholmDateTime, stockholmToday } from "./dates";
 
 describe("stockholmToday", () => {
   it("gives the date in Stockholm, not in UTC, in winter (UTC+1)", () => {
@@ -45,5 +45,13 @@ describe("stockholmDateTime", () => {
     expect(stockholmDateTime("")).toBeNull();
     expect(stockholmDateTime("snart")).toBeNull();
     expect(stockholmDateTime("2027-02-30 20:00")).toBeNull();
+  });
+});
+
+describe("yearsBefore", () => {
+  it("goes back whole years, from a leap day to the 28th", () => {
+    expect(yearsBefore("2026-12-30", 2)).toBe("2024-12-30");
+    expect(yearsBefore("2028-02-29", 2)).toBe("2026-02-28");
+    expect(yearsBefore("2028-02-29", 4)).toBe("2024-02-29");
   });
 });

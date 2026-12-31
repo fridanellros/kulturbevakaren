@@ -112,6 +112,43 @@ describe("fetchLiljevalchsEvents", () => {
     ).toBeUndefined();
   });
 
+  it("goes back two years from a leap day to a real day", async () => {
+    const asked: string[] = [];
+
+    await fetchLiljevalchsEvents(exhibitions("2028-02-29"), fakeFetch(asked));
+
+    expect(asked[0]).toContain("start_date=2026-02-28&");
+  });
+
+  it("takes the text of a repeated item from any of its entries, and names the house when the venue has no name", async () => {
+    const tours = sample.events.filter((event) =>
+      event.title.startsWith("Guidad visning: Sara-Vide Ericson"),
+    );
+    const changed = {
+      ...sample,
+      events: sample.events.map((event) =>
+        event === tours[1]
+          ? { ...event, description: "<p>Exempeltext: en visning.</p>" }
+          : event === tours[0]
+            ? { ...event, venue: { venue: " " } }
+            : event,
+      ),
+    };
+
+    const events = await fetchLiljevalchsEvents(exhibitions(), async () =>
+      Response.json(changed),
+    );
+
+    expect(
+      events.find((event) =>
+        event.title.startsWith("Guidad visning: Sara-Vide Ericson"),
+      ),
+    ).toMatchObject({
+      sourceText: "Exempeltext: en visning.",
+      venueName: "Liljevalchs",
+    });
+  });
+
   it("asks nothing when nobody wants exhibitions or follows anyone", async () => {
     const asked: string[] = [];
 

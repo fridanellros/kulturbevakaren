@@ -52,6 +52,18 @@ describe("schemaOrgEvents", () => {
     ]);
   });
 
+  it("reads the script tag whatever its case and quotes", () => {
+    const html = `<SCRIPT TYPE='application/ld+json'>${JSON.stringify({
+      "@type": "Event",
+      name: "Versaler",
+      startDate: "2027-02-07",
+    })}</SCRIPT>`;
+
+    expect(schemaOrgEvents(html).map((event) => event.name)).toEqual([
+      "Versaler",
+    ]);
+  });
+
   it("skips JSON-LD that does not parse, and an event without a name or start", () => {
     const html = `<script type="application/ld+json">{ not json</script>${page({
       "@type": "Event",

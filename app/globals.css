@@ -475,6 +475,11 @@ textarea {
   font-size: 15px;
 }
 
+.event-tickets {
+  margin-top: 2px;
+  font-size: 13px;
+}
+
 .event-why {
   margin-top: 6px;
   font-size: 14px;

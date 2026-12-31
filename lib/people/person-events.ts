@@ -10,8 +10,10 @@ export interface EventCard {
   eventId: number;
   title: string;
   venueName: string | null;
-  /** The venue's own page. */
+  /** A page about the event, preferably the venue's own. */
   url: string | null;
+  /** Where tickets are sold, when known. */
+  ticketUrl: string | null;
   /** The next day it is on, YYYY-MM-DD. */
   date: string;
   /** Why it matches, e.g. "Följer Nils Landgren" or "barnteater, balett". */
@@ -104,6 +106,7 @@ export async function getPersonEvents(
       title: events.title,
       venueName: events.venueName,
       url: events.url,
+      ticketUrl: events.ticketUrl,
       source: events.source,
       oneLiner: events.oneLiner,
       startDate: events.startDate,
@@ -129,6 +132,7 @@ export async function getPersonEvents(
           title: row.title,
           venueName: row.venueName,
           url: row.url,
+          ticketUrl: row.ticketUrl,
           date: nextDate(row.startDate, row.performances, today, now),
           why: why(row.reasons),
           oneLiner: row.oneLiner,

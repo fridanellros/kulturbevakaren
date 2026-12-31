@@ -104,6 +104,16 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
                   {card.url ? <a href={card.url}>{card.title}</a> : card.title}
                 </h3>
                 {card.venueName && <p className="muted">{card.venueName}</p>}
+                {card.ticketUrl && (
+                  <p className="event-tickets">
+                    <a
+                      href={card.ticketUrl}
+                      aria-label={`Biljetter till ${card.title}`}
+                    >
+                      Biljetter
+                    </a>
+                  </p>
+                )}
                 {card.until && (
                   <p className="muted">
                     t.o.m. {Number(card.until.slice(8, 10))}{" "}

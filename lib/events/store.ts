@@ -50,6 +50,7 @@ export async function upsertEvents(
         startDate: sql`excluded.start_date`,
         endDate: sql`excluded.end_date`,
         url: sql`excluded.url`,
+        ticketUrl: sql`excluded.ticket_url`,
         types: sql`excluded.types`,
         performances: sql`excluded.performances`,
         lastSeenAt: sql`excluded.last_seen_at`,

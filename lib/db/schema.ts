@@ -31,6 +31,8 @@ export const events = pgTable(
     startDate: date({ mode: "string" }).notNull(),
     endDate: date({ mode: "string" }).notNull(),
     url: text(),
+    /** Where tickets are sold, when known: a ticket shop's link. */
+    ticketUrl: text(),
     types: text().array().notNull().$type<EventType[]>(),
     /** Start of each performance, ISO with offset; empty when only the range is known. */
     performances: text()

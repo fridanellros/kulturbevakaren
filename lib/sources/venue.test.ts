@@ -144,6 +144,53 @@ describe("fetchVenueEvents", () => {
     }
   });
 
+  it("leaves the venue's name out of a title, and skips what is cancelled", async () => {
+    const venue: Venue = {
+      ...arena,
+      links: { lists: ["/program"], pattern: /\/evenemang\/[a-z0-9-]+/ },
+    };
+    const list = pages[`${SITE}/program`];
+    pages[`${SITE}/program`] =
+      '<a href="/evenemang/med-namn">x</a><a href="/evenemang/installt">y</a>';
+    pages[`${SITE}/evenemang/med-namn`] =
+      '<meta property="og:title" content="HSO - Exempelverket - Arenan" /><main><p>Torsdag 18/2 2027 19.00</p></main>';
+    pages[`${SITE}/evenemang/installt`] =
+      "<h1>INSTÄLLT: Exempelkonserten</h1><p>tisdag 5/1 2027 17:00</p>";
+    try {
+      expect((await read(venue)).map((event) => event.title)).toEqual([
+        "HSO - Exempelverket",
+      ]);
+    } finally {
+      pages[`${SITE}/program`] = list!;
+    }
+  });
+
+  it("makes one entry of pages with the same title, when the venue has a page per show", async () => {
+    const venue: Venue = { ...arena, skip: undefined, oneEntryPerTitle: true };
+    const list = pages[`${SITE}/program`];
+    pages[`${SITE}/program`] =
+      '<a href="/evenemang/sagan">x</a><a href="/evenemang/sagan-2">y</a>';
+    pages[`${SITE}/evenemang/sagan`] =
+      "<h1>Exempelsagan</h1><p>lör 23 jan 2027 kl. 14</p>";
+    pages[`${SITE}/evenemang/sagan-2`] =
+      "<h1>Exempelsagan</h1><p>sön 24 jan 2027 kl. 11</p>";
+    try {
+      expect(await read(venue)).toEqual([
+        expect.objectContaining({
+          title: "Exempelsagan",
+          startDate: "2027-01-23",
+          endDate: "2027-01-24",
+          performances: [
+            "2027-01-23T14:00:00+01:00",
+            "2027-01-24T11:00:00+01:00",
+          ],
+        }),
+      ]);
+    } finally {
+      pages[`${SITE}/program`] = list!;
+    }
+  });
+
   it("reads at most a number of new pages a run, the rest in later runs", async () => {
     const venue: Venue = {
       ...arena,

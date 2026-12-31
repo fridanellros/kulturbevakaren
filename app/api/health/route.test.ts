@@ -53,6 +53,10 @@ describe("GET /api/health", () => {
         dalhalla: "enabled",
         "unity-arena": "enabled",
         "oslo-spektrum": "enabled",
+        ukk: "enabled",
+        "vasteras-konserthus": "enabled",
+        "helsingborgs-konserthus": "enabled",
+        "royal-arena": "enabled",
       },
       signIn:
         "disabled: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",

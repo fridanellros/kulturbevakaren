@@ -161,4 +161,71 @@ export const VENUES: {
       ],
     },
   },
+  {
+    venue: {
+      id: "ukk",
+      name: "Uppsala Konsert & Kongress",
+      city: "Uppsala",
+      site: "https://ukk.se",
+      // Every event is a page at the top level; so are the site's own pages.
+      links: {
+        lists: ["/program-och-biljetter/kalendarium/"],
+        pattern: /https:\/\/ukk\.se\/[a-z0-9-]+\/(?=")/,
+      },
+      types: ["concert"],
+      skip: /\/(program-och-biljetter|kalendarium|konferens|ditt-besok|om-ukk|kontakt|press)\/$|warhammer|pluggstuga/i,
+      // A page per show: "djungelboken-the-musical-2".
+      oneEntryPerTitle: true,
+    },
+    region: "sverige",
+    examples: {
+      events: ["https://ukk.se/ane-brun-i-thought-we-were-the-same-tour/"],
+      skipped: ["https://ukk.se/konferens/", "https://ukk.se/kalendarium/"],
+    },
+  },
+  {
+    venue: {
+      id: "vasteras-konserthus",
+      name: "Västerås Konserthus",
+      city: "Västerås",
+      site: "https://vastmanlandsmusiken.se",
+      links: {
+        lists: ["/vasteras-konserthus/evenemang/"],
+        pattern: /\/event\/[a-z0-9-]+\//,
+      },
+      types: ["concert"],
+    },
+    region: "sverige",
+    examples: { events: ["/event/rigmor-gustafsson-kvartett/"] },
+  },
+  {
+    venue: {
+      id: "helsingborgs-konserthus",
+      name: "Helsingborgs Konserthus",
+      city: "Helsingborg",
+      site: "https://www.helsingborgskonserthus.se",
+      links: { wordpress: "event" },
+      types: ["concert"],
+      // No heading: the date comes after the menu and the text.
+      datesWithin: 6000,
+    },
+    region: "sverige",
+    examples: {
+      events: [
+        "https://www.helsingborgskonserthus.se/event/candlelight-queen-vs-abba/",
+      ],
+    },
+  },
+  {
+    venue: {
+      id: "royal-arena",
+      name: "Royal Arena",
+      city: "Köpenhamn",
+      site: "https://www.royalarena.dk",
+      links: { lists: ["/"], pattern: /\/all-events\/[a-z0-9-]+-ae\d+/ },
+      types: ["concert"],
+    },
+    region: "norden",
+    examples: { events: ["/all-events/lukas-graham-tickets-ae813886"] },
+  },
 ];

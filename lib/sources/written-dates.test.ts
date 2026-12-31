@@ -13,6 +13,9 @@ describe("writtenDates", () => {
     ["14 Feb 2027", ["2027-02-14"]],
     ["Datum: 1 januari 2027 Tid: 18.00 - 20.00", ["2027-01-01T18:00:00+01:00"]],
     ["6. desember 2027", ["2027-12-06"]],
+    ["tisdag 5/1 2027 17:00 – 19:15", ["2027-01-05T17:00:00+01:00"]],
+    ["Torsdag 18/2 2027 19.00", ["2027-02-18T19:00:00+01:00"]],
+    ["lör 6/3 2027", ["2027-03-06"]],
   ])("reads %s", (text, expected) => {
     expect(writtenDates(text, today)).toEqual(expected);
   });
@@ -36,6 +39,10 @@ describe("writtenDates", () => {
       "2027-01-06T18:00:00+01:00",
       "2026-12-01",
     ]);
+  });
+
+  it("takes a day and month in figures only with a year (not 1/2 liter or 24/7)", () => {
+    expect(writtenDates("1/2 liter, öppet 24/7, 31/2 2027", today)).toEqual([]);
   });
 
   it("does not take other words or impossible days for dates", () => {

@@ -1,3 +1,4 @@
+import { mergePerformances } from "@/lib/events/productions";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import { wantedTypes } from "@/lib/events/criteria";
 import { stockholmDateTime, stockholmToday } from "@/lib/events/dates";
@@ -48,6 +49,11 @@ export interface Venue {
    * guess, and the language model reads them from the text.
    */
   typesFromText?: boolean;
+  /**
+   * The venue has a page per show of the same production (UKK's
+   * "djungelboken-the-musical-2"): pages with the same title become one entry.
+   */
+  oneEntryPerTitle?: boolean;
   /** Types by link: the first kind whose pattern the page's link matches. */
   kinds?: { pattern: RegExp; types: EventType[] }[];
   /** Titles or links to leave out (sport, conferences). */
@@ -138,7 +144,8 @@ export async function fetchVenueEvents(
     }
     if (facts.starts.length === 0) continue;
     dated++;
-    if (!facts.title || venue.skip?.test(facts.title)) continue;
+    const title = titleOf(facts.title, venue.name);
+    if (!title || CANCELLED.test(title) || venue.skip?.test(title)) continue;
 
     const days = facts.starts.map((start) => start.slice(0, 10)).sort();
     const start = days[0] as string;
@@ -147,7 +154,7 @@ export async function fetchVenueEvents(
     events.push({
       source: venue.id,
       externalId: new URL(link.url).pathname.replace(/^\/|\/$/g, ""),
-      title: facts.title,
+      title,
       description: "",
       venueName: venue.venueName ?? venue.name,
       city: venue.city,
@@ -166,7 +173,7 @@ export async function fetchVenueEvents(
   if (dated === 0) throw new Error(`${venue.name}: no dates on any page`);
   if (links.some((link) => link.lastmod))
     await context.pages.keepOnly(links.map((link) => link.url));
-  return events;
+  return venue.oneEntryPerTitle ? mergePerformances(events) : events;
 }
 
 async function findLinks(venue: Venue, http: HttpOptions): Promise<Link[]> {
@@ -326,6 +333,18 @@ function inStockholm(value: string): string | null {
 }
 
 /** A registry entry for a venue read by the general venue source. */
+/** "INSTÄLLT: …", "Avlyst", "Cancelled": not shown. */
+const CANCELLED =
+  /^(inställt|inställd|avlyst|aflyst|cancelled|canceled|peruttu)\b/i;
+
+/** The title without the venue's name after it ("HSO - Mozart - Helsingborgs Konserthus"). */
+function titleOf(title: string, venueName: string): string {
+  const escaped = venueName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return title
+    .replace(new RegExp(`\\s+[-|–—]\\s+${escaped}\\s*$`, "i"), "")
+    .trim();
+}
+
 export function venueSource(venue: Venue, region: string): Source {
   return {
     id: venue.id,

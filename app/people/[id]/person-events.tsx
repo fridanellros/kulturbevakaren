@@ -99,7 +99,12 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
         >
           <h2 id={`${group.id}-heading`}>{group.title}</h2>
           {group.cards.map((card) => (
-            <article key={card.eventId} className="event-card">
+            <article
+              key={card.eventId}
+              className={
+                card.url ? "event-card event-card-linked" : "event-card"
+              }
+            >
               <p className="event-date">
                 {card.ongoing ? (
                   <span className="ongoing">Pågår</span>
@@ -114,7 +119,13 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
               </p>
               <div className="event-body">
                 <h3>
-                  {card.url ? <a href={card.url}>{card.title}</a> : card.title}
+                  {card.url ? (
+                    <a className="card-link" href={card.url}>
+                      {card.title}
+                    </a>
+                  ) : (
+                    card.title
+                  )}
                   {tab !== "nya" && card.isNew && (
                     <span className="new-badge">Ny</span>
                   )}

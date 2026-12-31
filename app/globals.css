@@ -539,6 +539,32 @@ textarea {
   margin-top: -10px;
 }
 
+/*
+ * The whole card opens the event's page: the title's link is stretched over
+ * the card, and the star and the other links sit above it.
+ */
+.event-card-linked {
+  position: relative;
+}
+
+.event-card-linked .card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.event-card-linked .card-link:focus-visible::after {
+  outline: 2px solid var(--navy);
+}
+
+.event-card-linked form,
+.event-card-linked .event-tickets a,
+.event-card-linked .event-credit a {
+  position: relative;
+  z-index: 1;
+}
+
 /* The fetch panel, quieter than the rest */
 
 .fetch-panel {

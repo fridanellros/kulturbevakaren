@@ -208,6 +208,29 @@ describe("PersonEvents", () => {
     ).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("makes the whole card open the event's page, with the star and the ticket link on top", () => {
+    show({
+      view: {
+        ...view,
+        follows: [card({ ticketUrl: "https://www.ticketmaster.se/event/1" })],
+      },
+    });
+
+    const link = screen.getByRole("link", { name: "Nils Landgren Funk Unit" });
+    const article = link.closest("article");
+    // One link to the page, stretched over the card by CSS (.card-link).
+    expect(link).toHaveClass("card-link");
+    expect(article).toHaveClass("event-card-linked");
+    expect(
+      within(article!)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([
+      "https://example.com/landgren",
+      "https://www.ticketmaster.se/event/1",
+    ]);
+  });
+
   it("gives a ticket link beside the page link, when there is one", () => {
     show({
       view: {

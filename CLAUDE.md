@@ -1,22 +1,24 @@
 # Kulturbevakaren
 
-## Pick up here (updated 2026-12-30, evening)
+## Pick up here (updated 2026-12-31)
 
 Update or remove this section when the items are done.
 
-**Deployed** (2026-12-30): the app runs on the server over HTTPS (the owner's nginx, Let's Encrypt), released by hand as in `deploy/README.md` (Update). The hostname is never written in checked-in files.
+**Deployed** (2026-12-31): the app runs on the server over HTTPS (the owner's nginx, Let's Encrypt), released by hand as in `deploy/README.md` (Update). The hostname is never written in checked-in files.
 
 **For you:**
 
-1. Merge the open PRs **in this order**. They are stacked (each builds on the one before; its body says "Merge after #N"), written without waiting for CI or review: #49 reading age and whole types, #50 age limits, #51 types from the text, #52 Liljevalchs, #53 Moderna Museet, #54 Bonniers Konsthall, #55 Fotografiska, #56 Millesgården, #57 Kulturhuset i Ytterjärna, #58 Kulturhuset Stadsteatern, #59 runs by their last day, #60 regions. Migrations: #50 (age limits), #58 (`source_pages`), #60 (regions). No setting changes.
-2. Run the outside reviews; Claude goes through each comment with you.
-3. Release by hand after the merges (`deploy/README.md`, Update). Claude can then read `/api/health` on the server.
-4. Tickster: a key was requested on 2026-12-30; wait for their answer (and their terms).
+1. Merge the open PRs **in this order** (stacked; each body says "Merge after #N"): #67 source research, #68 ticket links, #69 home region, #70 save bar, #71 "Nya" tab, #72 fetch progress, #73 sources per account, #74 general venue source, #75 eight venues, #76 clickable cards. Migrations: #68 (`events.ticket_url`), #71 (`people.new_since`), #73 (`switched_off_sources`). No setting changes.
+2. Release by hand (`deploy/README.md`, Update); then try the cards on the phone (#76 is CSS only).
+3. Tickster: a key was requested on 2026-12-30; it would also bring Orionteatern.
+4. Feeds to ask for, if wanted: KMH (its calendar is on Confetti, whose terms forbid automatic reading), Konserthuset and Operan.
+
+**Next, step 18's sources** (no need to ask between PRs): Cirkus (answered 429 once), Göta Lejon, goteborg.com, Liseberg, GöteborgsOperan once its types can be read; the big stages in `docs/source-research.md` (Uppsala, Västerås, Linköping, Helsingborg, Halmstad, Malmö Arena; summer stages on the west coast); Royal Arena and Helsinki. Most should be a few lines in `lib/sources/venues.ts`.
 
 **Next, with the user** (a larger change: plan first):
 
 - **Newsletters as a source**, the user's idea: a mailbox only the app reads (for example a new Gmail account with an app password, read over IMAP in each job run, its login a feature setting in `deploy/.env`), subscribed to the general "new concerts" newsletters of Ticketmaster and Live Nation. Facts only (artist, date, city, venue, link), the region from the city, matched against everyone's follows, for the "Visa även utanför Stor-Stockholm" switch. Fragile HTML: the source fails clearly when a newsletter gives no events. The user sets up the mailbox.
-- Kungliga Musikhögskolan (KMH) as a source (step 16), the user's suggestion.
+- KMH: not readable (Confetti's terms); ask KMH for a feed if wanted.
 - Then Tickster once there is a key, step 15, or the open questions.
 
 **Decided 2026-12-31:**

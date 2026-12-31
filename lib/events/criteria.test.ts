@@ -383,3 +383,51 @@ describe("matchReasons with a region", () => {
     ).toHaveLength(2);
   });
 });
+
+describe("matchReasons: other spellings of a follow", () => {
+  const berg: SearchCriteria = {
+    ...nothing,
+    follows: ["Joakim Berg"],
+    aliases: { "Joakim Berg": ["Jocke Berg"] },
+  };
+
+  it("matches another way the name is written, under the name followed", () => {
+    expect(
+      matchReasons(makeEvent({ title: "Jocke Berg – solo" }), berg),
+    ).toEqual([{ kind: "follows", label: "Joakim Berg" }]);
+  });
+
+  it("matches without accents, hyphens or extra spaces", () => {
+    const winnerback = { ...nothing, follows: ["Winnerback"] };
+    expect(
+      matchesCriteria(makeEvent({ title: "LARS WINNERBÄCK" }), winnerback),
+    ).toBe(true);
+    const jay = { ...nothing, follows: ["Jay-Jay Johanson"] };
+    expect(
+      matchesCriteria(makeEvent({ title: "Jay Jay  Johanson live" }), jay),
+    ).toBe(true);
+  });
+
+  it("does not match a name inside another word", () => {
+    const berg = { ...nothing, follows: ["Berg"] };
+    expect(matchesCriteria(makeEvent({ title: "Bergakungen" }), berg)).toBe(
+      false,
+    );
+    expect(matchesCriteria(makeEvent({ title: "Jocke Berg" }), berg)).toBe(
+      true,
+    );
+  });
+
+  it("matches a name with the genitive s (Tjajkovskijs pianokonsert)", () => {
+    const tj = { ...nothing, follows: ["Tjajkovskij"] };
+    expect(
+      matchesCriteria(makeEvent({ title: "Tjajkovskijs pianokonsert" }), tj),
+    ).toBe(true);
+  });
+
+  it("changes the fingerprint when the spellings change", () => {
+    expect(criteriaFingerprint(berg)).not.toBe(
+      criteriaFingerprint({ ...berg, aliases: {} }),
+    );
+  });
+});

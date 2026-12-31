@@ -13,6 +13,12 @@ interface Props {
   error?: ReactNode;
   /** The names already saved; others are marked as not saved yet. */
   saved?: string[];
+  /**
+   * Other spellings each name matches, shown under it; each can be removed.
+   * Sent as one "aliases" field (JSON) when given.
+   */
+  aliases?: Record<string, string[]>;
+  onAliasesChange?: (aliases: Record<string, string[]>) => void;
 }
 
 /**
@@ -27,6 +33,8 @@ export function FollowsField({
   onDraftChange,
   error,
   saved,
+  aliases,
+  onAliasesChange,
 }: Props) {
   const add = () => {
     const name = draft.trim();
@@ -38,6 +46,9 @@ export function FollowsField({
   return (
     <section aria-labelledby="follows-heading" className="settings-section">
       <h2 id="follows-heading">Följer</h2>
+      {aliases && (
+        <input type="hidden" name="aliases" value={JSON.stringify(aliases)} />
+      )}
       <ul className="chips">
         {follows.map((name) => {
           const unsaved = saved !== undefined && !saved.includes(name);
@@ -54,6 +65,32 @@ export function FollowsField({
                 <CloseIcon />
               </button>
               {unsaved && <span className="chip-note">inte sparad</span>}
+              {(aliases?.[name]?.length ?? 0) > 0 && (
+                <span className="chip-note">
+                  matchar också:{" "}
+                  {aliases![name]!.map((spelling, index) => (
+                    <span key={spelling}>
+                      {index > 0 && ", "}
+                      {spelling}
+                      <button
+                        type="button"
+                        className="alias-remove"
+                        aria-label={`Matcha inte ${spelling}`}
+                        onClick={() =>
+                          onAliasesChange?.({
+                            ...aliases,
+                            [name]: aliases![name]!.filter(
+                              (s) => s !== spelling,
+                            ),
+                          })
+                        }
+                      >
+                        <CloseIcon />
+                      </button>
+                    </span>
+                  ))}
+                </span>
+              )}
             </li>
           );
         })}

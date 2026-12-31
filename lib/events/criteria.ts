@@ -41,6 +41,11 @@ export interface SearchCriteria {
   region?: string;
   /** Follows match outside the region too (Sweden and the Nordics). */
   elsewhere?: boolean;
+  /**
+   * Other ways a followed name is written ("Jocke Berg" for "Joakim Berg"),
+   * by the name followed; a match is shown under that name.
+   */
+  aliases?: Record<string, string[]>;
 }
 
 /**
@@ -69,6 +74,7 @@ export function wantedTypes(criteria: SearchCriteria): EventType[] {
 export function criteriaFingerprint(criteria: SearchCriteria): string {
   const search = JSON.stringify({
     follows: criteria.follows,
+    aliases: criteria.aliases ?? {},
     interests: criteria.interests.map(({ label, types, words }) => ({
       label,
       types,
@@ -79,6 +85,25 @@ export function criteriaFingerprint(criteria: SearchCriteria): string {
 }
 
 const lower = (text: string) => text.toLocaleLowerCase("sv");
+
+/**
+ * A name or title for matching names: lower case, without accents, with
+ * every run of other characters (hyphens, colons, spaces) one space, and a
+ * space at each end so names match only as whole words.
+ */
+export function nameText(text: string): string {
+  const plain = lower(text)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  return ` ${plain} `;
+}
+
+/** Whether a name is in a text, both as nameText, as a word (or with a genitive s). */
+const hasName = (text: string, name: string) =>
+  name.trim() !== "" &&
+  (text.includes(name) || text.includes(`${name.slice(0, -1)}s `));
 
 /** Why an event matches: a followed name, or an interest by its label. */
 export interface MatchReason {
@@ -128,13 +153,18 @@ export function matchReasons(
     : {};
 
   const title = lower(event.title);
+  const names = nameText(event.title);
   const text = `${title} ${lower(event.description)}`;
   const avoided = (criteria.avoid ?? []).some((word) =>
     text.includes(lower(word)),
   );
   return [
     ...criteria.follows
-      .filter((name) => title.includes(lower(name)))
+      .filter((name) =>
+        [name, ...(criteria.aliases?.[name] ?? [])].some((spelling) =>
+          hasName(names, nameText(spelling)),
+        ),
+      )
       .map((label) => ({
         kind: "follows" as const,
         label,

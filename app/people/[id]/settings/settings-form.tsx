@@ -37,6 +37,7 @@ export function SettingsForm({
   languageModel = false,
 }: Props) {
   const [follows, setFollows] = useState(person.follows);
+  const [aliases, setAliases] = useState(person.followAliases);
   const [draft, setDraft] = useState("");
   const [freeText, setFreeText] = useState(person.freeText);
   const [gift, setGift] = useState(person.giftDate !== null);
@@ -179,6 +180,11 @@ export function SettingsForm({
           follows={follows}
           onChange={changeFollows}
           saved={person.follows}
+          aliases={aliases}
+          onAliasesChange={(next) => {
+            setAliases(next);
+            setDirty(true);
+          }}
           draft={draft}
           onDraftChange={setDraft}
           error={error("follows")}

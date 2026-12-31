@@ -15,6 +15,7 @@ const person = {
   interests: DEFAULT_INTERESTS,
   reading: { by: "default" as const, avoid: [], age: "", when: "" },
   isSelf: false,
+  followAliases: {} as Record<string, string[]>,
   birthYear: null,
   followsElsewhere: false,
   region: "stockholm",
@@ -168,6 +169,34 @@ describe("SettingsForm", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Sluta följa Nils Landgren" }),
     );
+    expect(screen.getByRole("status")).toHaveTextContent("Osparade ändringar");
+  });
+
+  it("shows the other spellings a follow matches, and removes one", () => {
+    render(
+      <SettingsForm
+        person={{
+          ...person,
+          followAliases: { "Nils Landgren": ["Nisse Landgren", "N. Landgren"] },
+        }}
+        save={never}
+        remove={async () => {}}
+      />,
+    );
+
+    expect(screen.getByText(/matchar också/)).toHaveTextContent(
+      "matchar också: Nisse Landgren, N. Landgren",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Matcha inte N. Landgren" }),
+    );
+
+    expect(screen.getByText(/matchar också/)).not.toHaveTextContent(
+      "N. Landgren",
+    );
+    expect(JSON.parse(String(sent().get("aliases")))).toEqual({
+      "Nils Landgren": ["Nisse Landgren"],
+    });
     expect(screen.getByRole("status")).toHaveTextContent("Osparade ändringar");
   });
 

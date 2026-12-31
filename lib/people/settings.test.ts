@@ -96,6 +96,7 @@ describe("getPersonSettings and updatePersonSettings", () => {
       ...PERSON_TEMPLATE,
       interests: interestsFor(PERSON_TEMPLATE.freeText),
       reading: { by: "rules", avoid: [], age: "", when: "" },
+      followAliases: {},
       isSelf: false,
     });
     expect(await getPersonSettings(db, "u2", personId)).toBeNull();
@@ -191,7 +192,8 @@ describe("getPersonSettings and updatePersonSettings", () => {
     await updatePersonSettings(db, "u1", personId, settings, now, model);
 
     const [row] = await db.select().from(people);
-    expect(prompts).toEqual([settings.freeText]);
+    // The follows' spellings are asked for too (a task of their own).
+    expect(prompts).toContain(settings.freeText);
     expect(row?.interests).toEqual(JAZZ_ANSWER.interests);
     expect(row?.reading).toMatchObject({ by: "model", avoid: ["skräck"] });
   });
@@ -229,6 +231,42 @@ describe("getPersonSettings and updatePersonSettings", () => {
     expect(row?.reading?.by).toBe("model");
   });
 
+  it("reads other spellings of the follows with the model, and keeps them; a removed one stays removed", async () => {
+    const { model, prompts } = fakeModel((prompt) =>
+      prompt === "Joakim Berg"
+        ? {
+            names: [
+              { name: "Joakim Berg", also: ["Jocke Berg", "Joakim Berg Jr"] },
+            ],
+          }
+        : JAZZ_ANSWER,
+    );
+    const settings = {
+      ...valid,
+      giftDate: null,
+      freeText: "jazz",
+      follows: ["Joakim Berg"],
+    };
+
+    await updatePersonSettings(db, "u1", personId, settings, now, model);
+    expect(
+      (await getPersonSettings(db, "u1", personId))?.followAliases,
+    ).toEqual({
+      "Joakim Berg": ["Jocke Berg", "Joakim Berg Jr"],
+    });
+
+    // The form sends what is left after one was removed.
+    await updatePersonSettings(db, "u1", personId, settings, now, model, {
+      aliases: JSON.stringify({ "Joakim Berg": ["Jocke Berg"] }),
+    });
+    expect(
+      (await getPersonSettings(db, "u1", personId))?.followAliases,
+    ).toEqual({
+      "Joakim Berg": ["Jocke Berg"],
+    });
+    expect(prompts.filter((p) => p === "Joakim Berg")).toHaveLength(1);
+  });
+
   it("asks the model again when the text was last read without it", async () => {
     const settings = {
       ...valid,
@@ -242,7 +280,8 @@ describe("getPersonSettings and updatePersonSettings", () => {
     await updatePersonSettings(db, "u1", personId, settings, now, model);
 
     const [row] = await db.select().from(people);
-    expect(prompts).toEqual(["Storband och jazz"]);
+    // The follows' spellings are asked for too (a task of their own).
+    expect(prompts).toContain("Storband och jazz");
     expect(row?.reading?.by).toBe("model");
   });
 

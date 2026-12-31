@@ -1,0 +1,1 @@
+ALTER TABLE "people" ADD COLUMN "follow_aliases" jsonb DEFAULT '{}'::jsonb NOT NULL;

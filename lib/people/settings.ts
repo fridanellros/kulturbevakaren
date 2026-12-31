@@ -9,6 +9,7 @@ import {
   readFreeText,
   readWithoutModel,
 } from "./free-text";
+import { type Aliases, keptAliases, readAliases } from "./aliases";
 import { type NewPerson, parseNewPerson } from "./people";
 
 /** What the watch settings ("Bevakning") screen edits. */
@@ -52,6 +53,8 @@ export type SavedSettings = PersonSettings & {
   isSelf: boolean;
   interests: Interest[];
   reading: Reading;
+  /** Other spellings of each follow ("Jocke Berg" for "Joakim Berg"). */
+  followAliases: Aliases;
 };
 
 /** The person's settings, or null when they are not the user's. */
@@ -72,6 +75,7 @@ export async function getPersonSettings(
       region: people.region,
       interests: people.interests,
       reading: people.reading,
+      followAliases: people.followAliases,
       isSelf: people.isSelf,
     })
     .from(people)
@@ -97,6 +101,8 @@ export async function updatePersonSettings(
   settings: PersonSettings,
   now: Date,
   model: LanguageModel | null = null,
+  /** The spellings the form still sends, as JSON: removing one is allowed. */
+  { aliases }: { aliases?: string } = {},
 ): Promise<boolean> {
   const saved = await getPersonSettings(db, userId, personId);
   if (!saved) return false;
@@ -106,12 +112,18 @@ export async function updatePersonSettings(
   const { interests, reading }: FreeTextReading = keep
     ? saved
     : await readFreeText(settings.freeText, model);
+  const followAliases = await readAliases(
+    settings.follows,
+    keptAliases(saved.followAliases, aliases),
+    model,
+  );
   const updated = await db
     .update(people)
     .set({
       ...settings,
       interests,
       reading,
+      followAliases,
       updatedAt: now,
     })
     .where(and(eq(people.id, personId), eq(people.userId, userId)))

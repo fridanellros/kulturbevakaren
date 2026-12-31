@@ -668,3 +668,18 @@ legend {
   align-items: center;
   justify-content: space-between;
 }
+
+/* "matchar också: Jocke Berg ×": a spelling a follow matches, removable. */
+.alias-remove {
+  display: inline-flex;
+  vertical-align: middle;
+  border: none;
+  background: none;
+  padding: 0 0.15rem;
+  color: inherit;
+  cursor: pointer;
+}
+.alias-remove svg {
+  width: 0.8em;
+  height: 0.8em;
+}

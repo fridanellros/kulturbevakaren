@@ -216,6 +216,29 @@ describe("criteriaForEveryone and updateMatches", () => {
     expect((await stored()).map((match) => match.eventId)).not.toContain(4);
   });
 
+  it("matches another spelling of a follow, under the name followed", async () => {
+    await upsertEvents(
+      db,
+      [makeEvent({ externalId: "jb", title: "Jocke Berg solo" })],
+      now,
+    );
+    await db
+      .update(people)
+      .set({
+        follows: ["Joakim Berg"],
+        followAliases: { "Joakim Berg": ["Jocke Berg"] },
+      })
+      .where(eq(people.id, personId));
+
+    await updateMatches(db, now);
+
+    expect(await stored()).toContainEqual(
+      expect.objectContaining({
+        reasons: [{ kind: "follows", label: "Joakim Berg" }],
+      }),
+    );
+  });
+
   it("keeps when a match was first seen and whether it is saved", async () => {
     await updateMatches(db, now);
     await db

@@ -154,3 +154,36 @@ export function oneLinerTask(
     }),
   };
 }
+
+export const AliasesSchema = z.object({
+  names: z
+    .array(
+      z.object({
+        name: z.string().describe("The name as given."),
+        also: z
+          .array(z.string())
+          .describe(
+            "Other ways event titles write the same name; empty if none.",
+          ),
+      }),
+    )
+    .describe("One entry per name given."),
+});
+
+/** Other ways a followed name is written, so a follow finds them too. */
+export function aliasesTask(
+  names: string[],
+): Task<z.infer<typeof AliasesSchema>, Record<string, string[]>> {
+  return {
+    name: "aliases",
+    system: [
+      "You get names of artists, groups, composers or people that someone follows, to find their cultural events in Sweden and the Nordics.",
+      "For each name, give the other ways Swedish and Nordic event titles write the very same artist: a common short form or nickname (Jocke Berg for Joakim Berg), the full name for a known short one, other transliterations (Tjajkovskij, Tchaikovsky, Tschaikowsky), and other spellings.",
+      "Never give another artist, a band the person plays in, a work, or a first name or surname alone. Give nothing for a name you do not know or that has no other spelling: an empty list is the usual answer.",
+    ].join("\n"),
+    prompt: names.join("\n"),
+    schema: AliasesSchema,
+    finish: ({ names: answered }) =>
+      Object.fromEntries(answered.map(({ name, also }) => [name, also])),
+  };
+}

@@ -121,6 +121,10 @@ export const VENUES: {
       site: "https://www.dalhalla.se",
       links: { wordpress: "konsert" },
       types: ["concert"],
+      // A page per night, each with both nights in its intro and its own
+      // date under "Information".
+      datesAfter: "Information",
+      oneEntryPerTitle: true,
     },
     region: "sverige",
     examples: { events: ["https://www.dalhalla.se/konsert/meshuggah/"] },

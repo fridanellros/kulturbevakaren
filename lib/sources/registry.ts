@@ -11,10 +11,29 @@ import { fetchFolkoperanEvents } from "./folkoperan/fetch";
 import { fetchFotografiskaEvents } from "./fotografiska/fetch";
 import { fetchKulturhusetStadsteaternEvents } from "./kulturhuset-stadsteatern/fetch";
 import { fetchKulturhusetYtterjarnaEvents } from "./kulturhuset-ytterjarna/fetch";
+import {
+  type EventsCalendarSite,
+  fetchEventsCalendar,
+} from "./events-calendar";
 import { fetchLiljevalchsEvents } from "./liljevalchs/fetch";
 import { fetchMillesgardenEvents } from "./millesgarden/fetch";
 import { fetchModernaMuseetEvents } from "./moderna-museet/fetch";
 import { fetchAllEvents } from "./visit-stockholm/fetch";
+
+/**
+ * Gunnebo house and gardens in Mölndal: guided tours, garden events, courses
+ * and concerts in The Events Calendar, with no reliable categories, so the
+ * language model reads each one's types.
+ */
+const GUNNEBO: EventsCalendarSite = {
+  id: "gunnebo",
+  name: "Gunnebo slott och trädgårdar",
+  site: "https://gunneboslott.se",
+  city: "Mölndal",
+  venueName: "Gunnebo",
+  types: ["garden", "exhibition", "concert", "theatre"],
+  typesFromText: true,
+};
 
 /** What the job gives a source besides its search. */
 export interface SourceContext {
@@ -90,6 +109,15 @@ export const SOURCES: Source[] = [
     region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchLiljevalchsEvents(criteria),
+  },
+  {
+    id: "gunnebo",
+    name: "Gunnebo slott och trädgårdar",
+    // Mölndal is in Göteborgsregionen.
+    region: "goteborg",
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria) =>
+      fetchEventsCalendar(GUNNEBO, criteria),
   },
   {
     id: "moderna-museet",

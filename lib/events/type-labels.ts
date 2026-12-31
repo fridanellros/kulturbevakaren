@@ -11,4 +11,5 @@ export const TYPE_LABELS: Record<EventType, string> = {
   exhibition: "Utställning",
   film: "Film",
   "stand-up": "Standup",
+  garden: "Trädgård",
 };

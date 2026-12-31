@@ -111,8 +111,9 @@ export function interpretTask(
   return {
     name: "interpret",
     system: [
-      "You turn a short Swedish description of what someone likes into search criteria for cultural events in Stockholm.",
+      "You turn a short Swedish description of what someone likes into search criteria for cultural events in Sweden.",
       `Event types: ${TYPE_LIST}.`,
+      "garden covers gardens and growing: garden events and shows, guided garden walks, plant markets and courses in odling.",
       "For each kind of event the person wants, give a short Swedish label (as the person would say it), the types it covers, and search words.",
       "Search words are matched as lower-case substrings of Swedish event titles and descriptions, so prefer specific words and word stems that such texts use (for example storband, big band, jazz). Each word is at least three letters.",
       "Never use a word that names a whole type or most events of it, such as konsert, teater, film, bio, föreställning, musik or show: the types already cover that. When the person wants every event of a type, give the type with no words: film och bio is type film with no words, not the word bio. Avoid words that match unrelated events too (for example familj, which also matches plays about families, and short words found inside other words).",

@@ -69,7 +69,7 @@ beforeEach(async () => {
 });
 
 describe("getPersonEvents", () => {
-  it("groups the person's events by why they match, soonest first", async () => {
+  it("groups the person's events by why they match, soonest first, and what is already on after them", async () => {
     expect(await getPersonEvents(db, "u1", personId, now)).toEqual({
       person: { id: personId, name: "Liv" },
       search: {
@@ -89,23 +89,90 @@ describe("getPersonEvents", () => {
           oneLiner: null,
           textBy: null,
           saved: false,
+          until: null,
+          ongoing: false,
         },
       ],
       interests: [
-        // Running already: shown from today.
-        expect.objectContaining({
-          title: "Barnteater i stan",
-          date: "2027-01-05",
-          why: "barnteater",
-        }),
         // The next performance, not the first.
         expect.objectContaining({
           title: "Barnens balett",
           date: "2027-01-09",
           why: "balett",
+          until: null,
+          ongoing: false,
+        }),
+        // Already on, without single performances: after the dated ones,
+        // with its last day.
+        expect.objectContaining({
+          title: "Barnteater i stan",
+          date: "2027-01-05",
+          why: "barnteater",
+          until: "2027-03-01",
+          ongoing: true,
         }),
       ],
     });
+  });
+
+  it("gives a coming run its last day, and orders what is already on by when it ends", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "kommer",
+          title: "Barnteater på turné",
+          types: ["theatre"],
+          startDate: "2027-02-01",
+          endDate: "2027-02-14",
+        }),
+        makeEvent({
+          externalId: "slutar-snart",
+          title: "Barnteater i parken",
+          types: ["theatre"],
+          startDate: "2026-11-01",
+          endDate: "2027-01-31",
+        }),
+      ],
+      now,
+    );
+    await updateMatches(db, now);
+
+    const shown = await getPersonEvents(db, "u1", personId, now);
+
+    expect(
+      shown?.interests.map(({ title, date, until, ongoing }) => ({
+        title,
+        date,
+        until,
+        ongoing,
+      })),
+    ).toEqual([
+      {
+        title: "Barnens balett",
+        date: "2027-01-09",
+        until: null,
+        ongoing: false,
+      },
+      {
+        title: "Barnteater på turné",
+        date: "2027-02-01",
+        until: "2027-02-14",
+        ongoing: false,
+      },
+      {
+        title: "Barnteater i parken",
+        date: "2027-01-05",
+        until: "2027-01-31",
+        ongoing: true,
+      },
+      {
+        title: "Barnteater i stan",
+        date: "2027-01-05",
+        until: "2027-03-01",
+        ongoing: true,
+      },
+    ]);
   });
 
   it("marks a follow match when the person is younger than the age limit, and drops the interest match", async () => {

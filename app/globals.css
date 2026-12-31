@@ -448,6 +448,12 @@ textarea {
   line-height: 32px;
 }
 
+.event-date .ongoing {
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 32px;
+}
+
 .event-body {
   flex: 1;
   min-width: 0;

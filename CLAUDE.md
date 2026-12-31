@@ -4,25 +4,30 @@
 
 Update or remove this section when the items are done.
 
-**Deployed** (2026-12-31): the app runs on the server over HTTPS (the owner's nginx, Let's Encrypt), released by hand as in `deploy/README.md` (Update). The hostname is never written in checked-in files.
+**Deployed** (2026-12-31): #85 runs on the server over HTTPS (the owner's nginx, Let's Encrypt), released by hand as in `deploy/README.md` (Update); health ok, 25 sources. The hostname is never written in checked-in files.
 
 **For you:**
 
-1. Merge the open PRs **in this order** (stacked; each body says "Merge after #N"): #67 source research, #68 ticket links, #69 home region, #70 save bar, #71 "Nya" tab, #72 fetch progress, #73 sources per account, #74 general venue source, #75 eight venues, #76 clickable cards. Migrations: #68 (`events.ticket_url`), #71 (`people.new_since`), #73 (`switched_off_sources`). No setting changes.
-2. Release by hand (`deploy/README.md`, Update); then try the cards on the phone (#76 is CSS only).
-3. Tickster: a key was requested on 2026-12-30; it would also bring Orionteatern.
-4. Feeds to ask for, if wanted: KMH (its calendar is on Confetti, whose terms forbid automatic reading), Konserthuset and Operan.
+1. Merge #86 (United Stage), then #87 (the README's sources by region). No migrations, no setting changes. Release.
+2. Winnerbäck: United Stage brings his tour (Göteborg 2 July in Göteborgsregionen); Dalhalla shows only with "Visa även utanför" on.
+3. Existing follows get their other spellings at each person's next save (#82).
+4. Tickster: a key was requested on 2026-12-30; it would also bring Orionteatern.
+5. Feeds to ask for, if wanted: KMH (Confetti's terms), Konserthuset, Operan, Göteborg & Co (goteborg.com, too heavy to read).
 
-**Next, step 18's sources** (no need to ask between PRs): Cirkus (answered 429 once), Göta Lejon, goteborg.com, Liseberg, GöteborgsOperan once its types can be read; the big stages in `docs/source-research.md` (Uppsala, Västerås, Linköping, Helsingborg, Halmstad, Malmö Arena; summer stages on the west coast); Royal Arena and Helsinki. Most should be a few lines in `lib/sources/venues.ts`.
+**Next** (no need to ask between PRs): the promoters FKP Scorpio and Blixten & Co (as United Stage); Cirkus (answered 429 once), Göta Lejon, Liseberg, Gröna Lund; GöteborgsOperan once its types can be read; Linköping; summer stages on the west coast; Helsinki; the gardens again in spring (`docs/source-research.md`, Not added yet).
 
 **Next, with the user** (a larger change: plan first):
 
-- **Newsletters as a source**, the user's idea: a mailbox only the app reads (for example a new Gmail account with an app password, read over IMAP in each job run, its login a feature setting in `deploy/.env`), subscribed to the general "new concerts" newsletters of Ticketmaster and Live Nation. Facts only (artist, date, city, venue, link), the region from the city, matched against everyone's follows, for the "Visa även utanför Stor-Stockholm" switch. Fragile HTML: the source fails clearly when a newsletter gives no events. The user sets up the mailbox.
-- KMH: not readable (Confetti's terms); ask KMH for a feed if wanted.
+- **Newsletters as a source**, the user's idea: a mailbox only the app reads (for example a new Gmail account with an app password, read over IMAP in each job run, its login a feature setting in `deploy/.env`), subscribed to the general "new concerts" newsletters of Ticketmaster and Live Nation. Facts only (artist, date, city, venue, link), the region from the city (`regionOfCity`), matched against everyone's follows. Fragile HTML: the source fails clearly when a newsletter gives no events. The user sets up the mailbox.
+- Suggestions to remove an interest that has stopped matching (needs a history of matches).
 - Then Tickster once there is a key, step 15, or the open questions.
 
 **Decided 2026-12-31:**
 
+- A garden type ("Trädgård") and garden sources, though not culture (option b).
+- Follows get other spellings from the model, shown and removable; names in an event's text count for follows.
+- Suggestions are open, never a hidden profile: asked for by a button, built from the free text, follows and stars, half deliberately "Något nytt".
+- The older sources keep their own code where they read something the general readers cannot; Fotografiska and Kulturhuset Stadsteatern stay too (different event ids, keywords as description).
 - Sources are chosen per account, not per person: a gear on the fetch panel, all on from the start (was open question 2).
 - Home regions Stor-Stockholm and Göteborgsregionen; elsewhere in Sverige and in the Nordic capitals only follows, and only big stages (`docs/source-research.md`).
 - An event links to its information page; a ticket seller is only ever the ticket link.
@@ -52,7 +57,7 @@ Update or remove this section when the items are done.
 - The free text is read by `readFreeText` (`lib/people/free-text.ts`) when a person is saved: by Claude when `ANTHROPIC_API_KEY` is set (15 s, no retry), otherwise or on failure by its commas (each phrase an interest of any type); empty text gives no interests (then only follows match). The reading (`people.reading`: by, avoid, age, when) is kept while the text is unchanged and was read by the model. Avoids stop interest matches for that person, not follows, and are not part of the combined search; age and when are shown only. Age limits: the one-liner request also reads the lowest age from the venue's text (`events.min_age`); a person with a birth year (`people.birth_year`, optional) who is too young in the event's year (or the first day searched, if it is already running) gets no interest match, and a follow match marked "(från N år)". Changing what the task asks changes `TASK_VERSION` in `one-liners.ts`, so every event is asked once more. Types are not set by hand (since 2026-12-30): the model gives each interest its types and puts a type the text says no to in `reading.skipTypes` ("ingen opera"), which is left out of the interests; `people.types` is kept in the database but no longer used. Follows match whatever the type; a gift date moves the start. The job searches once with everyone's criteria together (`criteriaForEveryone`) and updates `person_events` after each run; a saved match stays until its event ends.
 - Regions: every event has a `region` (`events.region`); a local source's registry entry says its region (`stockholm`) and the job puts its events there, while a national source gives each event its own (`sverige`, `norden`). Each person has a home region (`people.region`, chosen as "Område" in both forms: Stor-Stockholm, the default, or Göteborgsregionen; `lib/regions.ts`) and `follows_elsewhere`, the settings switch "Visa även utanför <region>": outside the region only follows match, and only with the switch on; they are shown in their own group with the city. The everyone search has no region, so the sources get everything. An event whose region is not known counts as inside.
 - Follows match as whole names in the title (a genitive s allowed), without accents, case, hyphens or extra spaces (`nameText` in `criteria.ts`), and also by other spellings: when a person is saved the model gives them for each new follow (`aliasesTask`, `lib/people/aliases.ts`; "Jocke Berg" for "Joakim Berg", Tchaikovsky for Tjajkovskij; never another artist or a bare first name or surname), stored in `people.follow_aliases` and shown under the chip ("matchar också"), where a person can remove one but not add one. A name is asked once; without the model it gets none until a later save. Follows also match the names the one-liner request reads from the venue's text (performers, composers through their works, conductors, directors; `events.names`, facts only), and while fetching the venue's text itself, so such an event is kept until its names are read.
-- Suggestions ("Förslag" on the settings screen, decided 2027-01-01): never a hidden recommender profile. Asked for only when the button is pressed (`suggestFor`, `lib/people/suggestions.ts`, `suggestionsTask`), built only from the free text, the follows, the starred events and a handful of nearby events that match nothing of the person's (a different handful each day). At most three "Mer av det du gillar" (each with a starred event behind it) and two "Något nytt" (deliberately different, so suggestions do not narrow). Each says what it is built on; accepting puts it in the form as a change to save; one turned down is kept in `people.dismissed_suggestions` and not offered again. Unstarred matches never count against anything. Nothing is stored about the suggestions themselves.
+- Suggestions ("Förslag" on the settings screen, decided 2026-12-31): never a hidden recommender profile. Asked for only when the button is pressed (`suggestFor`, `lib/people/suggestions.ts`, `suggestionsTask`), built only from the free text, the follows, the starred events and a handful of nearby events that match nothing of the person's (a different handful each day). At most three "Mer av det du gillar" (each with a starred event behind it) and two "Något nytt" (deliberately different, so suggestions do not narrow). Each says what it is built on; accepting puts it in the form as a change to save; one turned down is kept in `people.dismissed_suggestions` and not offered again. Unstarred matches never count against anything. Nothing is stored about the suggestions themselves.
 - Forms with Server Actions: React resets a form after its `action`, which puts controlled checkboxes back to their HTML defaults. The settings form is submitted by hand (`onSubmit` + `startTransition`) for that reason.
 - Vitest cannot render `async` Server Components, so `app/page.tsx` stays thin (reads data, renders `app/home.tsx`) and the tests render the synchronous view.
 - Ruleset "Protect main": PR required, checks `ci` and `image` must pass, branches need not be up to date, no force push or deletion.
@@ -160,7 +165,7 @@ Swedish terms from the mockup in parentheses.
 - **Person** (Person): someone you watch for events on behalf of.
 - **Follows** (Följer): specific artists, groups or people, e.g. Cirkus Cirkör. Exact matches.
 - **Interests** (Intressen): free text that is interpreted into a profile (what, age, when, avoids). The interpretation is shown to the user.
-- **Types** (Typer): theatre, circus, musical, opera, dance, concert, exhibition, film, stand-up, and garden (Trädgård: not culture but near it, chosen 2027-01-01 for "odling och trädgård").
+- **Types** (Typer): theatre, circus, musical, opera, dance, concert, exhibition, film, stand-up, and garden (Trädgård: not culture but near it, chosen 2026-12-31 for "odling och trädgård").
 - **Places** (Platser): areas (Greater Stockholm, Gothenburg) and individual venues (Dramaten).
 - **Sources** (Källor): services and websites that events are fetched from.
 - **Gift mode** (Presentläge): the date the gift is given. Only events after it are shown.

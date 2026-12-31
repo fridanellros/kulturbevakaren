@@ -127,6 +127,13 @@
       "when": 1798719343318,
       "tag": "0017_add_follow_aliases",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798719772922,
+      "tag": "0018_add_event_names",
+      "breakpoints": true
     }
   ]
 }

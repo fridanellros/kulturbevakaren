@@ -44,6 +44,12 @@ export interface CulturalEvent {
    */
   typesFromText?: boolean;
   /**
+   * Names in the venue's text (performers, composers, groups), read by the
+   * language model with the one-liner; follows match them too. Never set by
+   * a fetch.
+   */
+  names?: string[] | null;
+  /**
    * When each performance starts, as ISO date-times with offset
    * (2027-01-14T19:00:00+01:00), in order. Empty when the source gives only a date range.
    */

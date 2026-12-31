@@ -33,7 +33,7 @@ export async function upsertEvents(
     .values(
       // The venue's text is taken out: it is never stored.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      unique.map(({ sourceText, typesFromText, ...item }) => ({
+      unique.map(({ sourceText, typesFromText, names, ...item }) => ({
         ...item,
         firstSeenAt: seenAt,
         lastSeenAt: seenAt,

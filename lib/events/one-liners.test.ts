@@ -99,6 +99,24 @@ describe("writeOneLiners", () => {
     expect(prompts[0]).toContain("Typ: okänd");
   });
 
+  it("stores the names the text gives, so follows find them", async () => {
+    const event = makeEvent({
+      sourceText: "Exempeltext. Orkestern spelar Sibelius.",
+    });
+    await upsertEvents(db, [event], monday);
+    const { model } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+      names: ["Jean Sibelius", " ", "Jean Sibelius"],
+    });
+
+    await writeOneLiners(db, model, [event]);
+    await upsertEvents(db, [event], monday);
+
+    const [row] = await db.select({ names: events.names }).from(events);
+    expect(row?.names).toEqual(["Jean Sibelius"]);
+  });
+
   it("asks again only when the text has changed", async () => {
     const event = makeEvent({ sourceText: "Första texten." });
     await upsertEvents(db, [event], monday);

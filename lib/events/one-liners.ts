@@ -31,7 +31,7 @@ const hashOf = (text: string) =>
     .slice(0, 32);
 
 /** Changed when the task asks for more, so every event is asked again once. */
-const TASK_VERSION = "2: minAge";
+const TASK_VERSION = "3: names";
 
 /**
  * Writes a one-liner for each stored event among `items` that has a text and
@@ -103,6 +103,7 @@ export async function writeOneLiners(
           .set({
             oneLiner: value.oneLiner,
             minAge: value.minAge,
+            names: value.names,
             ...(value.types ? { readTypes: value.types } : {}),
             oneLinerOf: hash,
           })

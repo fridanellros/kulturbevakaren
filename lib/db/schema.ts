@@ -39,6 +39,11 @@ export const events = pgTable(
      * that cannot tell them; matching prefers them. Never set by a fetch.
      */
     readTypes: text().array().$type<EventType[]>(),
+    /**
+     * Names in the venue's text (performers, composers), read by the language
+     * model with the one-liner; follows match them too. Facts, not the text.
+     */
+    names: text().array(),
     /** Start of each performance, ISO with offset; empty when only the range is known. */
     performances: text()
       .array()

@@ -119,6 +119,7 @@ export async function updateMatches(
       startDate: events.startDate,
       endDate: events.endDate,
       minAge: events.minAge,
+      names: events.names,
       city: events.city,
       region: events.region,
     })

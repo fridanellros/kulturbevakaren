@@ -43,7 +43,9 @@ export type SourceRunResult =
       fingerprint?: string;
     }
   | { id: string; status: "failed"; error: string }
-  | { id: string; status: "disabled"; reason: string };
+  | { id: string; status: "disabled"; reason: string }
+  /** Not read yet: the run records every source at its start, for progress. */
+  | { id: string; status: "waiting" };
 
 export type FetchJobResult =
   | {
@@ -112,26 +114,32 @@ async function run(
   model: LanguageModel | null,
   now: () => Date,
 ): Promise<FetchJobResult> {
+  // Every source is in the run from the start, waiting, and each is
+  // recorded as it finishes: the home page shows the run's progress.
+  const results: SourceRunResult[] = sources.map((source) =>
+    source.status === "disabled"
+      ? { id: source.id, status: "disabled", reason: source.reason }
+      : { id: source.id, status: "waiting" },
+  );
   const [created] = await db
     .insert(fetchRuns)
-    .values({ startedAt: now(), status: "running" })
+    .values({ startedAt: now(), status: "running", sources: results })
     .returning({ id: fetchRuns.id });
   if (!created) throw new Error("Could not record the fetch run");
+  const record = async (index: number, result: SourceRunResult) => {
+    results[index] = result;
+    await db
+      .update(fetchRuns)
+      .set({ sources: results })
+      .where(eq(fetchRuns.id, created.id));
+  };
 
   const fingerprint = criteriaFingerprint(criteria);
   const earlier = await earlierRuns(db);
-  const results: SourceRunResult[] = [];
   const matched: CulturalEvent[] = [];
   let unmatched = 0;
-  for (const source of sources) {
-    if (source.status === "disabled") {
-      results.push({
-        id: source.id,
-        status: "disabled",
-        reason: source.reason,
-      });
-      continue;
-    }
+  for (const [index, source] of sources.entries()) {
+    if (source.status === "disabled") continue;
     try {
       const since = source.readsChangesSince
         ? readSince(source.id, fingerprint, earlier, now())
@@ -158,7 +166,7 @@ async function run(
           matches.map((event) => event.externalId),
         );
       }
-      results.push({
+      await record(index, {
         id: source.id,
         status: "succeeded",
         inserted,
@@ -168,7 +176,7 @@ async function run(
       });
     } catch (cause) {
       const error = cause instanceof Error ? cause.message : String(cause);
-      results.push({ id: source.id, status: "failed", error });
+      await record(index, { id: source.id, status: "failed", error });
     }
   }
 

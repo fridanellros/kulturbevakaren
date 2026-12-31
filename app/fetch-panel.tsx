@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
 import type { FetchRunStatus, FetchRunView } from "@/lib/jobs/fetch-runs";
 
 /** What the button's Server Action answers; the run itself goes on after. */
@@ -17,8 +18,7 @@ const RUN_STATUS: Record<FetchRunStatus, string> = {
 };
 
 const OUTCOME: Record<FetchOutcome["status"], string> = {
-  started:
-    "Hämtningen har startat. Ladda om sidan om några minuter för att se resultatet.",
+  started: "Hämtningen har startat.",
   skipped: "En hämtning pågår redan. Försök igen om en stund.",
   unauthorized: "Du behöver logga in igen.",
   error: "Något gick fel. Försök igen senare.",
@@ -31,6 +31,9 @@ interface Props {
   fetchNow: () => Promise<FetchOutcome>;
 }
 
+/** How often a page with a run going reads it again. */
+const REFRESH_MS = 3000;
+
 /** The last fetch run and a button that starts a new one. */
 export function FetchPanel({ lastRun, fetchNow }: Props) {
   const [outcome, formAction, pending] = useActionState<FetchOutcome | null>(
@@ -38,6 +41,14 @@ export function FetchPanel({ lastRun, fetchNow }: Props) {
     null,
   );
   const runGoing = typeof lastRun === "object" && lastRun?.status === "running";
+  // While a run goes, or one was just started, the page reads it again.
+  const router = useRouter();
+  const follow = runGoing || outcome?.status === "started";
+  useEffect(() => {
+    if (!follow) return;
+    const timer = setInterval(() => router.refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [follow, router]);
 
   return (
     <section aria-labelledby="fetch-heading" className="fetch-panel">
@@ -61,6 +72,8 @@ function LastRun({ lastRun }: { lastRun: Props["lastRun"] }) {
   if (lastRun === "unavailable")
     return <p>Kunde inte läsa den senaste hämtningen.</p>;
   if (lastRun === null) return <p>Inga evenemang har hämtats än.</p>;
+  if (lastRun.status === "running") return <Progress run={lastRun} />;
+  const failed = lastRun.sources.filter((source) => source.status === "failed");
 
   return (
     <>
@@ -73,15 +86,48 @@ function LastRun({ lastRun }: { lastRun: Props["lastRun"] }) {
           {lastRun.deleted} borttagna
         </p>
       )}
-      {lastRun.sources.length > 0 && (
-        <ul>
-          {lastRun.sources.map((source) => (
-            <li key={source.id}>
-              {source.name}: {sourceText(source)}
-            </li>
-          ))}
-        </ul>
+      {failed.length > 0 && (
+        <p>
+          Misslyckades:{" "}
+          {failed
+            .map(
+              (source) =>
+                `${source.name} (${source.status === "failed" ? source.error : ""})`,
+            )
+            .join(", ")}
+        </p>
       )}
+      {lastRun.sources.length > 0 && (
+        <details>
+          <summary>Alla källor ({lastRun.sources.length})</summary>
+          <ul>
+            {lastRun.sources.map((source) => (
+              <li key={source.id}>
+                {source.name}: {sourceText(source)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** A run that is going: how many sources are read, as a bar. */
+function Progress({ run }: { run: FetchRunView }) {
+  const total = run.sources.filter((s) => s.status !== "disabled").length;
+  const done = run.sources.filter(
+    (s) => s.status === "succeeded" || s.status === "failed",
+  ).length;
+  return (
+    <>
+      <p>Startade {run.startedAtText}</p>
+      <progress aria-label="Hämtning" value={done} max={total} />
+      <p>
+        {done < total
+          ? `Hämtar … ${done} av ${total} källor`
+          : "Alla källor lästa, skriver sammanfattningar …"}
+      </p>
     </>
   );
 }
@@ -94,5 +140,7 @@ function sourceText(source: FetchRunView["sources"][number]): string {
       return `misslyckades (${source.error})`;
     case "disabled":
       return `avstängd (${source.reason})`;
+    case "waiting":
+      return "inte läst";
   }
 }

@@ -286,6 +286,28 @@ describe("runFetchJob", () => {
     ]);
   });
 
+  it("records each source as it finishes, so the run can be followed", async () => {
+    const seen: unknown[] = [];
+    const watching = (id: string) =>
+      source(id, async () => {
+        const [row] = await db.select().from(fetchRuns);
+        seen.push(row?.sources?.map((result) => result.status));
+        return [];
+      });
+
+    await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: [watching("one"), watching("two"), watching("three")],
+      now,
+    });
+
+    expect(seen).toEqual([
+      ["waiting", "waiting", "waiting"],
+      ["succeeded", "waiting", "waiting"],
+      ["succeeded", "succeeded", "waiting"],
+    ]);
+  });
+
   it("keeps going when one source fails, and records it as partial", async () => {
     await storeEndedEvent();
 

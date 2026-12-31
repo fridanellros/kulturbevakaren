@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { FetchRunView } from "@/lib/jobs/fetch-runs";
 import { FetchPanel, type FetchOutcome } from "./fetch-panel";
 
+// useRouter needs a running Next app; the panel only calls refresh().
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 const partialRun: FetchRunView = {
   startedAtText: "29 dec. 2026 04:00",
   status: "partial",
@@ -35,6 +39,8 @@ const partialRun: FetchRunView = {
 const never = () => new Promise<FetchOutcome>(() => {});
 
 describe("FetchPanel", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("says when nothing has been fetched yet", () => {
     render(<FetchPanel lastRun={null} fetchNow={never} />);
 
@@ -43,8 +49,15 @@ describe("FetchPanel", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the last run: when, how it went, the counts and each source", () => {
+  it("shows the last run: when, how it went, the counts, what failed, and each source on request", () => {
     render(<FetchPanel lastRun={partialRun} fetchNow={never} />);
+
+    expect(
+      screen.getByText("Misslyckades: Tickster (Tickster: HTTP 503)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Alla källor (3)").closest("details"),
+    ).not.toHaveAttribute("open");
 
     expect(
       screen.getByText("Senast: 29 dec. 2026 04:00, delvis klar"),
@@ -121,8 +134,65 @@ describe("FetchPanel", () => {
       screen.getByRole("button", { name: "Hämta evenemang nu" }),
     ).toBeEnabled();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Hämtningen har startat. Ladda om sidan om några minuter för att se resultatet.",
+      "Hämtningen har startat.",
     );
+  });
+
+  it("shows a run that is going as progress, and reads it again every few seconds", () => {
+    vi.useFakeTimers();
+    refresh.mockClear();
+    const waiting = (id: string) => ({
+      id,
+      name: id,
+      status: "waiting" as const,
+    });
+    const { rerender } = render(
+      <FetchPanel
+        lastRun={{
+          ...partialRun,
+          status: "running",
+          inserted: null,
+          updated: null,
+          deleted: null,
+          sources: [
+            partialRun.sources[0]!,
+            partialRun.sources[1]!,
+            waiting("c"),
+            waiting("d"),
+          ],
+        }}
+        fetchNow={never}
+      />,
+    );
+
+    const bar = screen.getByRole("progressbar", { name: "Hämtning" });
+    expect(bar).toHaveAttribute("value", "2");
+    expect(bar).toHaveAttribute("max", "4");
+    expect(screen.getByText("Hämtar … 2 av 4 källor")).toBeInTheDocument();
+    expect(screen.queryByText(/Alla källor/)).toBeNull();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <FetchPanel
+        lastRun={{
+          ...partialRun,
+          status: "running",
+          inserted: null,
+          updated: null,
+          deleted: null,
+        }}
+        fetchNow={never}
+      />,
+    );
+    expect(
+      screen.getByText("Alla källor lästa, skriver sammanfattningar …"),
+    ).toBeInTheDocument();
+
+    rerender(<FetchPanel lastRun={partialRun} fetchNow={never} />);
+    act(() => vi.advanceTimersByTime(9000));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it.each<[FetchOutcome, string]>([

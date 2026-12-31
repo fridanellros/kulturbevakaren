@@ -22,7 +22,7 @@ const MONTH_WORDS = MONTHS.flat().sort((a, b) => b.length - a.length);
 const DATE = new RegExp(
   String.raw`(?<![\p{L}\d])(\d{1,2})\.?\s+(${MONTH_WORDS.join("|")})\.?(?![\p{L}])` +
     String.raw`(?:,?\s+(\d{4})(?!\d))?` +
-    String.raw`(?:,?\s+(?:kl\.?|klokken|kello)?\s*(\d{1,2})(?:[:.](\d{2}))?(?![\d:.]\d))?`,
+    String.raw`(?:,?\s+(?:kl\.?|klokken|kello|tid:?)?\s*(\d{1,2})(?:[:.](\d{2}))?(?![\d:.]\d))?`,
   "giu",
 );
 
@@ -30,8 +30,8 @@ const DATE = new RegExp(
  * Every date written in a text, in order and each once: as YYYY-MM-DD, or
  * with a time as an ISO date-time with Stockholm's offset (also right for
  * Oslo and Copenhagen). A date without a year is the first such day from a
- * month before `today` (YYYY-MM-DD). A lone hour counts as a time only after
- * "kl." or "klokken".
+ * month before `today` (YYYY-MM-DD). A time may follow "kl.", "klokken" or
+ * "Tid:"; a lone hour counts as a time only after one of them.
  */
 export function writtenDates(text: string, today: string): string[] {
   const found: string[] = [];
@@ -47,7 +47,7 @@ export function writtenDates(text: string, today: string): string[] {
     const timed =
       hour !== undefined &&
       Number(hour) < 24 &&
-      (minute !== undefined || /kl|kello/i.test(whole));
+      (minute !== undefined || /kl|kello|tid/i.test(whole));
     const value = timed
       ? stockholmDateTime(`${date}T${hour!.padStart(2, "0")}:${minute ?? "00"}`)
       : date;

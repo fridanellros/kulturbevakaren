@@ -1,3 +1,4 @@
+import { EVENT_TYPES } from "@/lib/events/types";
 import type { Venue } from "./venue";
 
 /**
@@ -77,6 +78,26 @@ export const VENUES: {
         "/evenemang/sverige-moter-oesterrike/",
         "/evenemang/invigning-gothia-innebandy-cup/",
       ],
+    },
+  },
+  {
+    venue: {
+      id: "visit-kungsbacka",
+      name: "Visit Kungsbacka",
+      city: "Kungsbacka",
+      site: "https://visitkungsbacka.se",
+      // Every event page is in the (gzipped) sitemap, with its last change.
+      links: {
+        sitemap: "/sitemapindex.xml",
+        pattern: /^\/evenemang\/importerade-evenemang\/[a-z0-9-]+$/,
+      },
+      // A city calendar without categories: the model reads the types.
+      types: [...EVENT_TYPES],
+      typesFromText: true,
+    },
+    region: "goteborg",
+    examples: {
+      events: ["/evenemang/importerade-evenemang/nyarsdagskonsert"],
     },
   },
   {

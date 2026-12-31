@@ -34,9 +34,20 @@ export interface Venue {
     | {
         /** A WordPress type whose items are the events ("konsert"). */
         wordpress: string;
+      }
+    | {
+        /** The sitemap's path: a sitemap, or an index of them (also gzipped). */
+        sitemap: string;
+        /** What an event page's path looks like. */
+        pattern: RegExp;
       };
   /** The types of everything it has, unless a kind of link says otherwise. */
   types: EventType[];
+  /**
+   * The venue cannot tell the types (a city calendar): `types` is a broad
+   * guess, and the language model reads them from the text.
+   */
+  typesFromText?: boolean;
   /** Types by link: the first kind whose pattern the page's link matches. */
   kinds?: { pattern: RegExp; types: EventType[] }[];
   /** Titles or links to leave out (sport, conferences). */
@@ -148,6 +159,7 @@ export async function fetchVenueEvents(
         venue.kinds?.find((kind) => kind.pattern.test(link.url))?.types ??
         venue.types,
       performances: facts.starts.filter((s) => s.includes("T")).sort(),
+      ...(venue.typesFromText ? { typesFromText: true } : {}),
       ...(text ? { sourceText: text } : {}),
     });
   }
@@ -186,6 +198,33 @@ async function findLinks(venue: Venue, http: HttpOptions): Promise<Link[]> {
           );
       if (items.length < 100) break;
     }
+    return found;
+  }
+
+  if ("sitemap" in venue.links) {
+    const { pattern } = venue.links;
+    const read = async (path: string, depth: number): Promise<void> => {
+      const xml = await getText(
+        venue.name,
+        new URL(path, venue.site).href,
+        http,
+      );
+      // An index of sitemaps: read each (one level deep).
+      const children = [
+        ...xml.matchAll(/<sitemap>[\s\S]*?<loc>([^<]+)<\/loc>/g),
+      ];
+      if (children.length > 0 && depth === 0) {
+        for (const [, loc] of children) if (loc) await read(loc.trim(), 1);
+        return;
+      }
+      for (const [entry] of xml.matchAll(/<url>[\s\S]*?<\/url>/g)) {
+        const loc = /<loc>([^<]+)<\/loc>/.exec(entry)?.[1]?.trim();
+        const lastmod = /<lastmod>([^<]+)<\/lastmod>/.exec(entry)?.[1]?.trim();
+        if (loc && pattern.test(new URL(loc, venue.site).pathname))
+          add(loc, lastmod ?? null);
+      }
+    };
+    await read(venue.links.sitemap, 0);
     return found;
   }
 
@@ -254,7 +293,11 @@ function readPage(
       end: null,
       ticketUrl,
     },
-    text: decodeHtml(meta("og:description") ?? meta("description") ?? ""),
+    // The page's description, else its text under the heading: for the
+    // one-liner only, never stored.
+    text:
+      decodeHtml(meta("og:description") ?? meta("description") ?? "") ||
+      htmlToText(after, 1500),
   };
 }
 

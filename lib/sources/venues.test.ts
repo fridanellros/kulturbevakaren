@@ -13,7 +13,9 @@ describe("VENUES", () => {
       // A link to an event of the site's shape is found and kept, and what
       // the venue skips (its sport, its English pages) is not.
       for (const link of examples.events) {
-        if ("pattern" in venue.links)
+        // A list page's pattern is matched in its HTML, a sitemap's on the path.
+        if ("sitemap" in venue.links) expect(link).toMatch(venue.links.pattern);
+        else if ("pattern" in venue.links)
           expect(`href="${link}"`).toMatch(venue.links.pattern);
         expect(venue.skip?.test(link) ?? false).toBe(false);
       }

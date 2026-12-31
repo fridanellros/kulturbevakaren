@@ -11,6 +11,7 @@ describe("writtenDates", () => {
     ["28. april 2027 kl. 20.00", ["2027-04-28T20:00:00+02:00"]],
     ["Fredag 12 mars 2027 klokken 19.30", ["2027-03-12T19:30:00+01:00"]],
     ["14 Feb 2027", ["2027-02-14"]],
+    ["Datum: 1 januari 2027 Tid: 18.00 - 20.00", ["2027-01-01T18:00:00+01:00"]],
     ["6. desember 2027", ["2027-12-06"]],
   ])("reads %s", (text, expected) => {
     expect(writtenDates(text, today)).toEqual(expected);

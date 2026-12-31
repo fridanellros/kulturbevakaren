@@ -1,3 +1,5 @@
+import { gunzipSync } from "node:zlib";
+
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface HttpOptions {
@@ -23,13 +25,20 @@ export function getJson(
   return get(sourceName, url, options, (response) => response.json());
 }
 
-/** GETs a page as text, for sources without an API. Same retry as getJson. */
+/**
+ * GETs a page as text, for sources without an API. Same retry as getJson. A
+ * gzipped file (a sitemap.xml.gz) is unpacked.
+ */
 export function getText(
   sourceName: string,
   url: string,
   options: HttpOptions = {},
 ): Promise<string> {
-  return get(sourceName, url, options, (response) => response.text());
+  return get(sourceName, url, options, async (response) => {
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b;
+    return (gzipped ? gunzipSync(bytes) : bytes).toString("utf8");
+  });
 }
 
 async function get<T>(

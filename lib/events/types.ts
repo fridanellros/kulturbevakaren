@@ -9,6 +9,8 @@ export const EVENT_TYPES = [
   "exhibition",
   "film",
   "stand-up",
+  // Not culture, but near it: garden events, shows and courses (odling).
+  "garden",
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];

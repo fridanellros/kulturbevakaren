@@ -198,3 +198,83 @@ export function aliasesTask(
       Object.fromEntries(answered.map(({ name, also }) => [name, also])),
   };
 }
+
+export const SuggestionsSchema = z.object({
+  suggestions: z
+    .array(
+      z.object({
+        kind: z
+          .enum(["follow", "interest"])
+          .describe(
+            "follow: a name to follow. interest: words to add to the free text.",
+          ),
+        text: z
+          .string()
+          .describe(
+            "The name, or a few Swedish words as the person would write them.",
+          ),
+        why: z
+          .string()
+          .describe("One short Swedish sentence on what it is built on."),
+        direction: z
+          .enum(["more", "new"])
+          .describe(
+            "more: like what was starred. new: something different nearby.",
+          ),
+      }),
+    )
+    .describe("At most three of direction more and two of direction new."),
+});
+
+export type Suggestion = z.infer<
+  typeof SuggestionsSchema
+>["suggestions"][number];
+
+/** What suggestions are built from: only what the person wrote and starred. */
+export interface SuggestionInput {
+  freeText: string;
+  follows: string[];
+  starred: { title: string; types: string[]; names: string[] }[];
+  /** Events near the person that match nothing of theirs: for direction new. */
+  nearby: { title: string; types: string[] }[];
+  /** Turned down before: never suggest these again. */
+  dismissed: string[];
+}
+
+/**
+ * Suggestions for a person's free text and follows, shown to them to accept
+ * or turn down: never a hidden profile. Half look like what they starred, the
+ * other half deliberately elsewhere, so the suggestions do not narrow.
+ */
+export function suggestionsTask(
+  input: SuggestionInput,
+): Task<z.infer<typeof SuggestionsSchema>, Suggestion[]> {
+  return {
+    name: "suggestions",
+    system: [
+      "You help someone keep their cultural interests up to date in an app that finds events for them. They see your suggestions and accept or turn down each one; nothing changes without them.",
+      "You get what they wrote about what they like (free text), the names they follow, the events they starred, and events nearby that match nothing of theirs.",
+      "Give at most three suggestions of direction more, built on the starred events: a performer, group or composer that recurs or stands out in them, as a follow, or a kind of event as a few words for the free text (for example kammarmusik, nycirkus för barn). Each needs at least one starred event behind it; with nothing starred, give none of these.",
+      "Give at most two of direction new: a kind of event from the nearby list that is different from what they already like, but could plausibly appeal to them. These are meant to widen their view, not to narrow it.",
+      "Never suggest what they already follow or wrote, anything in the turned-down list, or a whole type alone (just konsert or teater). Write text and why in Swedish; why names what it is built on, such as the starred events, in one short sentence.",
+    ].join("\n"),
+    prompt: [
+      `Fritext: ${input.freeText.trim() || "(tom)"}`,
+      `Följer: ${input.follows.join(", ") || "(ingen)"}`,
+      "Stjärnmärkta:",
+      ...(input.starred.length > 0
+        ? input.starred.map(
+            (e) =>
+              `- ${e.title} (${e.types.join(", ")})${e.names.length > 0 ? `: ${e.names.join(", ")}` : ""}`,
+          )
+        : ["(inga)"]),
+      "I närheten, matchar inget av personens:",
+      ...(input.nearby.length > 0
+        ? input.nearby.map((e) => `- ${e.title} (${e.types.join(", ")})`)
+        : ["(inga)"]),
+      `Avböjda: ${input.dismissed.join(", ") || "(inga)"}`,
+    ].join("\n"),
+    schema: SuggestionsSchema,
+    finish: ({ suggestions }) => suggestions,
+  };
+}

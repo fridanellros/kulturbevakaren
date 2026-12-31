@@ -15,6 +15,11 @@ import {
   updatePersonSettings,
 } from "@/lib/people/settings";
 import { resolveSources } from "@/lib/sources/registry";
+import {
+  dismissSuggestion,
+  type Suggestion,
+  suggestFor,
+} from "@/lib/people/suggestions";
 
 /** What the form shows after a submit that saved nothing. */
 export interface SettingsState {
@@ -113,4 +118,39 @@ export async function deletePersonAction(personId: number): Promise<void> {
   if (!user || !Number.isInteger(personId)) return;
   const db = getDb(loadConfig().databaseUrl);
   if (await deletePerson(db, user.id, personId)) redirect("/");
+}
+
+/**
+ * Suggestions for the free text and follows of the user's own person, from
+ * what they wrote and starred. Null when signed out, without the language
+ * model, or for someone else's person.
+ */
+export async function suggestAction(
+  personId: number,
+): Promise<Suggestion[] | null> {
+  const user = await getSignedInUser();
+  if (!user || !Number.isInteger(personId)) return null;
+  const config = loadConfig();
+  return suggestFor(
+    getDb(config.databaseUrl),
+    user.id,
+    personId,
+    claudeFromConfig(config.languageModel),
+    new Date(),
+  );
+}
+
+/** Remembers a suggestion the user turned down for their own person. */
+export async function dismissSuggestionAction(
+  personId: number,
+  text: string,
+): Promise<void> {
+  const user = await getSignedInUser();
+  if (!user || !Number.isInteger(personId) || typeof text !== "string") return;
+  await dismissSuggestion(
+    getDb(loadConfig().databaseUrl),
+    user.id,
+    personId,
+    text.slice(0, 200),
+  );
 }

@@ -19,7 +19,9 @@ import { personTone } from "@/lib/people/colors";
 import { BackIcon } from "../../../icons";
 import { FollowsField } from "../../follows-field";
 import { RegionField } from "../../region-field";
+import type { Suggestion } from "@/lib/llm/tasks";
 import type { SettingsState } from "./actions";
+import { Suggestions } from "./suggestions";
 
 interface Props {
   person: SavedSettings;
@@ -27,6 +29,9 @@ interface Props {
   remove: (personId: number) => Promise<void>;
   /** Whether the language model reads the free text when it is saved. */
   languageModel?: boolean;
+  /** Suggestions for the free text and follows (with the language model). */
+  suggest?: (personId: number) => Promise<Suggestion[] | null>;
+  dismiss?: (personId: number, text: string) => Promise<void>;
 }
 
 /** "Bevakning": what a person follows, likes and wants to see. */
@@ -35,6 +40,8 @@ export function SettingsForm({
   save,
   remove,
   languageModel = false,
+  suggest,
+  dismiss,
 }: Props) {
   const [follows, setFollows] = useState(person.follows);
   const [aliases, setAliases] = useState(person.followAliases);
@@ -231,6 +238,27 @@ export function SettingsForm({
             <Reading freeText={freeText} />
           )}
         </section>
+
+        {languageModel && suggest && dismiss && (
+          <Suggestions
+            personId={person.id}
+            suggest={suggest}
+            dismiss={dismiss}
+            onAccept={(suggestion) => {
+              if (suggestion.kind === "follow") {
+                if (!follows.includes(suggestion.text))
+                  changeFollows([...follows, suggestion.text]);
+              } else {
+                setFreeText((text) =>
+                  text.trim()
+                    ? `${text.trim()}, ${suggestion.text}`
+                    : suggestion.text,
+                );
+                setDirty(true);
+              }
+            }}
+          />
+        )}
 
         <div className="panel">
           <label className="switch-row">

@@ -8,6 +8,7 @@ const card = (overrides: Partial<EventCard>): EventCard => ({
   venueName: "Fasching",
   url: "https://example.com/landgren",
   ticketUrl: null,
+  isNew: false,
   date: "2027-01-20",
   why: "Följer Nils Landgren",
   oneLiner: null,
@@ -250,6 +251,41 @@ describe("PersonEvents", () => {
     expect(interests).toHaveTextContent(
       "Text: Stockholm Business Region AB (Visit Stockholm), CC BY 4.0, sammanfattad",
     );
+  });
+
+  it("shows only new events on the Nya tab, and marks them on Alla", () => {
+    const withNew = {
+      ...view,
+      interests: [
+        ...view.interests,
+        card({ eventId: 3, title: "Ny jazz", isNew: true }),
+      ],
+    };
+    show({ view: withNew, tab: "nya" });
+
+    expect(screen.getByRole("link", { name: "Nya" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Ny jazz" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Nils Landgren Funk Unit" }),
+    ).not.toBeInTheDocument();
+
+    show({ view: withNew, tab: "alla" });
+    const article = screen
+      .getAllByRole("link", { name: "Ny jazz" })
+      .at(-1)
+      ?.closest("article");
+    expect(article).toHaveTextContent("Ny");
+  });
+
+  it("says when nothing is new", () => {
+    show({ tab: "nya" });
+
+    expect(
+      screen.getByText("Inget nytt sedan förra hämtningen du såg."),
+    ).toBeInTheDocument();
   });
 
   it("shows only saved events on the Sparade tab", () => {

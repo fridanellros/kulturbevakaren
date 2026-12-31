@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { events, people, personEvents } from "@/lib/db/schema";
 import type { MatchReason } from "@/lib/events/criteria";
@@ -16,6 +16,8 @@ export interface EventCard {
   ticketUrl: string | null;
   /** The next day it is on, YYYY-MM-DD. */
   date: string;
+  /** New at the latest visit that brought news: the "Nya" tab. */
+  isNew: boolean;
   /** Why it matches, e.g. "Följer Nils Landgren" or "barnteater, balett". */
   why: string;
   /** One sentence in our own words, or null when none is written. */
@@ -82,6 +84,8 @@ export async function getPersonEvents(
       freeText: people.freeText,
       interests: people.interests,
       reading: people.reading,
+      eventsViewedAt: people.eventsViewedAt,
+      newSince: people.newSince,
     })
     .from(people)
     .where(ownPerson(userId, personId));
@@ -114,12 +118,18 @@ export async function getPersonEvents(
       performances: events.performances,
       reasons: personEvents.reasons,
       saved: personEvents.saved,
+      firstSeenAt: personEvents.firstSeenAt,
     })
     .from(personEvents)
     .innerJoin(events, eq(events.id, personEvents.eventId))
     .where(and(eq(personEvents.personId, personId), gte(events.endDate, today)))
     .orderBy(asc(events.title));
 
+  const boundary = newBoundary(
+    person.eventsViewedAt,
+    person.newSince,
+    rows.map((row) => row.firstSeenAt),
+  );
   const cards = rows
     .map((row) => {
       const until =
@@ -134,6 +144,7 @@ export async function getPersonEvents(
           url: row.url,
           ticketUrl: row.ticketUrl,
           date: nextDate(row.startDate, row.performances, today, now),
+          isNew: boundary === null || row.firstSeenAt > boundary,
           why: why(row.reasons),
           oneLiner: row.oneLiner,
           textBy: row.oneLiner ? (CREDITED_TEXTS[row.source] ?? null) : null,
@@ -153,6 +164,22 @@ export async function getPersonEvents(
     interests: cards.filter((c) => !c.follows).map((c) => c.card),
     elsewhere: cards.filter((c) => c.elsewhere).map((c) => c.card),
   };
+}
+
+/**
+ * What a match must be newer than to be new: the last visit, when matches
+ * have come since it; else the boundary of the latest visit that brought
+ * news. Null when everything is new (no visit yet). markEventsViewed stores
+ * the same, so the Nya tab keeps its events until a fetch brings more.
+ */
+function newBoundary(
+  viewedAt: Date | null,
+  newSince: Date | null,
+  firstSeen: Date[],
+): Date | null {
+  if (viewedAt === null) return null;
+  if (firstSeen.some((seen) => seen > viewedAt)) return viewedAt;
+  return newSince ?? viewedAt;
 }
 
 /** Dated events by their day, then what is already on by when it ends. */
@@ -228,8 +255,23 @@ export async function markEventsViewed(
   personId: number,
   now: Date,
 ): Promise<void> {
+  // Postgres reads the old events_viewed_at in every SET expression.
   await db
     .update(people)
-    .set({ eventsViewedAt: now })
+    .set({
+      newSince: sql`CASE
+        -- The first visit: everything was new, and stays so.
+        WHEN people.events_viewed_at IS NULL THEN timestamptz 'epoch'
+        WHEN EXISTS (
+          SELECT 1 FROM person_events
+          JOIN events ON events.id = person_events.event_id
+          WHERE person_events.person_id = people.id
+            AND events.end_date >= ${stockholmToday(now)}
+            AND person_events.first_seen_at > people.events_viewed_at
+        ) THEN people.events_viewed_at
+        ELSE coalesce(people.new_since, people.events_viewed_at)
+      END`,
+      eventsViewedAt: now,
+    })
     .where(ownPerson(userId, personId));
 }

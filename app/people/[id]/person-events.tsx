@@ -7,7 +7,7 @@ import { MarkViewed } from "./mark-viewed";
 
 interface Props {
   view: PersonEventsView;
-  tab: "alla" | "sparade";
+  tab: "alla" | "nya" | "sparade";
   toggleSaved: (formData: FormData) => Promise<void>;
   markViewed: (personId: number) => Promise<void>;
 }
@@ -16,7 +16,11 @@ interface Props {
 export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
   const { person } = view;
   const shown = (cards: EventCard[]) =>
-    tab === "sparade" ? cards.filter((card) => card.saved) : cards;
+    tab === "sparade"
+      ? cards.filter((card) => card.saved)
+      : tab === "nya"
+        ? cards.filter((card) => card.isNew)
+        : cards;
   const groups = [
     {
       id: "follows",
@@ -64,6 +68,13 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
           </Link>
           <Link
             className="chip"
+            href={`${base}?visa=nya`}
+            aria-current={tab === "nya" ? "page" : undefined}
+          >
+            Nya
+          </Link>
+          <Link
+            className="chip"
             href={`${base}?visa=sparade`}
             aria-current={tab === "sparade" ? "page" : undefined}
           >
@@ -75,7 +86,9 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
         <p>
           {tab === "sparade"
             ? "Inget sparat än. Tryck på stjärnan vid ett evenemang så hamnar det här."
-            : "Inga evenemang än. De dyker upp efter nästa hämtning."}
+            : tab === "nya"
+              ? "Inget nytt sedan förra hämtningen du såg."
+              : "Inga evenemang än. De dyker upp efter nästa hämtning."}
         </p>
       )}
       {groups.map((group) => (
@@ -102,6 +115,9 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
               <div className="event-body">
                 <h3>
                   {card.url ? <a href={card.url}>{card.title}</a> : card.title}
+                  {tab !== "nya" && card.isNew && (
+                    <span className="new-badge">Ny</span>
+                  )}
                 </h3>
                 {card.venueName && <p className="muted">{card.venueName}</p>}
                 {card.ticketUrl && (

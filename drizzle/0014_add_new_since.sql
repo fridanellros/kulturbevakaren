@@ -1,0 +1,1 @@
+ALTER TABLE "people" ADD COLUMN "new_since" timestamp with time zone;

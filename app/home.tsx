@@ -49,7 +49,15 @@ export function Home({
                   {person.isSelf && <span className="you">Du</span>}
                 </h2>
                 <p>{summary(person)}</p>
-                <p className="news">{news(person.newEvents)}</p>
+                <p className="news">
+                  {person.newEvents > 0 ? (
+                    <Link href={`/people/${person.id}?visa=nya`}>
+                      {news(person.newEvents)}
+                    </Link>
+                  ) : (
+                    news(person.newEvents)
+                  )}
+                </p>
                 <Link
                   className="gear"
                   href={`/people/${person.id}/settings`}

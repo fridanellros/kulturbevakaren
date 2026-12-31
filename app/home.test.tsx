@@ -202,5 +202,9 @@ describe("Home", () => {
     expect(cards[0]).toHaveTextContent("3 nya evenemang");
     expect(cards[1]).toHaveTextContent("1 nytt evenemang");
     expect(cards[2]).toHaveTextContent("Inget nytt");
+    expect(
+      screen.getByRole("link", { name: "3 nya evenemang" }),
+    ).toHaveAttribute("href", "/people/1?visa=nya");
+    expect(screen.queryByRole("link", { name: "Inget nytt" })).toBeNull();
   });
 });

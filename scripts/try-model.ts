@@ -160,7 +160,7 @@ for (const event of sample) {
       }),
     );
     lines.push(
-      `- **${model.name}:** ${result.error ? `Error: ${result.error}` : (result.value ?? "_(empty)_")}`,
+      `- **${model.name}:** ${result.error ? `Error: ${result.error}` : (result.value?.oneLiner ?? "_(empty)_")}${result.value?.minAge ? ` (från ${result.value.minAge} år)` : ""}`,
     );
   }
   lines.push("");

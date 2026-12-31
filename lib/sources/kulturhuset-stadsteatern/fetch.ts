@@ -79,6 +79,8 @@ export async function fetchKulturhusetStadsteaternEvents(
   if (listed.length === 0) {
     throw new Error(`${NAME}: no event pages in the sitemap`);
   }
+  // A page that has left the sitemap is gone from the site.
+  await pages.keepOnly(listed.map(({ url }) => url));
   const ours = listed
     .filter(({ url }) => kinds.includes(kindOf(url)))
     .sort((a, b) => (a.lastmod < b.lastmod ? 1 : -1));

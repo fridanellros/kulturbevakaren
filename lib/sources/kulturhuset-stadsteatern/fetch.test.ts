@@ -199,6 +199,21 @@ describe("fetchKulturhusetStadsteaternEvents", () => {
     expect(asked).toEqual([`${SITE}/sitemap.xml`, `${SITE}/cirkus/astromorph`]);
   });
 
+  it("forgets pages that the sitemap no longer lists", async () => {
+    const pages = memoryPageCache();
+    await fetchWith(everything, pages);
+    expect(await pages.get(`${SITE}/cirkus/astromorph`)).not.toBeNull();
+
+    const without = sitemap.replace(
+      /<url>\s*<loc>https:\/\/kulturhusetstadsteatern\.se\/cirkus\/astromorph<\/loc>[\s\S]*?<\/url>/,
+      "",
+    );
+    await fetchWith(everything, pages, [], { map: without });
+
+    expect(await pages.get(`${SITE}/cirkus/astromorph`)).toBeNull();
+    expect(await pages.get(`${SITE}/bio/resan-till-melonia`)).not.toBeNull();
+  });
+
   it("reads a sitemap entry whatever the order of its parts", async () => {
     const asked: string[] = [];
     const map = `<urlset>

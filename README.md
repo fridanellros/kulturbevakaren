@@ -18,7 +18,14 @@ Mobile-friendly web app that watches for cultural events on behalf of a family: 
 | Kulturhuset i Ytterjärna | The events page on kulturhuset.nu (HTML)                             | No                     |
 | Kulturhuset Stadsteatern | The sitemap and each event page's schema.org data (HTML)             | No                     |
 
-Each source lives in `lib/sources/<id>/` with saved sample responses in `__fixtures__/`, and is registered in `lib/sources/registry.ts`. Venues without API terms give facts only: title, dates, stage and a link. The job gathers what matches the search criteria (until people exist: the default profile in `lib/events/criteria.ts`) on Mondays and Thursdays at 04:00; see `deploy/README.md`.
+Each source lives in `lib/sources/<id>/` with saved sample responses in `__fixtures__/`, and is registered in `lib/sources/registry.ts`. Venues without API terms give facts only: title, dates, stage and a link. The job gathers what matches the search criteria (until people exist: the default profile in `lib/events/default-profile.ts`) on Mondays and Thursdays at 04:00; see `deploy/README.md`.
+
+## Design choices
+
+- **Only matches are stored.** The job keeps the events that match someone's search, not each venue's whole programme. Venues without API terms are copied as little as possible (facts only), and Swedish catalogue protection can cover a systematic copy of a whole programme. A changed search is caught up with by the next run, or at once when a person's settings are saved.
+- **The default profile** follows Nils Landgren and likes children's theatre and ballet. It is a neutral example, in code on purpose: the job searches with it while there are no people, and the "Ny person" form starts from it in plain sight, every part of it changeable. A user's own person starts with its follows only.
+- **Regular expressions, not an HTML parser.** The pages read are small and their markup is simple, and each source fails with a clear error when its page no longer looks as expected, so it is noticed and fixed. No parsing library is needed for that; one may be worth it if the sources grow more complex.
+- **The fetch button starts a run in the background.** A run reads every source, some of them page by page with pauses, and writes one-liners with the language model: it takes minutes, longer than a proxy waits for an answer. The button answers at once, and the home page shows how the run went when it is read again. Only one run goes at a time.
 
 ## Development
 

@@ -103,7 +103,7 @@ describe("FetchPanel", () => {
     ).toBeDisabled();
   });
 
-  it("disables the button and says it is fetching until the run is done", async () => {
+  it("disables the button while it starts the run, then says it has started", async () => {
     let finish: (outcome: FetchOutcome) => void = () => {};
     const fetchNow = () =>
       new Promise<FetchOutcome>((resolve) => {
@@ -116,11 +116,13 @@ describe("FetchPanel", () => {
     expect(
       await screen.findByRole("button", { name: "Hämtar…" }),
     ).toBeDisabled();
-    await act(async () => finish({ status: "succeeded" }));
+    await act(async () => finish({ status: "started" }));
     expect(
       screen.getByRole("button", { name: "Hämta evenemang nu" }),
     ).toBeEnabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Hämtningen är klar.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Hämtningen har startat. Ladda om sidan om några minuter för att se resultatet.",
+    );
   });
 
   it.each<[FetchOutcome, string]>([
@@ -128,11 +130,6 @@ describe("FetchPanel", () => {
       { status: "skipped" },
       "En hämtning pågår redan. Försök igen om en stund.",
     ],
-    [
-      { status: "partial" },
-      "Hämtningen är klar, men alla källor svarade inte.",
-    ],
-    [{ status: "failed" }, "Hämtningen misslyckades."],
     [{ status: "error" }, "Något gick fel. Försök igen senare."],
   ])("tells the result %j", async (outcome, message) => {
     render(<FetchPanel lastRun={partialRun} fetchNow={async () => outcome} />);

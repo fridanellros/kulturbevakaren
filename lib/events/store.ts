@@ -20,13 +20,20 @@ export async function upsertEvents(
   seenAt: Date,
 ): Promise<UpsertResult> {
   if (items.length === 0) return { inserted: 0, updated: 0 };
+  // Postgres refuses to update one row twice in a statement: a source may
+  // give an event twice (a list that shifted between pages). The last wins.
+  const unique = [
+    ...new Map(
+      items.map((item) => [`${item.source}\u0000${item.externalId}`, item]),
+    ).values(),
+  ];
 
   const rows = await db
     .insert(events)
     .values(
       // The venue's text is taken out: it is never stored.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      items.map(({ sourceText, ...item }) => ({
+      unique.map(({ sourceText, ...item }) => ({
         ...item,
         firstSeenAt: seenAt,
         lastSeenAt: seenAt,

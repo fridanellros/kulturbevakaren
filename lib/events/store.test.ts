@@ -64,6 +64,23 @@ describe("upsertEvents", () => {
     expect(await db.select().from(events)).toHaveLength(2);
   });
 
+  it("saves an event a source gave twice once, as it was given last", async () => {
+    const result = await upsertEvents(
+      db,
+      [
+        makeEvent({ externalId: "a", title: "Första" }),
+        makeEvent({ externalId: "b" }),
+        makeEvent({ externalId: "a", title: "Senare" }),
+      ],
+      monday,
+    );
+
+    expect(result).toEqual({ inserted: 2, updated: 0 });
+    const rows = await db.select({ title: events.title }).from(events);
+    expect(rows.map((row) => row.title)).toContain("Senare");
+    expect(rows).toHaveLength(2);
+  });
+
   it("does nothing for an empty list", async () => {
     expect(await upsertEvents(db, [], monday)).toEqual({
       inserted: 0,

@@ -158,8 +158,9 @@ function order(card: EventCard): string {
 
 /**
  * The next performance's day (performances are stored with Stockholm's
- * offset, so the first ten characters are its local date), else the first
- * day, or today for something already running.
+ * offset, so the first ten characters are its local date), else the last one
+ * when every listed performance has been, else the first day, or today for
+ * something already running.
  */
 function nextDate(
   startDate: string,
@@ -169,6 +170,9 @@ function nextDate(
 ): string {
   const next = performances.find((start) => new Date(start) >= now);
   if (next) return next.slice(0, 10);
+  // Every listed performance has been: the last one, not today.
+  const last = [...performances].sort().at(-1);
+  if (last) return last.slice(0, 10);
   return startDate > today ? startDate : today;
 }
 

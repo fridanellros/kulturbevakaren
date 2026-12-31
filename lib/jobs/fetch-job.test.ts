@@ -99,6 +99,12 @@ describe("runFetchJob", () => {
           types: ["theatre"],
           region: "sverige",
         }),
+        makeEvent({
+          source: "local",
+          externalId: "unknown",
+          types: ["theatre"],
+          region: null,
+        }),
       ],
       region: "stockholm",
     };
@@ -112,6 +118,7 @@ describe("runFetchJob", () => {
     expect(rows).toEqual([
       { externalId: "away", region: "sverige" },
       { externalId: "here", region: "stockholm" },
+      { externalId: "unknown", region: "stockholm" },
     ]);
   });
 

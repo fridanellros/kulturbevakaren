@@ -136,6 +136,25 @@ describe("PersonEvents", () => {
     expect(on).toHaveTextContent("t.o.m. 30 maj");
   });
 
+  it("gives the year of a last day in a later year", () => {
+    render(
+      <PersonEvents
+        view={{
+          ...view,
+          follows: [],
+          interests: [
+            card({ date: "2027-01-05", until: "2028-01-07", ongoing: true }),
+          ],
+        }}
+        tab="alla"
+        toggleSaved={async () => {}}
+        markViewed={async () => {}}
+      />,
+    );
+
+    expect(screen.getByRole("article")).toHaveTextContent("t.o.m. 7 jan 2028");
+  });
+
   it("shows follows from other places in a group of their own", () => {
     render(
       <PersonEvents

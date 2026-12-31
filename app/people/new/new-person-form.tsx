@@ -86,7 +86,7 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
             inputMode="numeric"
             pattern="[0-9]{4}"
             maxLength={4}
-            defaultValue={values.birthYear}
+            defaultValue={values.birthYear ?? ""}
             {...errorProps("birthYear")}
           />
           {error("birthYear") ?? (

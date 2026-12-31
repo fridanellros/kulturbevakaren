@@ -349,6 +349,15 @@ describe("matchReasons with a region", () => {
     ]);
   });
 
+  it("names the region, as a place, when the city is not known", () => {
+    expect(
+      matchReasons(
+        { ...inMalmo, city: null },
+        { ...nickCave, elsewhere: true },
+      ),
+    ).toEqual([{ kind: "follows", label: "Nick Cave", elsewhere: "Sverige" }]);
+  });
+
   it("matches as before inside the region, and where the region is not known", () => {
     expect(
       matchReasons({ ...inMalmo, region: "stockholm" }, nickCave),

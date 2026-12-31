@@ -60,6 +60,11 @@ export interface Source {
    */
   readsChangesSince?: boolean;
   /**
+   * A promoter or ticket seller listing others' venues: when a venue lists
+   * the same night, the venue's own event is the one shown.
+   */
+  promoter?: boolean;
+  /**
    * Fetches events for the criteria. A source narrows its own queries as far
    * as it can; the job filters whatever comes back, so it may return more.
    * `since` is null for a full read.
@@ -123,6 +128,7 @@ export const SOURCES: Source[] = [
   {
     id: "united-stage",
     name: "United Stage",
+    promoter: true,
     // A promoter: each event is in the region of its town.
     region: "sverige",
     requiredSettings: [],

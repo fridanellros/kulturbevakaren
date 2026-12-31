@@ -385,6 +385,75 @@ describe("getPersonEvents", () => {
 });
 
 describe("setSaved", () => {
+  it("shows a night listed by the venue and a promoter once: the venue's page, a ticket link from either, starred if either is", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          source: "united-stage",
+          externalId: "landgren-turne/stockholm-fasching",
+          title: "Nils Landgren Vinterturné 2027",
+          types: ["concert"],
+          venueName: "Fasching",
+          url: "https://example.com/turne",
+          ticketUrl: "https://www.nortic.se/ticket/event/2",
+          startDate: "2027-01-20",
+          endDate: "2027-01-20",
+        }),
+      ],
+      now,
+    );
+    await updateMatches(db, now);
+
+    const view = await getPersonEvents(db, "u1", personId, now);
+    expect(view?.follows).toHaveLength(1);
+    const card = view!.follows[0]!;
+    expect(card).toMatchObject({
+      title: "Nils Landgren Funk Unit",
+      url: "https://example.com/landgren",
+      ticketUrl: "https://www.nortic.se/ticket/event/2",
+    });
+
+    // The star saves both listings, so it does not come back from the other.
+    await setSaved(
+      db,
+      "u1",
+      personId,
+      [card.eventId, ...card.alsoEventIds!],
+      true,
+    );
+    const saved = (await db.select().from(personEvents)).filter((m) => m.saved);
+    expect(saved).toHaveLength(2);
+    expect(
+      (await getPersonEvents(db, "u1", personId, now))?.follows[0]?.saved,
+    ).toBe(true);
+  });
+
+  it("does not count a night as new when another source lists what was already seen", async () => {
+    await markEventsViewed(db, "u1", personId, now);
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          source: "united-stage",
+          externalId: "landgren-turne/stockholm-fasching",
+          title: "Nils Landgren Vinterturné 2027",
+          types: ["concert"],
+          venueName: "Fasching",
+          startDate: "2027-01-20",
+          endDate: "2027-01-20",
+        }),
+      ],
+      later,
+    );
+    await updateMatches(db, later);
+
+    const [liv] = await listPeople(db, "u1", later);
+    expect(liv?.newEvents).toBe(0);
+    const view = await getPersonEvents(db, "u1", personId, later);
+    expect(view?.follows.map((c) => c.isNew)).toEqual([false]);
+  });
+
   it("saves and unsaves an event for the person's own user only", async () => {
     expect(await setSaved(db, "u2", personId, 1, true)).toBe(false);
     expect(await setSaved(db, "u1", personId, 1, true)).toBe(true);

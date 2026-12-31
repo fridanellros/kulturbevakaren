@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { countNew } from "./person-events";
 import type { Db } from "@/lib/db/client";
 import { people } from "@/lib/db/schema";
 import { wantedTypes } from "@/lib/events/criteria";
@@ -231,26 +232,13 @@ export async function listPeople(
   userId: string,
   now: Date = new Date(),
 ): Promise<PersonSummary[]> {
-  // Columns are named in full: inside the subquery a bare "id" would be events.id.
-  const newEvents = sql<number>`(
-    SELECT count(*)::int FROM person_events
-    JOIN events ON events.id = person_events.event_id
-    WHERE person_events.person_id = people.id
-      AND events.end_date >= ${stockholmToday(now)}
-      AND person_events.first_seen_at > coalesce(people.events_viewed_at, '-infinity')
-      -- Matches are kept for every source; an account's switched-off
-      -- sources are only left out of what it is shown.
-      AND events.source NOT IN (
-        SELECT source_id FROM switched_off_sources
-        WHERE switched_off_sources.user_id = people.user_id
-      )
-  )`;
+  const newEvents = await countNew(db, userId, now);
   const rows = await db
-    .select({ person: people, newEvents })
+    .select({ person: people })
     .from(people)
     .where(eq(people.userId, userId))
     .orderBy(desc(people.isSelf), asc(people.createdAt), asc(people.id));
-  return rows.map(({ person, newEvents }) => ({
+  return rows.map(({ person }) => ({
     id: person.id,
     name: person.name,
     giftDate: person.giftDate,
@@ -258,7 +246,7 @@ export async function listPeople(
     follows: person.follows,
     interests: person.interests.map((interest) => interest.label),
     types: person.types,
-    newEvents,
+    newEvents: newEvents.get(person.id) ?? 0,
     isSelf: person.isSelf,
   }));
 }

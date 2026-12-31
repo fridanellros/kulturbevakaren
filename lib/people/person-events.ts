@@ -4,7 +4,18 @@ import type { Db } from "@/lib/db/client";
 import { events, people, personEvents } from "@/lib/db/schema";
 import type { MatchReason } from "@/lib/events/criteria";
 import { stockholmToday } from "@/lib/events/dates";
+import { groupDuplicates } from "@/lib/events/duplicates";
+import { SOURCES } from "@/lib/sources/registry";
 import { readWithoutModel } from "./free-text";
+
+/** Sources that list others' venues: a venue's own listing is shown first. */
+const PROMOTERS = new Set(
+  SOURCES.filter((source) => source.promoter).map((source) => source.id),
+);
+
+/** The followed names a match is for, to tell one night from two. */
+const followsOf = (reasons: MatchReason[]) =>
+  reasons.filter((reason) => reason.kind === "follows").map((r) => r.label);
 
 /** An event as the person's events screen shows it. */
 export interface EventCard {
@@ -33,6 +44,8 @@ export interface EventCard {
   until: string | null;
   /** A run that is already on: shown after the dated events. */
   ongoing: boolean;
+  /** The same night from other sources, shown as this card: the star saves them too. */
+  alsoEventIds?: number[];
 }
 
 /**
@@ -114,6 +127,7 @@ export async function getPersonEvents(
       url: events.url,
       ticketUrl: events.ticketUrl,
       source: events.source,
+      city: events.city,
       oneLiner: events.oneLiner,
       startDate: events.startDate,
       endDate: events.endDate,
@@ -140,8 +154,23 @@ export async function getPersonEvents(
     person.newSince,
     rows.map((row) => row.firstSeenAt),
   );
-  const cards = rows
-    .map((row) => {
+  // A night listed by two sources (a venue and a promoter) is one card.
+  const groups = groupDuplicates(
+    rows.map((row) => ({ ...row, follows: followsOf(row.reasons) })),
+    PROMOTERS,
+  );
+  const cards = groups
+    .map((group) => {
+      const row = group[0]!;
+      const others = group.slice(1);
+      const reasons = [
+        ...new Map(
+          group
+            .flatMap((member) => member.reasons)
+            .map((reason) => [`${reason.kind} ${reason.label}`, reason]),
+        ).values(),
+      ];
+      const told = group.find((member) => member.oneLiner) ?? row;
       const until =
         row.performances.length === 0 && row.endDate > row.startDate
           ? row.endDate
@@ -151,19 +180,31 @@ export async function getPersonEvents(
           eventId: row.eventId,
           title: row.title,
           venueName: row.venueName,
-          url: row.url,
-          ticketUrl: row.ticketUrl,
-          date: nextDate(row.startDate, row.performances, today, now),
-          isNew: boundary === null || row.firstSeenAt > boundary,
-          why: why(row.reasons),
-          oneLiner: row.oneLiner,
-          textBy: row.oneLiner ? (CREDITED_TEXTS[row.source] ?? null) : null,
-          saved: row.saved,
+          url: row.url ?? others.find((member) => member.url)?.url ?? null,
+          ticketUrl:
+            group.find((member) => member.ticketUrl)?.ticketUrl ?? null,
+          date: group
+            .map((member) =>
+              nextDate(member.startDate, member.performances, today, now),
+            )
+            .sort()[0]!,
+          // New only when every listing is: another source's listing of
+          // what was seen is no news.
+          isNew: group.every(
+            (member) => boundary === null || member.firstSeenAt > boundary,
+          ),
+          why: why(reasons),
+          oneLiner: told.oneLiner,
+          textBy: told.oneLiner ? (CREDITED_TEXTS[told.source] ?? null) : null,
+          saved: group.some((member) => member.saved),
           until,
           ongoing: until !== null && row.startDate <= today,
+          ...(others.length > 0
+            ? { alsoEventIds: others.map((member) => member.eventId) }
+            : {}),
         },
-        follows: row.reasons.some((reason) => reason.kind === "follows"),
-        elsewhere: row.reasons.some((reason) => reason.elsewhere),
+        follows: reasons.some((reason) => reason.kind === "follows"),
+        elsewhere: reasons.some((reason) => reason.elsewhere),
       };
     })
     .sort((a, b) => order(a.card).localeCompare(order(b.card)));
@@ -238,9 +279,10 @@ export async function setSaved(
   db: Db,
   userId: string,
   personId: number,
-  eventId: number,
+  eventId: number | number[],
   saved: boolean,
 ): Promise<boolean> {
+  const ids = Array.isArray(eventId) ? eventId : [eventId];
   const owned = db
     .select({ id: people.id })
     .from(people)
@@ -251,7 +293,7 @@ export async function setSaved(
     .where(
       and(
         inArray(personEvents.personId, owned),
-        eq(personEvents.eventId, eventId),
+        inArray(personEvents.eventId, ids),
       ),
     )
     .returning({ eventId: personEvents.eventId });
@@ -288,4 +330,57 @@ export async function markEventsViewed(
       eventsViewedAt: now,
     })
     .where(ownPerson(userId, personId));
+}
+
+/**
+ * How many of each of the user's people's matches are new since their last
+ * visit, counted as the events screen shows them: a night listed by two
+ * sources once, and only when both listings are new.
+ */
+export async function countNew(
+  db: Db,
+  userId: string,
+  now: Date,
+): Promise<Map<number, number>> {
+  const switchedOff = await getSwitchedOff(db, userId);
+  const rows = await db
+    .select({
+      personId: personEvents.personId,
+      viewedAt: people.eventsViewedAt,
+      source: events.source,
+      title: events.title,
+      city: events.city,
+      startDate: events.startDate,
+      performances: events.performances,
+      reasons: personEvents.reasons,
+      firstSeenAt: personEvents.firstSeenAt,
+    })
+    .from(personEvents)
+    .innerJoin(events, eq(events.id, personEvents.eventId))
+    .innerJoin(people, eq(people.id, personEvents.personId))
+    .where(
+      and(
+        eq(people.userId, userId),
+        gte(events.endDate, stockholmToday(now)),
+        notInArray(events.source, switchedOff),
+      ),
+    )
+    .orderBy(asc(events.title));
+  const counts = new Map<number, number>();
+  const byPerson = Map.groupBy(rows, (row) => row.personId);
+  for (const [personId, matches] of byPerson) {
+    const groups = groupDuplicates(
+      matches.map((row) => ({ ...row, follows: followsOf(row.reasons) })),
+      PROMOTERS,
+    );
+    counts.set(
+      personId,
+      groups.filter((group) =>
+        group.every(
+          (member) => !member.viewedAt || member.firstSeenAt > member.viewedAt,
+        ),
+      ).length,
+    );
+  }
+  return counts;
 }

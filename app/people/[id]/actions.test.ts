@@ -54,6 +54,28 @@ beforeEach(async () => {
 });
 
 describe("toggleSavedAction", () => {
+  it("saves every listing of a card that two sources list", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          source: "united-stage",
+          externalId: "turne",
+          title: "Nils Landgren Funk Unit",
+          endDate: "2099-01-01",
+        }),
+      ],
+      new Date(),
+    );
+    await updateMatches(db, new Date());
+    const data = star(true);
+    data.append("eventId", "2");
+
+    await toggleSavedAction(data);
+
+    expect(await isSaved()).toEqual([true, true]);
+  });
+
   it("saves the event and shows the page again", async () => {
     await toggleSavedAction(star(true));
 

@@ -13,9 +13,11 @@ import { EVENT_TYPES } from "@/lib/events/types";
 import { interestsFor } from "@/lib/people/free-text";
 import { genitive } from "@/lib/people/names";
 import type { SavedSettings } from "@/lib/people/settings";
+import { regionName } from "@/lib/regions";
 import { personTone } from "@/lib/people/colors";
 import { BackIcon } from "../../../icons";
 import { FollowsField } from "../../follows-field";
+import { RegionField } from "../../region-field";
 import type { SettingsState } from "./actions";
 
 interface Props {
@@ -38,6 +40,7 @@ export function SettingsForm({
   const [freeText, setFreeText] = useState(person.freeText);
   const [gift, setGift] = useState(person.giftDate !== null);
   const [elsewhere, setElsewhere] = useState(person.followsElsewhere);
+  const [region, setRegion] = useState<string>(person.region);
 
   const [state, formAction, pending] = useActionState(
     async (previous: SettingsState, formData: FormData) => {
@@ -48,6 +51,7 @@ export function SettingsForm({
         setFreeText(next.values.freeText ?? "");
         setGift(next.values.gift === "on");
         setElsewhere(next.values.followsElsewhere === "on");
+        setRegion(next.values.region ?? person.region);
       }
       return next;
     },
@@ -135,6 +139,12 @@ export function SettingsForm({
           )}
         </div>
 
+        <RegionField
+          value={region}
+          onChange={setRegion}
+          error={error("region")}
+        />
+
         <FollowsField
           follows={follows}
           onChange={setFollows}
@@ -145,7 +155,7 @@ export function SettingsForm({
 
         <div className="panel">
           <label className="switch-row">
-            Visa även utanför Stor-Stockholm
+            Visa även utanför {regionName(region)}
             <input
               type="checkbox"
               name="followsElsewhere"

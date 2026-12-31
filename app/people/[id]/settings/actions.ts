@@ -28,6 +28,7 @@ export interface SettingsState {
     freeText?: string;
     birthYear?: string;
     followsElsewhere?: string;
+    region?: string;
     follows: string[];
   };
 }
@@ -64,6 +65,7 @@ export async function savePersonSettingsAction(
     "freeText",
     "birthYear",
     "followsElsewhere",
+    "region",
   ] as const) {
     const value = text(key);
     if (value !== undefined) values[key] = value;

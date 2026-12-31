@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { PERSON_TEMPLATE } from "@/lib/events/default-profile";
 import { BackIcon } from "../../icons";
+import { DEFAULT_REGION } from "@/lib/regions";
 import { FollowsField } from "../follows-field";
+import { RegionField } from "../region-field";
 import type { NewPersonState } from "./actions";
 
 interface Props {
@@ -24,6 +26,7 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
   const [gift, setGift] = useState(false);
   const [follows, setFollows] = useState(PERSON_TEMPLATE.follows);
   const [draft, setDraft] = useState("");
+  const [region, setRegion] = useState<string>(DEFAULT_REGION);
   const [state, formAction, pending] = useActionState(
     async (previous: NewPersonState, formData: FormData) => {
       const next = await createPerson(previous, formData);
@@ -32,6 +35,7 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
         setGift(next.values.gift === "on");
         setFollows(next.values.follows?.filter(Boolean) ?? []);
         setDraft("");
+        setRegion(next.values.region ?? DEFAULT_REGION);
       }
       return next;
     },
@@ -96,6 +100,11 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
             </span>
           )}
         </div>
+        <RegionField
+          value={region}
+          onChange={setRegion}
+          error={error("region")}
+        />
         <div className="panel">
           <label className="switch-row">
             Jag letar efter en present

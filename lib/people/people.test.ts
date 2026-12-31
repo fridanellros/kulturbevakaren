@@ -30,6 +30,7 @@ describe("parseNewPerson", () => {
         follows: [],
         birthYear: null,
         followsElsewhere: false,
+        region: "stockholm",
       },
     });
   });
@@ -43,6 +44,7 @@ describe("parseNewPerson", () => {
           follows: [" Cirkus Cirkör ", "", "cirkus cirkör", "Nils Landgren"],
           birthYear: null,
           followsElsewhere: false,
+          region: "stockholm",
         },
         now,
       ),
@@ -81,6 +83,20 @@ describe("parseNewPerson", () => {
       person: { followsElsewhere: true },
     });
     expect(parsed()).toMatchObject({ person: { followsElsewhere: false } });
+  });
+
+  it("takes a home region, Stor-Stockholm when none is given, and refuses another", () => {
+    const parsed = (region?: string) =>
+      parseNewPerson({ name: "Mormor", region }, now);
+
+    expect(parsed("goteborg")).toMatchObject({
+      person: { region: "goteborg" },
+    });
+    expect(parsed()).toMatchObject({ person: { region: "stockholm" } });
+    expect(parsed("sverige")).toEqual({
+      ok: false,
+      errors: { region: "Välj ett område." },
+    });
   });
 
   it("keeps the gift date only when gift mode is on", () => {
@@ -141,6 +157,7 @@ describe("createPerson and listPeople", () => {
         follows: ["Cirkus Cirkör"],
         birthYear: null,
         followsElsewhere: false,
+        region: "stockholm",
       },
       now,
     );
@@ -173,6 +190,7 @@ describe("createPerson and listPeople", () => {
         follows: [],
         birthYear: null,
         followsElsewhere: false,
+        region: "stockholm",
       },
       now,
     );
@@ -198,6 +216,7 @@ describe("createPerson and listPeople", () => {
         follows: [],
         birthYear: null,
         followsElsewhere: false,
+        region: "stockholm",
       },
       now,
       model,

@@ -12,7 +12,14 @@ import {
   parseNewPerson,
 } from "@/lib/people/people";
 
-const FIELDS = ["name", "gift", "giftDate", "freeText", "birthYear"] as const;
+const FIELDS = [
+  "name",
+  "gift",
+  "giftDate",
+  "freeText",
+  "birthYear",
+  "region",
+] as const;
 
 /** What the form shows after a submit that did not create anyone. */
 export interface NewPersonState {

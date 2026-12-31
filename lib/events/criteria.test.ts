@@ -349,6 +349,18 @@ describe("matchReasons with a region", () => {
     ]);
   });
 
+  it("takes the other home region as elsewhere: Stockholm for someone in Göteborg", () => {
+    const inStockholm = { ...inMalmo, city: null, region: "stockholm" };
+    const inGoteborg = { ...nickCave, region: "goteborg" };
+
+    expect(matchReasons(inStockholm, inGoteborg)).toEqual([]);
+    expect(
+      matchReasons(inStockholm, { ...inGoteborg, elsewhere: true }),
+    ).toEqual([
+      { kind: "follows", label: "Nick Cave", elsewhere: "Stor-Stockholm" },
+    ]);
+  });
+
   it("names the region, as a place, when the city is not known", () => {
     expect(
       matchReasons(

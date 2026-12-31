@@ -19,6 +19,13 @@ Update or remove this section when the items are done.
 - Kungliga Musikhögskolan (KMH) as a source (step 16), the user's suggestion.
 - Then Tickster once there is a key, step 15, or the open questions.
 
+**Decided 2026-12-31:**
+
+- Sources are chosen per account, not per person: a gear on the fetch panel, all on from the start (was open question 2).
+- Home regions Stor-Stockholm and Göteborgsregionen; elsewhere in Sverige and in the Nordic capitals only follows, and only big stages (`docs/source-research.md`).
+- An event links to its information page; a ticket seller is only ever the ticket link.
+- A "Nya" tab on a person's events; the fetch shown as progress.
+
 **Decided 2026-12-30:**
 
 - Ticketmaster gives Discovery API keys only to company email addresses, so there is no key. Its site is not read either: it refused the API for personal use, its pages have bot protection (captcha, 403), and its terms elsewhere forbid automated access. Newsletters (above) are the way instead.
@@ -185,13 +192,14 @@ Clickable mockup: https://claude.ai/artifact/DgkT4buAsmtkseWPzinEuX (private, re
 - Venues without API terms: facts only (title, dates, stage, link to their page); texts and images are protected by copyright, and Swedish catalogue protection (katalogskydd) can cover systematic copying of a whole programme.
 - Fetching is by search criteria: only what matches someone is stored. Venues without search are read (their listing), filtered, and only matches kept. One entry per production; individual performances as a list.
 - Gothenburg: goteborg.com has a calendar, no open API found.
+- spelning.se (a national concert guide, Lyrtech AB): not used. Its about page forbids copying, scraping or automated reading "i större omfattning" and use in another service without written permission (hej@spelning.se). Its pages carry schema.org `MusicEvent` with `typicalAgeRange`; ask them first if it is ever wanted.
+- **More sources** (Gothenburg, big stages in Sweden, Nordic capitals): `docs/source-research.md` has the research of 2026-12-31 and the design for many sources.
 
 Tests must use saved sample responses, not call the sources.
 
 ## Open questions
 
 1. Should two adults be able to share a person?
-2. Suggestion, not approved: move Sources from the person to the account, all enabled from the start.
 
 ## Roadmap
 
@@ -213,4 +221,5 @@ Tick off here when a step is done.
 - [x] 14. Language model: interprets each person's free text into interests (types and words), shown to the user, and writes a one-liner per event in our own words (from the description, read while fetching but not stored)
 - [ ] 15. Cost and quality of searching more by free text and less by Follows, and adjusting the interpretation of the free text based on earlier interest
 - [ ] 16. Every other source we can find. Done (PRs #52–#58, to merge): Liljevalchs, Moderna Museet, Bonniers Konsthall, Fotografiska, Millesgården, Kulturhuset i Ytterjärna, Kulturhuset Stadsteatern (a general schema.org reader; its first full read spread over several runs, then only pages the sitemap says have changed), and regions with follows from elsewhere (#60). Left: Kungliga Musikhögskolan (KMH, `kmh.se`: its concerts, many free; not looked at yet, the user's suggestion 2026-12-30), newsletters for Ticketmaster and Live Nation (no API key for us), Tickster (key requested), Operan (ask for a feed), Gothenburg (no open API) and more
+- [ ] 18. Regions and many sources, as in `docs/source-research.md`: a home region per person (Stor-Stockholm or Göteborgsregionen), follows only in Sverige and Norden; a general venue source, shared date reading, the page cache and sources in parallel; the fetch shown as progress; sources per account (a gear on the fetch panel); a "Nya" tab on a person's events. Then the sources: KMH, Orionteatern, Konserthuset, Göta Lejon, Cirkus; goteborg.com, GöteborgsOperan, Göteborgs Symfoniker, Pustervik, Liseberg; the big stages (Stockholm Live, Got Event, Malmö Arena, Malmö Live, Dalhalla, Sofiero and one or two per city); the Nordic arenas
 - [ ] 17. Look for more sources now and then: venues, schools, festivals and ticket services in Stockholm (and Gothenburg) that the family would want, each checked for an API, terms and `robots.txt` before it is added as in step 16

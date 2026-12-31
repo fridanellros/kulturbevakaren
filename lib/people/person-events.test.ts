@@ -110,6 +110,7 @@ describe("getPersonEvents", () => {
           url: "https://example.com/landgren",
           ticketUrl: null,
           date: "2027-01-20",
+          isNew: true,
           why: "Följer Nils Landgren",
           oneLiner: null,
           textBy: null,
@@ -394,5 +395,43 @@ describe("new events", () => {
     );
     await updateMatches(db, later);
     expect(await count()).toBe(1);
+  });
+
+  it("keeps as new what was new at the latest visit with news, until a fetch brings more", async () => {
+    const newTitles = async (at: Date) => {
+      const view = await getPersonEvents(db, "u1", personId, at);
+      return [
+        ...(view?.follows ?? []),
+        ...(view?.interests ?? []),
+        ...(view?.elsewhere ?? []),
+      ]
+        .filter((card) => card.isNew)
+        .map((card) => card.title)
+        .sort();
+    };
+    const everything = await newTitles(now);
+    // The first visit: everything is new, and stays so on the next visits.
+    expect(everything).toHaveLength(3);
+    await markEventsViewed(db, "u1", personId, now);
+    expect(await newTitles(now)).toEqual(everything);
+    await markEventsViewed(db, "u1", personId, now);
+    expect(await newTitles(now)).toEqual(everything);
+
+    // A fetch brings one more: now only that one, also after the visit.
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "ny",
+          title: "Nils Landgren igen",
+          endDate: "2027-02-01",
+        }),
+      ],
+      later,
+    );
+    await updateMatches(db, later);
+    expect(await newTitles(later)).toEqual(["Nils Landgren igen"]);
+    await markEventsViewed(db, "u1", personId, later);
+    expect(await newTitles(later)).toEqual(["Nils Landgren igen"]);
   });
 });

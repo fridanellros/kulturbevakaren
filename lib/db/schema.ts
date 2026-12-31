@@ -215,6 +215,11 @@ export const people = pgTable(
     updatedAt: updated(),
     /** When the user last opened the person's events; newer matches are "new". */
     eventsViewedAt: timestamp({ withTimezone: true }),
+    /**
+     * Matches first seen after this were new at the latest visit that brought
+     * news: the "Nya" tab. Null before the first such visit (everything is new).
+     */
+    newSince: timestamp({ withTimezone: true }),
     /** For age limits: compared with an event's minimum age in its year. */
     birthYear: integer(),
     /** The region whose events the person wants ("stockholm"). */

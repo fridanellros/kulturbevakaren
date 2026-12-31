@@ -38,7 +38,7 @@ export default async function PersonEventsPage({
   return (
     <PersonEvents
       view={view}
-      tab={visa === "sparade" ? "sparade" : "alla"}
+      tab={visa === "sparade" || visa === "nya" ? visa : "alla"}
       toggleSaved={toggleSavedAction}
       markViewed={markViewedAction}
     />

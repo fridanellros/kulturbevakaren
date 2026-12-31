@@ -507,6 +507,17 @@ textarea {
   font-size: 15px;
 }
 
+.new-badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
 .event-tickets {
   margin-top: 2px;
   font-size: 13px;

@@ -1,0 +1,170 @@
+[
+  {
+    "id": 85965,
+    "link": "https://www.modernamuseet.se/sv/stockholm/utstallningar/remedios-varo/",
+    "title": {
+      "rendered": "Remedios Varo"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": "<p>Exempeltext: drömska målningar där vetenskap och magi möts.</p>\n"
+    },
+    "acf": {
+      "dates": {
+        "start_date": "20270220",
+        "end_date": "20270509"
+      }
+    },
+    "date_range": "20.2–9.5 2027",
+    "parent_title": ""
+  },
+  {
+    "id": 20903,
+    "link": "https://www.modernamuseet.se/sv/stockholm/utstallningar/monir-shahroudy-farmanfarmaian/",
+    "title": {
+      "rendered": "Monir Shahroudy Farmanfarmaian"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": "20261003",
+        "end_date": "20270228"
+      }
+    },
+    "date_range": "3.10 2026–28.2 2027",
+    "parent_title": ""
+  },
+  {
+    "id": 85835,
+    "link": "https://www.modernamuseet.se/sv/stockholm/utstallningar/aage-gaup-habmet-mahccama/",
+    "title": {
+      "rendered": "Aage Gaup"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": null,
+        "end_date": null
+      }
+    },
+    "date_range": "",
+    "parent_title": ""
+  },
+  {
+    "id": 28930,
+    "link": "https://www.modernamuseet.se/sv/stockholm/utstallningar/brassai/text-av-curator/",
+    "title": {
+      "rendered": "Text av curator"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": null,
+        "end_date": null
+      }
+    },
+    "date_range": "",
+    "parent_title": "Brassaï"
+  },
+  {
+    "id": 20901,
+    "link": "https://www.modernamuseet.se/sv/stockholm/utstallningar/brassai/",
+    "title": {
+      "rendered": "Brassaï"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": "20260328",
+        "end_date": "20261004"
+      }
+    },
+    "date_range": "28.3–4.10 2026",
+    "parent_title": ""
+  },
+  {
+    "id": 20896,
+    "link": "https://www.modernamuseet.se/sv/stockholm/utstallningar/svensk-efterkrigstid-moderna-museets-samling/",
+    "title": {
+      "rendered": "Blir du lönsam, lille vän?"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": "20260613",
+        "end_date": "20280827"
+      }
+    },
+    "date_range": "13.6 2026–27.8 2028",
+    "parent_title": ""
+  },
+  {
+    "id": 86030,
+    "link": "https://www.modernamuseet.se/en/stockholm/exhibitions/olafur-eliasson/artist-talk-olafur-eliasson-timothy-morton/",
+    "title": {
+      "rendered": "Olafur Eliasson &amp; Timothy Morton"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": "20151002",
+        "end_date": "20151002"
+      }
+    },
+    "date_range": "2.10 2015",
+    "parent_title": "Olafur Eliasson"
+  },
+  {
+    "id": 86415,
+    "link": "https://www.modernamuseet.se/sv/malmo/utstallningar/portia-zvavahera/",
+    "title": {
+      "rendered": "Portia Zvavahera"
+    },
+    "content": {
+      "rendered": ""
+    },
+    "excerpt": {
+      "rendered": ""
+    },
+    "acf": {
+      "dates": {
+        "start_date": "20270514",
+        "end_date": "20271003"
+      }
+    },
+    "date_range": "14.5–3.10 2027",
+    "parent_title": ""
+  }
+]

@@ -37,6 +37,7 @@ describe("GET /api/health", () => {
         folkoperan: "enabled",
         dramaten: "enabled",
         liljevalchs: "enabled",
+        "moderna-museet": "enabled",
       },
       signIn:
         "disabled: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, BETTER_AUTH_URL, ALLOWED_EMAILS missing",

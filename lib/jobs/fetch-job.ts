@@ -68,6 +68,8 @@ export interface FetchJobOptions {
   /** Writes a one-liner for each new matched event; none without it. */
   model?: LanguageModel | null;
   now?: () => Date;
+  /** How many sources are read at a time; each site still gets one request at a time. */
+  parallel?: number;
 }
 
 /**
@@ -79,7 +81,13 @@ export interface FetchJobOptions {
  */
 export async function runFetchJob(
   db: Db,
-  { sources, criteria, model = null, now = () => new Date() }: FetchJobOptions,
+  {
+    sources,
+    criteria,
+    model = null,
+    now = () => new Date(),
+    parallel = 4,
+  }: FetchJobOptions,
 ): Promise<FetchJobResult> {
   // An advisory lock belongs to one connection, so hold one for the whole run.
   const lockConnection = await db.$client.connect();
@@ -97,6 +105,7 @@ export async function runFetchJob(
         criteria ?? (await criteriaForEveryone(db, now())),
         model,
         now,
+        parallel,
       );
     } finally {
       await lockConnection.query("SELECT pg_advisory_unlock($1)", [
@@ -114,6 +123,7 @@ async function run(
   criteria: SearchCriteria,
   model: LanguageModel | null,
   now: () => Date,
+  parallel: number,
 ): Promise<FetchJobResult> {
   // Every source is in the run from the start, waiting, and each is
   // recorded as it finishes: the home page shows the run's progress.
@@ -138,20 +148,27 @@ async function run(
     .values({ startedAt: now(), status: "running", sources: results })
     .returning({ id: fetchRuns.id });
   if (!created) throw new Error("Could not record the fetch run");
-  const record = async (index: number, result: SourceRunResult) => {
+  // One write at a time, each with everything so far, so the record
+  // never goes back when sources finish together.
+  let writing = Promise.resolve();
+  const record = (index: number, result: SourceRunResult) => {
     results[index] = result;
-    await db
-      .update(fetchRuns)
-      .set({ sources: results })
-      .where(eq(fetchRuns.id, created.id));
+    const snapshot = [...results];
+    writing = writing.then(async () => {
+      await db
+        .update(fetchRuns)
+        .set({ sources: snapshot })
+        .where(eq(fetchRuns.id, created.id));
+    });
+    return writing;
   };
 
   const fingerprint = criteriaFingerprint(criteria);
   const earlier = await earlierRuns(db);
   const matched: CulturalEvent[] = [];
   let unmatched = 0;
-  for (const [index, source] of sources.entries()) {
-    if (source.status === "disabled") continue;
+  const readOne = async (source: ResolvedSource, index: number) => {
+    if (source.status === "disabled") return;
     try {
       const since = source.readsChangesSince
         ? readSince(source.id, fingerprint, earlier, now())
@@ -190,7 +207,8 @@ async function run(
       const error = cause instanceof Error ? cause.message : String(cause);
       await record(index, { id: source.id, status: "failed", error });
     }
-  }
+  };
+  await inParallel(sources, parallel, readOne);
 
   // Ageing only depends on the date, so it runs even if sources failed.
   const deleted =
@@ -278,4 +296,22 @@ function readSince(
     return null;
   }
   return reads[0]?.startedAt ?? null;
+}
+
+/** Calls `work` on every item, at most `limit` at a time. */
+async function inParallel<T>(
+  items: T[],
+  limit: number,
+  work: (item: T, index: number) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      await work(items[index] as T, index);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker),
+  );
 }

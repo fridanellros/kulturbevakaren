@@ -1,0 +1,265 @@
+import type { SearchCriteria } from "@/lib/events/criteria";
+import { wantedTypes } from "@/lib/events/criteria";
+import { stockholmDateTime, stockholmToday } from "@/lib/events/dates";
+import type { CulturalEvent, EventType } from "@/lib/events/types";
+import type { Source, SourceContext } from "./registry";
+import { decodeHtml, htmlToText } from "./html";
+import { type Fetch, getJson, getText, type HttpOptions } from "./http";
+import { schemaOrgEvents } from "./schema-org";
+import { isTicketSeller } from "./tickets";
+import { writtenDates } from "./written-dates";
+
+/**
+ * A venue read by the general venue source: settings instead of code. Its
+ * event pages are found in lists (by a link pattern) or a WordPress type, and
+ * each page is read for its schema.org events, else for the dates written
+ * under its heading.
+ */
+export interface Venue {
+  /** The source's id, stored with each event. */
+  id: string;
+  name: string;
+  city: string;
+  /** The stage, when it is not the venue's name. */
+  venueName?: string;
+  /** The site's origin, https://… without a slash at the end. */
+  site: string;
+  links:
+    | {
+        /** Paths of the pages that link to the events. */
+        lists: string[];
+        /** What a link to an event's page looks like (a path or a full URL). */
+        pattern: RegExp;
+      }
+    | {
+        /** A WordPress type whose items are the events ("konsert"). */
+        wordpress: string;
+      };
+  /** The types of everything it has. */
+  types: EventType[];
+  /** Titles or links to leave out (sport, conferences). */
+  skip?: RegExp;
+  /** At most this many event pages a run, in the order listed. */
+  maxPages?: number;
+}
+
+/** What is kept of a page between runs: facts only, never the venue's text. */
+interface PageFacts {
+  title: string;
+  /** Days (YYYY-MM-DD) or date-times with offset. */
+  starts: string[];
+  end: string | null;
+  ticketUrl: string | null;
+}
+
+interface Link {
+  url: string;
+  /** When the page last changed, if the site says; then it is cached. */
+  lastmod: string | null;
+}
+
+/**
+ * Fetches a venue's events: its lists or WordPress type for links, then each
+ * page, one at a time with a pause. A page the site says is unchanged is not
+ * read again (its facts are in the page cache); the venue's text then goes to
+ * no one-liner. One entry per page, with its performances. Fails clearly when
+ * nothing is listed or no page has dates: the site has probably changed.
+ */
+export async function fetchVenueEvents(
+  venue: Venue,
+  criteria: SearchCriteria,
+  context: SourceContext,
+  fetchFn: Fetch = fetch,
+  {
+    pauseMs = 500,
+    today = stockholmToday(new Date()),
+    ...options
+  }: Omit<HttpOptions, "fetchFn"> & { pauseMs?: number; today?: string } = {},
+): Promise<CulturalEvent[]> {
+  const wanted = wantedTypes(criteria);
+  if (
+    criteria.follows.length === 0 &&
+    !venue.types.some((type) => wanted.includes(type))
+  ) {
+    return [];
+  }
+  const http = { ...options, fetchFn };
+
+  const links = (await findLinks(venue, http))
+    .filter((link) => !venue.skip?.test(link.url))
+    .slice(0, venue.maxPages ?? 60);
+  if (links.length === 0) throw new Error(`${venue.name}: no events listed`);
+
+  const events: CulturalEvent[] = [];
+  let dated = 0;
+  for (const link of links) {
+    const cached = link.lastmod ? await context.pages.get(link.url) : null;
+    let facts: PageFacts;
+    let text = "";
+    if (cached && cached.lastmod === link.lastmod) {
+      facts = cached.facts as PageFacts;
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+      const page = readPage(await getText(venue.name, link.url, http), today);
+      facts = page.facts;
+      text = page.text;
+      if (link.lastmod) await context.pages.set(link.url, link.lastmod, facts);
+    }
+    if (facts.starts.length === 0) continue;
+    dated++;
+    if (!facts.title || venue.skip?.test(facts.title)) continue;
+
+    const days = facts.starts.map((start) => start.slice(0, 10)).sort();
+    const start = days[0] as string;
+    const end = [facts.end ?? "", days.at(-1) as string].sort().at(-1)!;
+    if (end < criteria.from) continue;
+    events.push({
+      source: venue.id,
+      externalId: new URL(link.url).pathname.replace(/^\/|\/$/g, ""),
+      title: facts.title,
+      description: "",
+      venueName: venue.venueName ?? venue.name,
+      city: venue.city,
+      startDate: start,
+      endDate: end,
+      url: link.url,
+      ticketUrl: facts.ticketUrl,
+      types: venue.types,
+      performances: facts.starts.filter((s) => s.includes("T")).sort(),
+      ...(text ? { sourceText: text } : {}),
+    });
+  }
+  if (dated === 0) throw new Error(`${venue.name}: no dates on any page`);
+  if (links.some((link) => link.lastmod))
+    await context.pages.keepOnly(links.map((link) => link.url));
+  return events;
+}
+
+async function findLinks(venue: Venue, http: HttpOptions): Promise<Link[]> {
+  const found: Link[] = [];
+  const add = (href: string, lastmod: string | null) => {
+    const url = new URL(decodeHtml(href), venue.site);
+    if (url.origin !== new URL(venue.site).origin) return;
+    url.hash = "";
+    url.search = "";
+    const clean = url.href.replace(/\/$/, "");
+    if (!found.some((link) => link.url === clean))
+      found.push({ url: clean, lastmod });
+  };
+
+  if ("wordpress" in venue.links) {
+    for (let page = 1; page <= 10; page++) {
+      const items = await getJson(
+        venue.name,
+        `${venue.site}/wp-json/wp/v2/${venue.links.wordpress}?per_page=100&page=${page}&_fields=link,modified`,
+        http,
+      );
+      if (!Array.isArray(items))
+        throw new Error(`${venue.name}: unexpected list`);
+      for (const item of items as { link?: unknown; modified?: unknown }[])
+        if (typeof item.link === "string")
+          add(
+            item.link,
+            typeof item.modified === "string" ? item.modified : null,
+          );
+      if (items.length < 100) break;
+    }
+    return found;
+  }
+
+  const pattern = new RegExp(
+    String.raw`href=["']((?:https?:\/\/[^"'/]+)?(?:${venue.links.pattern.source})\/?)["']`,
+    "gi",
+  );
+  for (const list of venue.links.lists) {
+    const html = await getText(venue.name, `${venue.site}${list}`, http);
+    for (const [, href] of html.matchAll(pattern)) if (href) add(href, null);
+  }
+  return found;
+}
+
+/** A page's facts and the venue's text: its schema.org events, else its heading and the dates under it. */
+function readPage(
+  html: string,
+  today: string,
+): { facts: PageFacts; text: string } {
+  const ticketUrl =
+    [...html.matchAll(/href=["'](https?:\/\/[^"']+)["']/gi)]
+      .map(([, href]) => decodeHtml(href ?? ""))
+      .find(isTicketSeller) ?? null;
+  const meta = (name: string) =>
+    new RegExp(
+      `<meta[^>]+(?:name|property)=["']${name}["'][^>]+content=["']([^"']*)["']`,
+      "i",
+    ).exec(html)?.[1];
+
+  const found = schemaOrgEvents(html);
+  if (found.length > 0) {
+    const starts = found
+      .map((event) => inStockholm(event.startDate))
+      .filter((start): start is string => start !== null);
+    const ends = found
+      .map((event) => (event.endDate ? inStockholm(event.endDate) : null))
+      .filter((end): end is string => end !== null)
+      .map((end) => end.slice(0, 10))
+      .sort();
+    return {
+      facts: {
+        title: found[0]!.name,
+        starts: [...new Set(starts)],
+        end: ends.at(-1) ?? null,
+        ticketUrl,
+      },
+      text: found.find((event) => event.description)?.description ?? "",
+    };
+  }
+
+  const heading = /<h1[^>]*>([\s\S]*?)<\/h1>([\s\S]*)/i.exec(html);
+  const title = heading ? htmlToText(heading[1] ?? "", 200) : "";
+  const after = (heading?.[2] ?? "").split(/<\/main>/i)[0] ?? "";
+  return {
+    facts: {
+      title,
+      starts: writtenDates(htmlToText(after, 600), today),
+      end: null,
+      ticketUrl,
+    },
+    text: decodeHtml(meta("og:description") ?? meta("description") ?? ""),
+  };
+}
+
+/**
+ * A schema.org date or date-time as a day, or as a date-time with Stockholm's
+ * offset. Midnight UTC is how some sites write a plain date.
+ */
+function inStockholm(value: string): string | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  if (/^\d{4}-\d{2}-\d{2}T00:00(:00(\.0+)?)?Z$/.test(value))
+    return value.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value))
+    return stockholmDateTime(value);
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) return null;
+  const local = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Stockholm",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(time));
+  return stockholmDateTime(local);
+}
+
+/** A registry entry for a venue read by the general venue source. */
+export function venueSource(venue: Venue, region: string): Source {
+  return {
+    id: venue.id,
+    name: venue.name,
+    region,
+    requiredSettings: [],
+    fetchEvents: (_settings, criteria, _since, context) =>
+      fetchVenueEvents(venue, criteria, context),
+  };
+}

@@ -300,6 +300,7 @@ describe("runFetchJob", () => {
       criteria: anyTheatre,
       sources: [watching("one"), watching("two"), watching("three")],
       now,
+      parallel: 1,
     });
 
     expect(seen).toEqual([
@@ -307,6 +308,32 @@ describe("runFetchJob", () => {
       ["succeeded", "waiting", "waiting"],
       ["succeeded", "succeeded", "waiting"],
     ]);
+  });
+
+  it("reads a few sources at a time, and keeps them in order in the run", async () => {
+    let going = 0;
+    let most = 0;
+    const slow = (id: string) =>
+      source(id, async () => {
+        going++;
+        most = Math.max(most, going);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        going--;
+        return [makeEvent({ source: id, externalId: id })];
+      });
+
+    const result = await runFetchJob(db, {
+      criteria: anyTheatre,
+      sources: ["a", "b", "c", "d", "e"].map(slow),
+      now,
+      parallel: 2,
+    });
+
+    expect(most).toBe(2);
+    expect(
+      result.status === "skipped" ? [] : result.sources.map((s) => s.id),
+    ).toEqual(["a", "b", "c", "d", "e"]);
+    expect(await storedIds()).toEqual(["a", "b", "c", "d", "e"]);
   });
 
   it("keeps going when one source fails, and records it as partial", async () => {

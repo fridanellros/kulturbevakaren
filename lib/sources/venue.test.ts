@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import { memoryPageCache } from "./page-cache";
 import { fetchVenueEvents, type Venue, venueSource } from "./venue";
@@ -25,9 +26,22 @@ const pages: Record<string, string> = {
   [`${SITE}/konsert/exempelkoren`]: sample("exempelkoren.html"),
 };
 
+// A sitemap index that points to a gzipped sitemap, as Sitevision sites have.
+const sitemapIndex = `<?xml version="1.0"?><sitemapindex><sitemap><loc>${SITE}/sitemap1.xml.gz</loc></sitemap></sitemapindex>`;
+const sitemap = `<?xml version="1.0"?><urlset>
+<url><loc>${SITE}/om-oss</loc><lastmod>2026-11-01T10:00:00+01:00</lastmod></url>
+<url>
+  <lastmod>2026-12-20T10:00:00+01:00</lastmod>
+  <loc>${SITE}/evenemang/exempelkoren</loc>
+</url>
+</urlset>`;
+
 function fakeFetch(asked: string[] = []) {
   return async (url: string): Promise<Response> => {
     asked.push(url);
+    if (url === `${SITE}/sitemapindex.xml`) return new Response(sitemapIndex);
+    if (url === `${SITE}/sitemap1.xml.gz`)
+      return new Response(gzipSync(sitemap));
     const page = pages[url];
     if (page === undefined) return new Response("Not found", { status: 404 });
     return new Response(page);
@@ -148,6 +162,43 @@ describe("fetchVenueEvents", () => {
     ).toEqual(["Exempelbandet", "Exempelkören & vänner"]);
   });
 
+  it("takes the links from a sitemap, also an index of gzipped ones, with when each page changed", async () => {
+    const venue: Venue = {
+      ...arena,
+      links: {
+        sitemap: "/sitemapindex.xml",
+        pattern: /\/evenemang\/[a-z0-9-]+/,
+      },
+    };
+    const cache = memoryPageCache();
+    const asked: string[] = [];
+
+    expect(
+      (await read(venue, concerts(), asked, cache)).map((e) => e.title),
+    ).toEqual(["Exempelkören & vänner"]);
+    expect(asked).toEqual([
+      `${SITE}/sitemapindex.xml`,
+      `${SITE}/sitemap1.xml.gz`,
+      `${SITE}/evenemang/exempelkoren`,
+    ]);
+    asked.length = 0;
+    await read(venue, concerts(), asked, cache);
+    expect(asked).not.toContain(`${SITE}/evenemang/exempelkoren`);
+  });
+
+  it("marks the events for the model to read their types, when the venue cannot tell them", async () => {
+    const venue: Venue = {
+      ...arena,
+      types: ["concert", "theatre"],
+      typesFromText: true,
+    };
+
+    expect((await read(venue))[0]).toMatchObject({
+      types: ["concert", "theatre"],
+      typesFromText: true,
+    });
+  });
+
   it("gives the types of a kind of link, when the venue says", async () => {
     const venue: Venue = {
       ...arena,
@@ -158,6 +209,13 @@ describe("fetchVenueEvents", () => {
       ["concert"],
       ["stand-up"],
     ]);
+  });
+
+  it("hands the text under the heading to the one-liner when the page has no description", async () => {
+    const venue: Venue = { ...arena, skip: undefined };
+
+    const cup = (await read(venue)).find((e) => e.title === "Innebandycupen");
+    expect(cup?.sourceText).toBe("3 januari 2027, 19:30");
   });
 
   it("skips what the venue says to skip, and what has ended", async () => {

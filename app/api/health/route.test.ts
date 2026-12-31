@@ -48,6 +48,7 @@ describe("GET /api/health", () => {
         pustervik: "enabled",
         "goteborgs-symfoniker": "enabled",
         "got-event": "enabled",
+        "visit-kungsbacka": "enabled",
         "malmo-live": "enabled",
         dalhalla: "enabled",
         "unity-arena": "enabled",

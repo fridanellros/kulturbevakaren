@@ -98,6 +98,26 @@ describe("getPersonSettings and updatePersonSettings", () => {
     expect(await getPersonSettings(db, "u2", personId)).toBeNull();
   });
 
+  it("saves a birth year", async () => {
+    await updatePersonSettings(
+      db,
+      "u1",
+      personId,
+      {
+        name: "Liv",
+        giftDate: null,
+        freeText: "",
+        follows: [],
+        birthYear: 2016,
+        followsElsewhere: false,
+      },
+      new Date("2027-01-06T09:00:00Z"),
+    );
+
+    const [row] = await db.select().from(people);
+    expect(row?.birthYear).toBe(2016);
+  });
+
   it("saves the settings, with interests read from the free text", async () => {
     const later = new Date("2027-01-06T09:00:00Z");
     expect(

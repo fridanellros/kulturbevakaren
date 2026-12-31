@@ -122,7 +122,9 @@ export function matchReasons(
     event.region != null &&
     event.region !== criteria.region;
   if (outside && !criteria.elsewhere) return [];
-  const where = outside ? { elsewhere: event.city ?? event.region ?? "" } : {};
+  const where = outside
+    ? { elsewhere: event.city ?? placeName(event.region ?? "") }
+    : {};
 
   const title = lower(event.title);
   const text = `${title} ${lower(event.description)}`;
@@ -150,4 +152,17 @@ export function matchReasons(
       )
       .map(({ label }) => ({ kind: "interest" as const, label })),
   ];
+}
+
+/** A region's id as a place in a sentence: "sverige" as "Sverige". */
+const REGION_NAMES: Record<string, string> = {
+  stockholm: "Stor-Stockholm",
+  sverige: "Sverige",
+  norden: "Norden",
+};
+
+function placeName(region: string): string {
+  return Object.hasOwn(REGION_NAMES, region)
+    ? (REGION_NAMES[region] as string)
+    : region.charAt(0).toUpperCase() + region.slice(1);
 }

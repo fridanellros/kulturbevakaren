@@ -142,7 +142,7 @@ async function run(
       });
       const matches = fetched
         .map((event) =>
-          event.region === undefined && source.region
+          event.region == null && source.region
             ? { ...event, region: source.region }
             : event,
         )

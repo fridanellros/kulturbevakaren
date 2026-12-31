@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { inject } from "vitest";
 import { GET } from "./route";
+import { SOURCES } from "@/lib/sources/registry";
 
 describe("GET /api/health", () => {
   beforeEach(() => {
@@ -97,16 +98,19 @@ describe("GET /api/health", () => {
     const response = await GET();
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      status: "ok",
-      sources: {
-        "visit-stockholm": "disabled: in DISABLED_SOURCES",
-        fasching: "enabled",
-        folkoperan: "enabled",
-        dramaten: "enabled",
-        liljevalchs: "enabled",
-      },
-    });
+    const body = await response.json();
+    expect(body.status).toBe("ok");
+    // Every source in the registry, so a new one cannot be forgotten here.
+    expect(body.sources).toEqual(
+      Object.fromEntries(
+        SOURCES.map(({ id }) => [
+          id,
+          id === "visit-stockholm"
+            ? "disabled: in DISABLED_SOURCES"
+            : "enabled",
+        ]),
+      ),
+    );
   });
 
   it("answers 503 and names the problem when a required setting is missing", async () => {

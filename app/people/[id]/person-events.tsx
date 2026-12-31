@@ -108,6 +108,8 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
                   <p className="muted">
                     t.o.m. {Number(card.until.slice(8, 10))}{" "}
                     {MONTHS[Number(card.until.slice(5, 7)) - 1]}
+                    {card.until.slice(0, 4) !== card.date.slice(0, 4) &&
+                      ` ${card.until.slice(0, 4)}`}
                   </p>
                 )}
                 {card.oneLiner && (

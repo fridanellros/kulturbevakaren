@@ -108,6 +108,31 @@ describe("getPersonEvents", () => {
     });
   });
 
+  it("marks a follow match when the person is younger than the age limit, and drops the interest match", async () => {
+    await db
+      .update(people)
+      .set({ birthYear: 2016 })
+      .where(eq(people.id, personId));
+    await db
+      .update(events)
+      .set({ minAge: 18 })
+      .where(eq(events.title, "Nils Landgren Funk Unit"));
+    await db
+      .update(events)
+      .set({ minAge: 13 })
+      .where(eq(events.title, "Barnens balett"));
+    await updateMatches(db, now);
+
+    const shown = await getPersonEvents(db, "u1", personId, now);
+
+    expect(shown?.follows.map(({ why }) => why)).toEqual([
+      "Följer Nils Landgren (från 18 år)",
+    ]);
+    expect(shown?.interests.map(({ title }) => title)).toEqual([
+      "Barnteater i stan",
+    ]);
+  });
+
   it("says what the search is based on: the interests the types allow, and the reading", async () => {
     await db
       .update(people)

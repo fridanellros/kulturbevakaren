@@ -29,7 +29,20 @@ export const OneLinerSchema = z.object({
   oneLiner: z
     .string()
     .describe("One sentence in Swedish, or empty if the text says too little."),
+  minAge: z
+    .number()
+    .int()
+    .nullable()
+    .describe(
+      "The lowest age allowed in, when the text gives an age limit (18 år, åldersgräns 20, från 7 år); null when it does not.",
+    ),
 });
+
+/** What is stored from the one-liner task. */
+export interface OneLiner {
+  oneLiner: string | null;
+  minAge: number | null;
+}
 
 /** What the one-liner is written from. The text is read, never stored. */
 export interface OneLinerInput {
@@ -94,13 +107,14 @@ export function interpretTask(
 /** One sentence in our own words, or null when the text says too little. */
 export function oneLinerTask(
   event: OneLinerInput,
-): Task<z.infer<typeof OneLinerSchema>, string | null> {
+): Task<z.infer<typeof OneLinerSchema>, OneLiner> {
   return {
     name: "one-liner",
     system: [
       "You write one sentence in Swedish, at most 20 words, that tells a reader what a cultural event is, so they can decide whether to read more on the venue's page.",
       "Write in your own words: do not copy phrases from the text. Use only facts in the text; do not invent anything.",
       "Do not repeat the title, venue or dates. If the text says nothing more than the title and the type, answer with an empty string.",
+      "Also give minAge: the lowest age allowed in, only when the text states an age limit or a lowest age (18 år, åldersgräns 20, från 7 år, 18+). A recommendation for an audience (för hela familjen, passar barn) is not a limit: then null.",
     ].join("\n"),
     prompt: [
       `Titel: ${event.title}`,
@@ -109,6 +123,9 @@ export function oneLinerTask(
       `Text: ${event.text.trim() || "(ingen)"}`,
     ].join("\n"),
     schema: OneLinerSchema,
-    finish: ({ oneLiner }) => oneLiner.trim() || null,
+    finish: ({ oneLiner, minAge }) => ({
+      oneLiner: oneLiner.trim() || null,
+      minAge: minAge !== null && minAge > 0 && minAge < 100 ? minAge : null,
+    }),
   };
 }

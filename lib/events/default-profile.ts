@@ -19,4 +19,5 @@ export const DEFAULT_INTERESTS: Interest[] = [
 export const PERSON_TEMPLATE = {
   follows: DEFAULT_FOLLOWS,
   freeText: DEFAULT_INTERESTS.map((interest) => interest.label).join(", "),
+  birthYear: null,
 };

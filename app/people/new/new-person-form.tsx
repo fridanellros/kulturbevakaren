@@ -78,6 +78,24 @@ export function NewPersonForm({ createPerson, languageModel = false }: Props) {
           />
           {error("name")}
         </div>
+        <div className="field">
+          <label htmlFor="birthYear">Födelseår (frivilligt)</label>
+          <input
+            id="birthYear"
+            name="birthYear"
+            inputMode="numeric"
+            pattern="[0-9]{4}"
+            maxLength={4}
+            defaultValue={values.birthYear}
+            {...errorProps("birthYear")}
+          />
+          {error("birthYear") ?? (
+            <span className="hint">
+              Evenemang med högre åldersgräns visas bara för dem personen
+              följer, och märks då.
+            </span>
+          )}
+        </div>
         <div className="panel">
           <label className="switch-row">
             Jag letar efter en present

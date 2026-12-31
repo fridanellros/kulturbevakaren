@@ -24,6 +24,19 @@ describe("NewPersonForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks for an optional birth year, for age limits", () => {
+    render(<NewPersonForm createPerson={never} />);
+
+    const year = screen.getByLabelText("Födelseår (frivilligt)");
+    expect(year).not.toBeRequired();
+    expect(year).toHaveAttribute("name", "birthYear");
+    expect(
+      screen.getByText(
+        "Evenemang med högre åldersgräns visas bara för dem personen följer, och märks då.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("explains how the free text is read, and what empty text gives", () => {
     render(<NewPersonForm createPerson={never} />);
 

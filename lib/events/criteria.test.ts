@@ -272,3 +272,56 @@ describe("matchReasons: avoids", () => {
     ).toEqual([{ kind: "follows", label: "Nils Landgren" }]);
   });
 });
+
+describe("matchReasons with an age limit", () => {
+  const liv: SearchCriteria = {
+    ...nothing,
+    follows: ["Laleh"],
+    interests: [{ label: "konserter", types: ["concert"], words: [] }],
+    birthYear: 2016,
+  };
+  const concert = (minAge: number | null, startDate = "2027-03-01") =>
+    makeEvent({
+      title: "Laleh",
+      types: ["concert"],
+      startDate,
+      endDate: startDate,
+      minAge,
+    });
+
+  it("shows a followed artist's event to someone too young, marked with the limit, but no interest match", () => {
+    expect(matchReasons(concert(18), liv)).toEqual([
+      { kind: "follows", label: "Laleh", ageLimit: 18 },
+    ]);
+  });
+
+  it("matches as usual when the person is old enough on the day, or the limit or birth year is unknown", () => {
+    const both = [
+      { kind: "follows", label: "Laleh" },
+      { kind: "interest", label: "konserter" },
+    ];
+    // Born 2016: 11 in 2027.
+    expect(matchReasons(concert(11), liv)).toEqual(both);
+    expect(matchReasons(concert(null), liv)).toEqual(both);
+    expect(matchReasons(concert(18), { ...liv, birthYear: undefined })).toEqual(
+      both,
+    );
+  });
+
+  it("counts the age from the first day searched, for something already running", () => {
+    const running = makeEvent({
+      title: "Laleh",
+      types: ["concert"],
+      startDate: "2026-01-01",
+      endDate: "2029-12-31",
+      minAge: 12,
+    });
+
+    expect(matchReasons(running, { ...liv, from: "2028-06-01" })).toHaveLength(
+      2,
+    );
+    expect(matchReasons(running, { ...liv, from: "2027-06-01" })).toEqual([
+      { kind: "follows", label: "Laleh", ageLimit: 12 },
+    ]);
+  });
+});

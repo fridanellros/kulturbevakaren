@@ -71,6 +71,13 @@
       "when": 1798635835115,
       "tag": "0009_add_people_is_self",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798663644343,
+      "tag": "0010_add_age_limits",
+      "breakpoints": true
     }
   ]
 }

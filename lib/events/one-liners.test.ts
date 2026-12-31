@@ -28,6 +28,7 @@ describe("writeOneLiners", () => {
     await upsertEvents(db, [event], monday);
     const { model, prompts } = fakeModel({
       oneLiner: "Kort familjepjäs på knappt en timme.",
+      minAge: null,
     });
 
     const result = await writeOneLiners(db, model, [event]);
@@ -45,17 +46,34 @@ describe("writeOneLiners", () => {
   it("asks nothing without the source's text, even when the event has a description (such as Dramaten's categories)", async () => {
     const event = makeEvent({ description: "Barn & unga" });
     await upsertEvents(db, [event], monday);
-    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+    const { model, prompts } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+    });
 
     await writeOneLiners(db, model, [event]);
 
     expect(prompts).toHaveLength(0);
   });
 
+  it("stores the age limit the text gives, with the one-liner", async () => {
+    const event = makeEvent({ sourceText: "Exempeltext. Åldersgräns 18 år." });
+    await upsertEvents(db, [event], monday);
+    const { model } = fakeModel({ oneLiner: "En mening.", minAge: 18 });
+
+    await writeOneLiners(db, model, [event]);
+
+    const [row] = await db.select({ minAge: events.minAge }).from(events);
+    expect(row?.minAge).toBe(18);
+  });
+
   it("asks again only when the text has changed", async () => {
     const event = makeEvent({ sourceText: "Första texten." });
     await upsertEvents(db, [event], monday);
-    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+    const { model, prompts } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+    });
 
     await writeOneLiners(db, model, [event]);
     expect(await writeOneLiners(db, model, [event])).toEqual({
@@ -72,7 +90,10 @@ describe("writeOneLiners", () => {
   it("asks nothing for an event without text, or one that is no longer stored", async () => {
     const empty = makeEvent({ externalId: "empty", sourceText: " " });
     await upsertEvents(db, [empty], monday);
-    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+    const { model, prompts } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+    });
 
     await writeOneLiners(db, model, [
       empty,
@@ -85,7 +106,7 @@ describe("writeOneLiners", () => {
   it("remembers that a text said too little, so it is not asked again", async () => {
     const event = makeEvent({ sourceText: "Kort." });
     await upsertEvents(db, [event], monday);
-    const { model, prompts } = fakeModel({ oneLiner: "" });
+    const { model, prompts } = fakeModel({ oneLiner: "", minAge: null });
 
     await writeOneLiners(db, model, [event]);
     await writeOneLiners(db, model, [event]);
@@ -104,7 +125,7 @@ describe("writeOneLiners", () => {
     const failing = fakeModel((prompt) =>
       prompt.includes("misslyckas")
         ? new Error("overloaded")
-        : { oneLiner: "En mening." },
+        : { oneLiner: "En mening.", minAge: null },
     );
 
     expect(await writeOneLiners(db, failing.model, items)).toEqual({
@@ -114,7 +135,7 @@ describe("writeOneLiners", () => {
     expect(String(warn.mock.calls)).not.toContain("misslyckas");
     warn.mockRestore();
 
-    const working = fakeModel({ oneLiner: "Nu gick det." });
+    const working = fakeModel({ oneLiner: "Nu gick det.", minAge: null });
     await writeOneLiners(db, working.model, items);
     expect(working.prompts).toHaveLength(1);
     expect(await stored()).toMatchObject([
@@ -128,7 +149,10 @@ describe("writeOneLiners", () => {
       makeEvent({ externalId: id, sourceText: `Text ${id}.` }),
     );
     await upsertEvents(db, items, monday);
-    const { model, prompts } = fakeModel({ oneLiner: "En mening." });
+    const { model, prompts } = fakeModel({
+      oneLiner: "En mening.",
+      minAge: null,
+    });
 
     expect(await writeOneLiners(db, model, items, { limit: 2 })).toEqual({
       written: 2,
@@ -142,9 +166,11 @@ describe("writeOneLiners", () => {
   it("keeps a written one-liner when the event is stored again", async () => {
     const event = makeEvent({ sourceText: "Text." });
     await upsertEvents(db, [event], monday);
-    await writeOneLiners(db, fakeModel({ oneLiner: "En mening." }).model, [
-      event,
-    ]);
+    await writeOneLiners(
+      db,
+      fakeModel({ oneLiner: "En mening.", minAge: null }).model,
+      [event],
+    );
 
     await upsertEvents(db, [{ ...event, title: "Ny titel" }], monday);
 

@@ -40,4 +40,9 @@ export interface CulturalEvent {
    * source has no text. Visit Stockholm hands over its description (CC BY).
    */
   sourceText?: string;
+  /**
+   * The lowest age allowed in, when the venue's text gives one (18 år,
+   * åldersgräns 20): read by the language model with the one-liner.
+   */
+  minAge?: number | null;
 }

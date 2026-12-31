@@ -16,6 +16,8 @@ export interface NewPerson {
   freeText: string;
   /** Artists, groups or people, each once. */
   follows: string[];
+  /** For age limits; null when not given. */
+  birthYear: number | null;
 }
 
 export type ParsedPerson =
@@ -54,6 +56,7 @@ export function parseNewPerson(
     giftDate?: unknown;
     freeText?: unknown;
     follows?: unknown[];
+    birthYear?: unknown;
   },
   now: Date,
 ): ParsedPerson {
@@ -75,6 +78,18 @@ export function parseNewPerson(
   if (freeText.length > MAX_FREE_TEXT)
     errors.freeText = `Högst ${MAX_FREE_TEXT} tecken.`;
 
+  const year = text(fields.birthYear);
+  const birthYear = year === "" ? null : Number(year);
+  if (
+    birthYear !== null &&
+    !(
+      /^\d{4}$/.test(year) &&
+      birthYear >= 1900 &&
+      birthYear <= Number(stockholmToday(now).slice(0, 4))
+    )
+  )
+    errors.birthYear = "Skriv ett år, t.ex. 2016.";
+
   const follows: string[] = [];
   const seen = new Set<string>();
   for (const value of fields.follows ?? []) {
@@ -89,7 +104,7 @@ export function parseNewPerson(
 
   return Object.keys(errors).length > 0
     ? { ok: false, errors }
-    : { ok: true, person: { name, giftDate, freeText, follows } };
+    : { ok: true, person: { name, giftDate, freeText, follows, birthYear } };
 }
 
 /** A real calendar day written YYYY-MM-DD (so not 2027-02-30). */
@@ -156,7 +171,13 @@ export async function ensureSelf(
       user.id,
       // The template's follows, but not its interests: barnteater would
       // read the user as a child.
-      { name, giftDate: null, follows: PERSON_TEMPLATE.follows, freeText: "" },
+      {
+        name,
+        giftDate: null,
+        follows: PERSON_TEMPLATE.follows,
+        freeText: "",
+        birthYear: null,
+      },
       now,
       model,
       { isSelf: true },

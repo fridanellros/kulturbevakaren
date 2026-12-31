@@ -19,6 +19,7 @@ export interface PersonSearch {
   giftDate: string | null;
   /** How the free text was read; null for people saved before step 14. */
   reading?: Reading | null;
+  birthYear?: number | null;
 }
 
 /**
@@ -42,6 +43,7 @@ export function personCriteria(
     }),
     from: person.giftDate && person.giftDate > today ? person.giftDate : today,
     avoid: person.reading?.avoid ?? [],
+    birthYear: person.birthYear,
   };
 }
 
@@ -100,7 +102,9 @@ export async function updateMatches(
       title: events.title,
       description: events.description,
       types: events.types,
+      startDate: events.startDate,
       endDate: events.endDate,
+      minAge: events.minAge,
     })
     .from(events);
 

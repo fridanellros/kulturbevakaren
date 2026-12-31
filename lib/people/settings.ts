@@ -35,6 +35,7 @@ export function parsePersonSettings(
     freeText?: unknown;
     follows: unknown[];
     types: unknown[];
+    birthYear?: unknown;
   },
   now: Date,
 ): ParsedSettings {
@@ -70,6 +71,7 @@ export async function getPersonSettings(
       giftDate: people.giftDate,
       freeText: people.freeText,
       follows: people.follows,
+      birthYear: people.birthYear,
       types: people.types,
       interests: people.interests,
       reading: people.reading,

@@ -15,6 +15,7 @@ const person = {
   interests: DEFAULT_INTERESTS,
   reading: { by: "default" as const, avoid: [], age: "", when: "" },
   isSelf: false,
+  birthYear: null,
 };
 
 function show(save = never, remove = async () => {}) {
@@ -61,6 +62,19 @@ describe("SettingsForm", () => {
       "/people/7",
     );
     expect(sent().get("personId")).toBe("7");
+  });
+
+  it("shows the saved birth year", () => {
+    render(
+      <SettingsForm
+        person={{ ...person, birthYear: 2016 }}
+        save={never}
+        remove={async () => {}}
+      />,
+    );
+
+    expect(screen.getByLabelText("Födelseår (frivilligt)")).toHaveValue("2016");
+    expect(sent().get("birthYear")).toBe("2016");
   });
 
   it("adds and removes followed names", () => {

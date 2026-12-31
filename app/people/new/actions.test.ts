@@ -77,6 +77,16 @@ describe("createPersonAction", () => {
     ).toEqual([{ userId: "u1", name: "Mormor" }]);
   });
 
+  it("saves the birth year, for age limits", async () => {
+    await expect(
+      createPersonAction({}, form({ name: "Liv", birthYear: "2016" })),
+    ).rejects.toThrow("redirect to /");
+
+    expect(
+      (await db.select().from(people)).map(({ birthYear }) => birthYear),
+    ).toEqual([2016]);
+  });
+
   it("gives the new person their matches among the stored events at once", async () => {
     await upsertEvents(
       db,

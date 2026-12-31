@@ -25,7 +25,13 @@ const textOf = (event: CulturalEvent) => (event.sourceText ?? "").trim();
 
 /** A short fingerprint of the text: enough to see that it changed, not to read it. */
 const hashOf = (text: string) =>
-  createHash("sha256").update(text).digest("hex").slice(0, 32);
+  createHash("sha256")
+    .update(`${TASK_VERSION}\n${text}`)
+    .digest("hex")
+    .slice(0, 32);
+
+/** Changed when the task asks for more, so every event is asked again once. */
+const TASK_VERSION = "2: minAge";
 
 /**
  * Writes a one-liner for each stored event among `items` that has a text and
@@ -93,7 +99,11 @@ export async function writeOneLiners(
         );
         await db
           .update(events)
-          .set({ oneLiner: value, oneLinerOf: hash })
+          .set({
+            oneLiner: value.oneLiner,
+            minAge: value.minAge,
+            oneLinerOf: hash,
+          })
           .where(eq(events.id, id));
         result.written += 1;
       } catch (cause) {

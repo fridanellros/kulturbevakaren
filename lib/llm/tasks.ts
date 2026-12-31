@@ -39,6 +39,12 @@ export const OneLinerSchema = z.object({
     .describe(
       "The lowest age allowed in, when the text gives an age limit (18 år, åldersgräns 20, från 7 år); null when it does not.",
     ),
+  names: z
+    .array(z.string())
+    .describe(
+      "The performers, groups, composers, conductors, directors and writers the text names, as written; empty if none.",
+    )
+    .default([]),
 });
 
 /** The one-liner's answer when the source cannot tell the event's types. */
@@ -54,6 +60,8 @@ export interface OneLiner {
   minAge: number | null;
   /** Only when asked for (readTypes). */
   types?: (typeof EVENT_TYPES)[number][];
+  /** The people and groups the text names. */
+  names: string[];
 }
 
 /** What the one-liner is written from. The text is read, never stored. */
@@ -129,6 +137,7 @@ export function oneLinerTask(
       "You write one sentence in Swedish, at most 20 words, that tells a reader what a cultural event is, so they can decide whether to read more on the venue's page.",
       "Write in your own words: do not copy phrases from the text. Use only facts in the text; do not invent anything.",
       "Do not repeat the title, venue or dates. If the text says nothing more than the title and the type, answer with an empty string.",
+      "Also give names: every performer, group, composer, conductor, director and writer the text names, each once, as written (full names when the text gives them). A composer named through a work counts (Sibelius femte symfoni gives Sibelius, Griegs pianokonsert gives Grieg). Not venues, places, the works themselves or the organiser.",
       "Also give minAge: the lowest age allowed in, only when the text states an age limit or a lowest age (18 år, åldersgräns 20, från 7 år, 18+). A recommendation for an audience (för hela familjen, passar barn) is not a limit: then null.",
       ...(event.readTypes
         ? [
@@ -147,7 +156,8 @@ export function oneLinerTask(
     schema: (event.readTypes
       ? OneLinerWithTypesSchema
       : OneLinerSchema) as typeof OneLinerWithTypesSchema,
-    finish: ({ oneLiner, minAge, types }) => ({
+    finish: ({ oneLiner, minAge, types, names }) => ({
+      names: [...new Set(names.map((name) => name.trim()).filter(Boolean))],
       oneLiner: oneLiner.trim() || null,
       minAge: minAge !== null && minAge > 0 && minAge < 100 ? minAge : null,
       ...(event.readTypes ? { types: [...new Set(types ?? [])] } : {}),

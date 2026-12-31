@@ -431,3 +431,28 @@ describe("matchReasons: other spellings of a follow", () => {
     );
   });
 });
+
+describe("matchReasons: names in the event", () => {
+  const sibelius = { ...nothing, follows: ["Sibelius"] };
+
+  it("matches a follow among the names read from the event's text", () => {
+    const event = makeEvent({
+      title: "Nyårskonsert",
+      names: ["Jean Sibelius"],
+    });
+    expect(matchReasons(event, sibelius)).toEqual([
+      { kind: "follows", label: "Sibelius" },
+    ]);
+  });
+
+  it("matches a follow in the venue's text while fetching, before the names are read", () => {
+    const event = makeEvent({
+      title: "Nyårskonsert",
+      sourceText: "Exempeltext: orkestern spelar Sibelius och Grieg.",
+    });
+    expect(matchesCriteria(event, sibelius)).toBe(true);
+    expect(matchesCriteria({ ...event, sourceText: undefined }, sibelius)).toBe(
+      false,
+    );
+  });
+});

@@ -129,7 +129,7 @@ export function matchReasons(
     CulturalEvent,
     "title" | "description" | "types" | "endDate" | "startDate" | "minAge"
   > &
-    Partial<Pick<CulturalEvent, "city" | "region">>,
+    Partial<Pick<CulturalEvent, "city" | "region" | "names" | "sourceText">>,
   criteria: SearchCriteria,
 ): MatchReason[] {
   if (event.endDate < criteria.from) return [];
@@ -153,7 +153,12 @@ export function matchReasons(
     : {};
 
   const title = lower(event.title);
-  const names = nameText(event.title);
+  // Follows are looked for in the title and the names read from the text,
+  // and, while fetching, in the venue's text itself (so the event is kept
+  // until its names are read).
+  const names = [event.title, ...(event.names ?? []), event.sourceText ?? ""]
+    .map(nameText)
+    .join("");
   const text = `${title} ${lower(event.description)}`;
   const avoided = (criteria.avoid ?? []).some((word) =>
     text.includes(lower(word)),

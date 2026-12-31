@@ -239,6 +239,26 @@ describe("criteriaForEveryone and updateMatches", () => {
     );
   });
 
+  it("matches a follow among the names read from an event's text", async () => {
+    await upsertEvents(
+      db,
+      [makeEvent({ externalId: "ny", title: "Nyårskonsert" })],
+      now,
+    );
+    await db
+      .update(events)
+      .set({ names: ["Nils Landgren Funk Unit"] })
+      .where(eq(events.externalId, "ny"));
+
+    await updateMatches(db, now);
+
+    expect(await stored()).toContainEqual(
+      expect.objectContaining({
+        reasons: [{ kind: "follows", label: "Nils Landgren" }],
+      }),
+    );
+  });
+
   it("keeps when a match was first seen and whether it is saved", async () => {
     await updateMatches(db, now);
     await db

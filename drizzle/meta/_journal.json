@@ -120,6 +120,13 @@
       "when": 1798713289058,
       "tag": "0016_add_read_types",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798719343318,
+      "tag": "0017_add_follow_aliases",
+      "breakpoints": true
     }
   ]
 }

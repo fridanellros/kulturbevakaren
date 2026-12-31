@@ -211,6 +211,14 @@ export const people = pgTable(
     /** "Vad tycker personen om?" Stored and shown; interpreted from step 14. */
     freeText: text().notNull().default(""),
     follows: text().array().notNull(),
+    /**
+     * Other spellings of each follow, read by the language model when the
+     * person is saved ("Joakim Berg": ["Jocke Berg"]); a person can remove one.
+     */
+    followAliases: jsonb()
+      .$type<Record<string, string[]>>()
+      .notNull()
+      .default({}),
     interests: jsonb().$type<Interest[]>().notNull(),
     /** How the free text was read (step 14); null for people saved before. */
     reading: jsonb().$type<Reading>(),

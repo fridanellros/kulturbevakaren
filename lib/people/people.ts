@@ -7,6 +7,7 @@ import { stockholmToday } from "@/lib/events/dates";
 import { EVENT_TYPES, type EventType } from "@/lib/events/types";
 import type { LanguageModel } from "@/lib/llm/tasks";
 import { DEFAULT_REGION, isHomeRegion } from "@/lib/regions";
+import { readAliases } from "./aliases";
 import { readFreeText } from "./free-text";
 
 /** What the "Ny person" form asks for. */
@@ -148,6 +149,7 @@ export async function createPerson(
   { isSelf = false }: { isSelf?: boolean } = {},
 ): Promise<number> {
   const { interests, reading } = await readFreeText(person.freeText, model);
+  const followAliases = await readAliases(person.follows, {}, model);
   const [row] = await db
     .insert(people)
     .values({
@@ -155,6 +157,7 @@ export async function createPerson(
       ...person,
       interests,
       reading,
+      followAliases,
       // With no interests yet, every type: those written later are not turned off.
       types:
         interests.length > 0

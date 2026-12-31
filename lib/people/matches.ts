@@ -14,6 +14,7 @@ import type { Reading } from "./free-text";
 /** The parts of a person that decide what they see. */
 export interface PersonSearch {
   follows: string[];
+  followAliases?: Record<string, string[]>;
   interests: Interest[];
   giftDate: string | null;
   /** How the free text was read; null for people saved before step 14. */
@@ -36,6 +37,9 @@ export function personCriteria(
   const today = stockholmToday(now);
   return {
     follows: person.follows,
+    ...(Object.keys(person.followAliases ?? {}).length > 0
+      ? { aliases: person.followAliases }
+      : {}),
     interests: person.interests.flatMap((interest) => {
       const types = interest.types.filter(
         (type) => !person.reading?.skipTypes?.includes(type),
@@ -65,8 +69,14 @@ export function combineCriteria(
     const { label, types, words } = interest;
     interests.set(JSON.stringify({ label, types, words }), interest);
   }
+  const aliases: Record<string, string[]> = {};
+  for (const [name, spellings] of all.flatMap((criteria) =>
+    Object.entries(criteria.aliases ?? {}),
+  ))
+    aliases[name] = [...new Set([...(aliases[name] ?? []), ...spellings])];
   return {
     follows: [...new Set(all.flatMap((criteria) => criteria.follows))],
+    ...(Object.keys(aliases).length > 0 ? { aliases } : {}),
     interests: [...interests.values()],
     from: stockholmToday(now),
   };

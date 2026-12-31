@@ -85,6 +85,7 @@ export async function savePersonSettingsAction(
       parsed.settings,
       now,
       claudeFromConfig(config.languageModel),
+      { aliases: text("aliases") },
     ))
   )
     return { status: "notFound" };

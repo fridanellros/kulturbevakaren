@@ -56,6 +56,29 @@ describe("fetchFotografiskaEvents", () => {
     ]);
   });
 
+  it("follows a link that ends with a slash to the same page", async () => {
+    const asked: string[] = [];
+    const slashed = async (url: string) => {
+      const response = await fakeFetch(asked)(url);
+      const html = await response.text();
+      return new Response(
+        html.replaceAll(
+          'href="/sv/exhibitions/donald-bostrom"',
+          'href="/sv/exhibitions/donald-bostrom/"',
+        ),
+      );
+    };
+
+    const events = await fetchFotografiskaEvents(art(), slashed, {
+      pauseMs: 0,
+    });
+
+    expect(asked).toContain(`${SITE}/sv/exhibitions/donald-bostrom`);
+    expect(
+      events.filter((event) => event.url?.includes("donald-bostrom")),
+    ).toHaveLength(1);
+  });
+
   it("makes an exhibition of each page's schema.org event, as facts only", async () => {
     const events = await fetchAll();
 

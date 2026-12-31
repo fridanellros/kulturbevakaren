@@ -1,3 +1,4 @@
+import { yearsBefore } from "@/lib/events/dates";
 import { z } from "zod";
 import type { SearchCriteria } from "@/lib/events/criteria";
 import { wantedTypes } from "@/lib/events/criteria";
@@ -201,10 +202,6 @@ function isoDate(compact: string | null | undefined): string | null {
   return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
 }
 
-function yearsBefore(date: string, years: number): string {
-  return `${Number(date.slice(0, 4)) - years}${date.slice(4)}`;
-}
-
 /**
  * The program's dates as the museum writes them: "26.1 2027",
  * "21.2–9.5 2027" or "18.11 2026–24.1 2027" (day.month, the year once at the
@@ -214,7 +211,7 @@ export function parseDateRange(
   text: string,
 ): { start: string; end: string } | null {
   const match =
-    /^(\d{1,2})\.(\d{1,2})(?: (\d{4}))?(?:\s*[–-]\s*(\d{1,2})\.(\d{1,2}))? (\d{4})$/.exec(
+    /^(\d{1,2})\.(\d{1,2})(?:\s+(\d{4}))?(?:\s*[–—-]\s*(\d{1,2})\.(\d{1,2}))?\s+(\d{4})$/.exec(
       text.trim(),
     );
   if (!match) return null;

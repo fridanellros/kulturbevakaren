@@ -40,3 +40,14 @@ export function stockholmDateTime(local: string): string | null {
   }
   return null;
 }
+
+/**
+ * The same day a number of years earlier (YYYY-MM-DD); from a leap day to
+ * the 28th of February when that year has none.
+ */
+export function yearsBefore(date: string, years: number): string {
+  const year = Number(date.slice(0, 4)) - years;
+  const monthDay = date.slice(4);
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return `${year}${monthDay === "-02-29" && !leap ? "-02-28" : monthDay}`;
+}

@@ -40,7 +40,7 @@ export async function fetchFotografiskaEvents(
   for (const list of LISTS) {
     const html = await get(list);
     for (const [, path] of html.matchAll(
-      /href="(\/sv\/(?:exhibitions|events)\/[a-z0-9-]+)"/g,
+      /href="(\/sv\/(?:exhibitions|events)\/[a-z0-9-]+)\/?"/g,
     )) {
       if (path && !paths.includes(path)) paths.push(path);
     }

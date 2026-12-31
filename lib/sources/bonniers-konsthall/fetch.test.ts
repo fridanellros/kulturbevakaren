@@ -100,6 +100,10 @@ describe("fetchBonniersKonsthallEvents", () => {
       types: ["exhibition"],
       performances: [],
     });
+    // Every category, not only the first.
+    expect(
+      events.find((event) => event.url?.includes("medlemsworkshop")),
+    ).toMatchObject({ description: "Medlemmar, Program" });
     // On both calendar pages.
     expect(events.filter((event) => event.title === "En timme konst")).toEqual([
       expect.objectContaining({

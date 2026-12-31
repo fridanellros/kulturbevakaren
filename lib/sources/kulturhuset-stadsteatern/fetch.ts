@@ -66,16 +66,16 @@ export async function fetchKulturhusetStadsteaternEvents(
 
   const http = { ...options, fetchFn };
   const sitemap = await getText(NAME, `${SITE}/sitemap.xml`, http);
-  const listed = [
-    ...sitemap.matchAll(
-      /<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g,
-    ),
-  ]
-    .map(([, url = "", lastmod = ""]) => ({
-      url: url.trim(),
-      lastmod: lastmod.trim(),
+  // Each entry's parts may come in any order.
+  const listed = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
+    .map(([, entry = ""]) => ({
+      url: /<loc>([^<]+)<\/loc>/.exec(entry)?.[1]?.trim() ?? "",
+      lastmod: /<lastmod>([^<]+)<\/lastmod>/.exec(entry)?.[1]?.trim() ?? "",
     }))
-    .filter(({ url }) => KINDS[kindOf(url)] !== undefined);
+    .filter(
+      ({ url, lastmod }) =>
+        url.startsWith(SITE) && lastmod && Object.hasOwn(KINDS, kindOf(url)),
+    );
   if (listed.length === 0) {
     throw new Error(`${NAME}: no event pages in the sitemap`);
   }
@@ -122,7 +122,7 @@ export async function fetchKulturhusetStadsteaternEvents(
 
 /** The first part of a page's path: its kind. */
 function kindOf(url: string): string {
-  const parts = url.replace(SITE, "").split("/").filter(Boolean);
+  const parts = new URL(url).pathname.split("/").filter(Boolean);
   return parts.length === 2 ? (parts[0] ?? "") : "";
 }
 
@@ -139,10 +139,7 @@ function readPage(
   // "Cirkus, Sergels torg, Lilla scenen, plan E, kulturhuset stadsteatern,
   // Astromorph": the kind, the area and the stage are plain facts.
   const keywords = decodeHtml(keywordsOf(html));
-  const description = keywords
-    .replace(`, ${event.name}`, "")
-    .replace(/,?\s*kulturhuset stadsteatern/i, "")
-    .trim();
+  const description = withoutItems(keywords, [event.name, NAME]);
   const stage = event.locationName;
   const venueName = !stage
     ? NAME
@@ -174,4 +171,24 @@ function keywordsOf(html: string): string {
   } catch {
     return "";
   }
+}
+
+/**
+ * A comma-separated list without the given items, wherever they are. An item
+ * may itself hold commas (a title), so it is removed as a run of parts.
+ */
+function withoutItems(list: string, items: string[]): string {
+  let parts = list
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  for (const item of items) {
+    const run = item.split(",").map((part) => part.trim().toLowerCase());
+    const at = parts.findIndex((_, i) =>
+      run.every((part, j) => parts[i + j]?.toLowerCase() === part),
+    );
+    if (at >= 0)
+      parts = [...parts.slice(0, at), ...parts.slice(at + run.length)];
+  }
+  return parts.join(", ");
 }

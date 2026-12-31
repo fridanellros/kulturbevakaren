@@ -157,12 +157,14 @@ const textOf = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** "calendar_event_category-barn-och-familj" as "Barn och familj". */
+/** Every "calendar_event_category-barn-och-familj" as "Barn och familj", joined. */
 function categoryOf(classes: string): string {
-  const slug = /calendar_event_category-([a-z0-9-]+)/.exec(classes)?.[1];
-  if (!slug) return "";
-  const words = slug.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return [...classes.matchAll(/calendar_event_category-([a-z0-9-]+)/g)]
+    .map(([, slug = ""]) => {
+      const words = slug.replace(/-/g, " ");
+      return words.charAt(0).toUpperCase() + words.slice(1);
+    })
+    .join(", ");
 }
 
 /** The page's slug without the number WordPress adds to repeats ("-65"), not a year. */

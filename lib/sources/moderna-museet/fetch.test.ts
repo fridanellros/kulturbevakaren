@@ -33,6 +33,17 @@ const fetchAll = (criteria = art()) =>
   fetchModernaMuseetEvents(criteria, fakeFetch());
 
 describe("parseDateRange", () => {
+  it("allows any spacing, non-breaking spaces and em dashes too", () => {
+    expect(parseDateRange("21.2\u00a0–\u00a09.5\u00a02027")).toEqual({
+      start: "2027-02-21",
+      end: "2027-05-09",
+    });
+    expect(parseDateRange("18.11  2026 — 24.1\n2027")).toEqual({
+      start: "2026-11-18",
+      end: "2027-01-24",
+    });
+  });
+
   it("reads the museum's day.month dates, with the year once or twice", () => {
     expect(parseDateRange("26.1 2027")).toEqual({
       start: "2027-01-26",

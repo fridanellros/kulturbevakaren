@@ -199,6 +199,41 @@ describe("fetchKulturhusetStadsteaternEvents", () => {
     expect(asked).toEqual([`${SITE}/sitemap.xml`, `${SITE}/cirkus/astromorph`]);
   });
 
+  it("reads a sitemap entry whatever the order of its parts", async () => {
+    const asked: string[] = [];
+    const map = `<urlset>
+      <url><lastmod>2026-12-15T10:20:44+00:00</lastmod><priority>0.5</priority>
+        <loc>${SITE}/cirkus/astromorph</loc></url>
+      <url><loc>${SITE}/constructor/x</loc><lastmod>2026-12-15</lastmod></url>
+    </urlset>`;
+
+    const events = await fetchWith(everything, memoryPageCache(), asked, {
+      map,
+    });
+
+    expect(asked).toEqual([`${SITE}/sitemap.xml`, `${SITE}/cirkus/astromorph`]);
+    expect(events.map((event) => event.title)).toEqual(["Astromorph"]);
+  });
+
+  it("leaves the title and the house out of the keywords wherever they are", async () => {
+    const page = sample("cirkus_astromorph.html").replace(
+      /"keywords":\s*"[^"]*"/,
+      '"keywords":"Astromorph, Cirkus, Sergels torg, Lilla scenen, plan E, Kulturhuset Stadsteatern"',
+    );
+    const map = `<urlset><url><loc>${SITE}/cirkus/astromorph</loc><lastmod>1</lastmod></url></urlset>`;
+
+    const [event] = await fetchKulturhusetStadsteaternEvents(
+      everything,
+      memoryPageCache(),
+      async (url) => new Response(url.endsWith("sitemap.xml") ? map : page),
+      { pauseMs: 0 },
+    );
+
+    expect(event?.description).toBe(
+      "Cirkus, Sergels torg, Lilla scenen, plan E",
+    );
+  });
+
   it("asks nothing when nobody wants any of its kinds or follows anyone", async () => {
     const asked: string[] = [];
 

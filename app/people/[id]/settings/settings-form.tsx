@@ -37,6 +37,7 @@ export function SettingsForm({
   const [draft, setDraft] = useState("");
   const [freeText, setFreeText] = useState(person.freeText);
   const [gift, setGift] = useState(person.giftDate !== null);
+  const [elsewhere, setElsewhere] = useState(person.followsElsewhere);
 
   const [state, formAction, pending] = useActionState(
     async (previous: SettingsState, formData: FormData) => {
@@ -46,6 +47,7 @@ export function SettingsForm({
         setDraft("");
         setFreeText(next.values.freeText ?? "");
         setGift(next.values.gift === "on");
+        setElsewhere(next.values.followsElsewhere === "on");
       }
       return next;
     },
@@ -127,8 +129,8 @@ export function SettingsForm({
           />
           {error("birthYear") ?? (
             <span className="hint">
-              Evenemang med högre åldersgräns visas bara för dem personen
-              följer, och märks då.
+              Evenemang med högre åldersgräns visas bara om personen följer
+              artisten, och då med åldersgränsen utskriven.
             </span>
           )}
         </div>
@@ -140,6 +142,22 @@ export function SettingsForm({
           onDraftChange={setDraft}
           error={error("follows")}
         />
+
+        <div className="panel">
+          <label className="switch-row">
+            Visa även utanför Stor-Stockholm
+            <input
+              type="checkbox"
+              name="followsElsewhere"
+              checked={elsewhere}
+              onChange={(event) => setElsewhere(event.target.checked)}
+            />
+          </label>
+          <span className="hint">
+            Konserter och föreställningar med artister personen följer, i resten
+            av Sverige och Norden. Visas för sig.
+          </span>
+        </div>
 
         <section
           aria-labelledby="interests-heading"

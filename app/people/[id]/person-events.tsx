@@ -28,6 +28,11 @@ export function PersonEvents({ view, tab, toggleSaved, markViewed }: Props) {
       title: `Passar ${genitive(person.name)} intressen`,
       cards: shown(view.interests),
     },
+    {
+      id: "elsewhere",
+      title: `${person.name} följer, på andra orter`,
+      cards: shown(view.elsewhere),
+    },
   ].filter((group) => group.cards.length > 0);
   const base = `/people/${person.id}`;
 

@@ -86,6 +86,35 @@ describe("runFetchJob", () => {
     expect(result).toMatchObject({ inserted: 1 });
   });
 
+  it("puts a local source's events in its region, unless they give their own", async () => {
+    const local: ResolvedSource = {
+      id: "local",
+      name: "Source local",
+      status: "enabled",
+      fetchEvents: async () => [
+        makeEvent({ source: "local", externalId: "here", types: ["theatre"] }),
+        makeEvent({
+          source: "local",
+          externalId: "away",
+          types: ["theatre"],
+          region: "sverige",
+        }),
+      ],
+      region: "stockholm",
+    };
+
+    await runFetchJob(db, { sources: [local], criteria: anyTheatre, now });
+
+    const rows = await db
+      .select({ externalId: events.externalId, region: events.region })
+      .from(events)
+      .orderBy(events.externalId);
+    expect(rows).toEqual([
+      { externalId: "away", region: "sverige" },
+      { externalId: "here", region: "stockholm" },
+    ]);
+  });
+
   it("uses the default profile when no criteria are given", async () => {
     await runFetchJob(db, {
       sources: [

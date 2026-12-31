@@ -32,6 +32,14 @@ export interface SearchCriteria {
    * interest match, and a follow match marked with the limit.
    */
   birthYear?: number | null;
+  /**
+   * The person's region: an event known to be elsewhere matches only a
+   * follow, and only with `elsewhere`. Without a region (everyone's search,
+   * for the sources), everything matches.
+   */
+  region?: string;
+  /** Follows match outside the region too (Sweden and the Nordics). */
+  elsewhere?: boolean;
 }
 
 /**
@@ -77,6 +85,8 @@ export interface MatchReason {
   label: string;
   /** The event's minimum age, when the person is younger (follows only). */
   ageLimit?: number;
+  /** Where the event is, when it is outside the person's region (follows only). */
+  elsewhere?: string;
 }
 
 /** Whether an event is something the criteria want. */
@@ -92,7 +102,8 @@ export function matchReasons(
   event: Pick<
     CulturalEvent,
     "title" | "description" | "types" | "endDate" | "startDate" | "minAge"
-  >,
+  > &
+    Partial<Pick<CulturalEvent, "city" | "region">>,
   criteria: SearchCriteria,
 ): MatchReason[] {
   if (event.endDate < criteria.from) return [];
@@ -106,6 +117,13 @@ export function matchReasons(
     Number(day.slice(0, 4)) - criteria.birthYear < event.minAge;
   const ageLimit = tooYoung ? { ageLimit: event.minAge ?? undefined } : {};
 
+  const outside =
+    criteria.region !== undefined &&
+    event.region != null &&
+    event.region !== criteria.region;
+  if (outside && !criteria.elsewhere) return [];
+  const where = outside ? { elsewhere: event.city ?? event.region ?? "" } : {};
+
   const title = lower(event.title);
   const text = `${title} ${lower(event.description)}`;
   const avoided = (criteria.avoid ?? []).some((word) =>
@@ -114,12 +132,18 @@ export function matchReasons(
   return [
     ...criteria.follows
       .filter((name) => title.includes(lower(name)))
-      .map((label) => ({ kind: "follows" as const, label, ...ageLimit })),
+      .map((label) => ({
+        kind: "follows" as const,
+        label,
+        ...ageLimit,
+        ...where,
+      })),
     ...criteria.interests
       .filter(
         (interest) =>
           !avoided &&
           !tooYoung &&
+          !outside &&
           event.types.some((type) => interest.types.includes(type)) &&
           (interest.words.length === 0 ||
             interest.words.some((word) => text.includes(lower(word)))),

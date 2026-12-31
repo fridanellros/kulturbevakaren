@@ -16,6 +16,7 @@ const person = {
   reading: { by: "default" as const, avoid: [], age: "", when: "" },
   isSelf: false,
   birthYear: null,
+  followsElsewhere: false,
 };
 
 function show(save = never, remove = async () => {}) {
@@ -75,6 +76,24 @@ describe("SettingsForm", () => {
 
     expect(screen.getByLabelText("Födelseår (frivilligt)")).toHaveValue("2016");
     expect(sent().get("birthYear")).toBe("2016");
+  });
+
+  it("asks whether to show follows from outside the region too, and keeps the answer", () => {
+    render(
+      <SettingsForm
+        person={{ ...person, followsElsewhere: true }}
+        save={never}
+        remove={async () => {}}
+      />,
+    );
+
+    const box = screen.getByRole("checkbox", {
+      name: /Visa även utanför Stor-Stockholm/,
+    });
+    expect(box).toBeChecked();
+    expect(sent().get("followsElsewhere")).toBe("on");
+    fireEvent.click(box);
+    expect(sent().get("followsElsewhere")).toBeNull();
   });
 
   it("adds and removes followed names", () => {

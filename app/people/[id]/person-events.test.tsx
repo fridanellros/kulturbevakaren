@@ -26,6 +26,7 @@ const view: PersonEventsView = {
     avoid: ["skräck"],
   },
   follows: [card({ saved: true })],
+  elsewhere: [],
   interests: [
     card({
       eventId: 2,
@@ -133,6 +134,33 @@ describe("PersonEvents", () => {
     expect(coming).toHaveTextContent("t.o.m. 14 mars");
     expect(on).toHaveTextContent(/^Pågår/);
     expect(on).toHaveTextContent("t.o.m. 30 maj");
+  });
+
+  it("shows follows from other places in a group of their own", () => {
+    render(
+      <PersonEvents
+        view={{
+          ...view,
+          elsewhere: [
+            card({
+              eventId: 9,
+              title: "Nick Cave",
+              why: "Följer Nick Cave, i Malmö",
+            }),
+          ],
+        }}
+        tab="alla"
+        toggleSaved={async () => {}}
+        markViewed={async () => {}}
+      />,
+    );
+
+    const group = screen.getByRole("region", {
+      name: "Liv följer, på andra orter",
+    });
+    expect(
+      within(group).getByText("Följer Nick Cave, i Malmö"),
+    ).toBeInTheDocument();
   });
 
   it("has a link to the person's watch settings", () => {

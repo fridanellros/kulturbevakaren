@@ -39,6 +39,7 @@ export async function upsertEvents(
         description: sql`excluded.description`,
         venueName: sql`excluded.venue_name`,
         city: sql`excluded.city`,
+        region: sql`excluded.region`,
         startDate: sql`excluded.start_date`,
         endDate: sql`excluded.end_date`,
         url: sql`excluded.url`,

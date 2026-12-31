@@ -29,6 +29,8 @@ export interface Source {
   id: string;
   name: string;
   /** Environment variables the source needs, e.g. an API key. */
+  /** Where all its events are ("stockholm"); a national source leaves it out and gives each event its own. */
+  region?: string;
   requiredSettings: string[];
   /**
    * Whether the source can read only what is new or changed since a time. If
@@ -53,12 +55,14 @@ export const SOURCES: Source[] = [
   {
     id: "visit-stockholm",
     name: "Visit Stockholm",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchAllEvents(criteria),
   },
   {
     id: "fasching",
     name: "Fasching",
+    region: "stockholm",
     requiredSettings: [],
     readsChangesSince: true,
     fetchEvents: (_settings, criteria, since) =>
@@ -67,30 +71,35 @@ export const SOURCES: Source[] = [
   {
     id: "folkoperan",
     name: "Folkoperan",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchFolkoperanEvents(criteria),
   },
   {
     id: "dramaten",
     name: "Dramaten",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchDramatenEvents(criteria),
   },
   {
     id: "liljevalchs",
     name: "Liljevalchs",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchLiljevalchsEvents(criteria),
   },
   {
     id: "moderna-museet",
     name: "Moderna Museet",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchModernaMuseetEvents(criteria),
   },
   {
     id: "bonniers-konsthall",
     name: "Bonniers Konsthall",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) =>
       fetchBonniersKonsthallEvents(criteria),
@@ -98,18 +107,21 @@ export const SOURCES: Source[] = [
   {
     id: "fotografiska",
     name: "Fotografiska",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchFotografiskaEvents(criteria),
   },
   {
     id: "millesgarden",
     name: "Millesgården",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) => fetchMillesgardenEvents(criteria),
   },
   {
     id: "kulturhuset-ytterjarna",
     name: "Kulturhuset i Ytterjärna",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria) =>
       fetchKulturhusetYtterjarnaEvents(criteria),
@@ -117,6 +129,7 @@ export const SOURCES: Source[] = [
   {
     id: "kulturhuset-stadsteatern",
     name: "Kulturhuset Stadsteatern",
+    region: "stockholm",
     requiredSettings: [],
     fetchEvents: (_settings, criteria, _since, { pages }) =>
       fetchKulturhusetStadsteaternEvents(criteria, pages),
@@ -129,6 +142,8 @@ export type ResolvedSource =
       name: string;
       status: "enabled";
       readsChangesSince?: boolean;
+      /** Where all its events are; a national source gives each its own. */
+      region?: string;
       /** Without a context, the source's page cache lasts one run. */
       fetchEvents: (
         criteria: SearchCriteria,
@@ -169,6 +184,7 @@ export function resolveSources(
       name,
       status: "enabled",
       readsChangesSince: source.readsChangesSince ?? false,
+      region: source.region,
       fetchEvents: (criteria, since, context) =>
         fetchEvents(
           settings,

@@ -32,6 +32,7 @@ export function parsePersonSettings(
     freeText?: unknown;
     follows: unknown[];
     birthYear?: unknown;
+    followsElsewhere?: unknown;
   },
   now: Date,
 ): ParsedSettings {
@@ -66,6 +67,7 @@ export async function getPersonSettings(
       freeText: people.freeText,
       follows: people.follows,
       birthYear: people.birthYear,
+      followsElsewhere: people.followsElsewhere,
       interests: people.interests,
       reading: people.reading,
       isSelf: people.isSelf,

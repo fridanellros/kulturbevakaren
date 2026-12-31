@@ -46,6 +46,15 @@ describe("personCriteria", () => {
     });
   });
 
+  it("searches in the person's region, with their follows from elsewhere when they want them", () => {
+    expect(
+      personCriteria(
+        { ...profile, region: "stockholm", followsElsewhere: true },
+        now,
+      ),
+    ).toMatchObject({ region: "stockholm", elsewhere: true });
+  });
+
   it("avoids what the reading of the free text says the person avoids", () => {
     expect(
       personCriteria(

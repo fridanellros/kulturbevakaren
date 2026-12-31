@@ -112,6 +112,7 @@ describe("getPersonEvents", () => {
           ongoing: true,
         }),
       ],
+      elsewhere: [],
     });
   });
 
@@ -172,6 +173,44 @@ describe("getPersonEvents", () => {
         until: "2027-03-01",
         ongoing: true,
       },
+    ]);
+  });
+
+  it("shows follows from outside the person's region on their own, with the city, when the person wants them", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "malmo",
+          title: "Nils Landgren i Malmö",
+          types: ["concert"],
+          city: "Malmö",
+          region: "sverige",
+          startDate: "2027-02-10",
+          endDate: "2027-02-10",
+        }),
+      ],
+      now,
+    );
+    await updateMatches(db, now);
+    const before = await getPersonEvents(db, "u1", personId, now);
+
+    await db
+      .update(people)
+      .set({ followsElsewhere: true })
+      .where(eq(people.id, personId));
+    await updateMatches(db, now);
+    const after = await getPersonEvents(db, "u1", personId, now);
+
+    expect(before?.elsewhere).toEqual([]);
+    expect(after?.follows.map(({ title }) => title)).toEqual([
+      "Nils Landgren Funk Unit",
+    ]);
+    expect(after?.elsewhere).toEqual([
+      expect.objectContaining({
+        title: "Nils Landgren i Malmö",
+        why: "Följer Nils Landgren, i Malmö",
+      }),
     ]);
   });
 

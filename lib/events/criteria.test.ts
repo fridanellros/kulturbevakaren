@@ -325,3 +325,40 @@ describe("matchReasons with an age limit", () => {
     ]);
   });
 });
+
+describe("matchReasons with a region", () => {
+  const nickCave: SearchCriteria = {
+    ...nothing,
+    follows: ["Nick Cave"],
+    interests: [{ label: "konsert", types: ["concert"], words: [] }],
+    region: "stockholm",
+  };
+  const inMalmo = makeEvent({
+    title: "Nick Cave & The Bad Seeds",
+    types: ["concert"],
+    city: "Malmö",
+    region: "sverige",
+    startDate: "2027-03-01",
+    endDate: "2027-03-01",
+  });
+
+  it("matches nothing outside the person's region, unless they want their follows from elsewhere too", () => {
+    expect(matchReasons(inMalmo, nickCave)).toEqual([]);
+    expect(matchReasons(inMalmo, { ...nickCave, elsewhere: true })).toEqual([
+      { kind: "follows", label: "Nick Cave", elsewhere: "Malmö" },
+    ]);
+  });
+
+  it("matches as before inside the region, and where the region is not known", () => {
+    expect(
+      matchReasons({ ...inMalmo, region: "stockholm" }, nickCave),
+    ).toHaveLength(2);
+    expect(matchReasons({ ...inMalmo, region: null }, nickCave)).toHaveLength(
+      2,
+    );
+    // A search without a region (everyone's, for the sources) takes everything.
+    expect(
+      matchReasons(inMalmo, { ...nickCave, region: undefined }),
+    ).toHaveLength(2);
+  });
+});

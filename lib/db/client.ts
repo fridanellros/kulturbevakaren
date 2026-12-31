@@ -5,7 +5,9 @@ import * as schema from "./schema";
 export function createDb(databaseUrl: string) {
   const pool = new Pool({
     connectionString: databaseUrl,
-    max: 5,
+    // A fetch run holds one for its lock, and writes one-liners four at a
+    // time: leave room for the pages and the health check.
+    max: 10,
     connectionTimeoutMillis: 3_000,
   });
   const db = drizzle({ client: pool, schema, casing: "snake_case" });

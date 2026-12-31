@@ -27,6 +27,17 @@ describe.each([
     });
   });
 
+  it("forgets the pages that are no longer listed", async () => {
+    const pages = make();
+    await pages.set("https://example.com/a", "1", { title: "A" });
+    await pages.set("https://example.com/b", "1", { title: "B" });
+
+    await pages.keepOnly(["https://example.com/b"]);
+
+    expect(await pages.get("https://example.com/a")).toBeNull();
+    expect(await pages.get("https://example.com/b")).not.toBeNull();
+  });
+
   it("keeps the newest reading of a page", async () => {
     const pages = make();
 
@@ -52,5 +63,10 @@ describe("dbPageCache", () => {
     expect(
       await dbPageCache(db, "a", new Date()).get("https://example.com/x"),
     ).toMatchObject({ facts: { title: "A" } });
+    // Forgetting is per source too.
+    await dbPageCache(db, "b", now).keepOnly([]);
+    expect(
+      await dbPageCache(db, "a", now).get("https://example.com/x"),
+    ).not.toBeNull();
   });
 });

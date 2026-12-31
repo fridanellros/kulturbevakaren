@@ -214,6 +214,30 @@ describe("getPersonEvents", () => {
     ]);
   });
 
+  it("shows the last performance, not today, when every listed one has been", async () => {
+    await upsertEvents(
+      db,
+      [
+        makeEvent({
+          externalId: "passerad",
+          title: "Barnens balett i höst",
+          types: ["dance"],
+          startDate: "2026-12-01",
+          endDate: "2027-01-31",
+          performances: ["2026-12-20T14:00:00+01:00"],
+        }),
+      ],
+      now,
+    );
+    await updateMatches(db, now);
+
+    const shown = await getPersonEvents(db, "u1", personId, now);
+
+    expect(
+      shown?.interests.find((card) => card.title === "Barnens balett i höst"),
+    ).toMatchObject({ date: "2026-12-20", ongoing: false });
+  });
+
   it("marks a follow match when the person is younger than the age limit, and drops the interest match", async () => {
     await db
       .update(people)

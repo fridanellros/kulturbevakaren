@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { sourcePages } from "@/lib/db/schema";
 
@@ -16,6 +16,8 @@ export interface CachedPage {
 export interface PageCache {
   get(url: string): Promise<CachedPage | null>;
   set(url: string, lastmod: string, facts: unknown): Promise<void>;
+  /** Forgets every page but these: those the site no longer lists. */
+  keepOnly(urls: string[]): Promise<void>;
 }
 
 /** A source's pages in the database (`source_pages`), kept between runs. */
@@ -37,6 +39,16 @@ export function dbPageCache(db: Db, source: string, now: Date): PageCache {
           set: { lastmod, facts, readAt: now },
         });
     },
+    async keepOnly(urls) {
+      await db
+        .delete(sourcePages)
+        .where(
+          and(
+            eq(sourcePages.source, source),
+            urls.length > 0 ? notInArray(sourcePages.url, urls) : undefined,
+          ),
+        );
+    },
   };
 }
 
@@ -49,6 +61,10 @@ export function memoryPageCache(): PageCache {
     },
     async set(url, lastmod, facts) {
       pages.set(url, { lastmod, facts });
+    },
+    async keepOnly(urls) {
+      for (const url of pages.keys())
+        if (!urls.includes(url)) pages.delete(url);
     },
   };
 }
